@@ -11,6 +11,11 @@ jobs:
         with:
           node-version: '22'
       - run: node --check assistant.js && node --check discovery.js && node tests.js
-      - run: php -l assistant.php
+      - run: php -l assistant.php && php -l menu.inc
       - run: python3 -m json.tool pluginInfo.json > /dev/null
       - run: bash -n scripts/fpp_install.sh && bash -n scripts/fpp_uninstall.sh
+      - name: Validate against upstream FPP schema
+        run: |
+          python3 -m pip install --user 'jsonschema[format]==4.23.0'
+          curl --fail --silent --show-error --location --max-time 30 https://raw.githubusercontent.com/FalconChristmas/fpp-plugin-Template/master/pluginInfo.schema.json -o /tmp/fpp-plugin-schema.json
+          python3 -c 'import json,jsonschema; jsonschema.Draft202012Validator(json.load(open("/tmp/fpp-plugin-schema.json")),format_checker=jsonschema.FormatChecker()).validate(json.load(open("pluginInfo.json")))'
