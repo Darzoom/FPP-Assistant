@@ -28,3 +28,6 @@ Vendor cycle run 49585692484 failed one browser case (30 passed); custom node re
 
 ## Native cape integration preview
 Pinned FPP www/api/controllers/cape.php confirms GET /api/cape/strings lists generated local tmp/strings keys and GET /api/cape/strings/{key} reads JSON. Implemented opt-in list and one selected lookup, bounded safe keys, local display of name/pinout/output entry count/serial/smart receiver flag. No inferred hardware match or capacity, no report inclusion. 89 assertions and 32 browser cases defined; CI pending. xLights versioned adapter and licensing remain pending. No production requests.
+
+## Configured cape matching
+Native co-pixelStrings.php maps subtype and pinout 1.x/2.x/3.x to base/-v2/-v3 JSON and counts output rows. Assistant deliberately does not use native fallback to older revisions. Explicit user-triggered lookup uses exactly one enabled supported group, exact listed key and matching returned name/pinout; detected cape ID membership is separate from physical revision verification. Limited driver and populated output-index review only; expansion mapping may be intentional. No capacity or receiver compatibility assertion. 96 unit assertions and 33 browser cases defined, pending CI. Previous native lookup run 49586679560 passed. No production requests.
