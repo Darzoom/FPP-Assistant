@@ -76,9 +76,10 @@ el('h4','Compare xLights controller addresses (preview)');
 el('p','Select xlights_networks.xml from your show folder. Only recognizable Ethernet Controller IP attributes are compared with saved enabled FPP unicast destinations. Differences may be intentional, especially for remotes, proxies and controllers assigned to other players.');
 const file=el('input','');file.type='file';file.accept='.xml,text/xml,application/xml';file.setAttribute('aria-label','xLights network configuration');
 const comparison=el('div','');
+let importedControllers=[];
 let importGeneration=0;
 file.onchange=async()=>{
- const token=++importGeneration;comparison.replaceChildren();
+ const token=++importGeneration;comparison.replaceChildren();importedControllers=[];
  const selectedFile=file.files[0];if(!selectedFile)return;
  if(selectedFile.size>5*1024*1024){el('p','File exceeds the 5 MiB preview limit.',comparison);return;}
  try{
@@ -91,6 +92,7 @@ file.onchange=async()=>{
  const guidance=AssistantDiscovery.controllerGuidance(n.getAttribute('Vendor'),n.getAttribute('ActiveState'));
  el('p',(n.getAttribute('Name')||'Unnamed controller')+' — '+guidance.level+': '+guidance.message,comparison);
 }
+importedControllers=controllers.map(n=>({vendor:n.getAttribute('Vendor'),model:n.getAttribute('Model'),variant:n.getAttribute('Variant')||'',name:n.getAttribute('Name')||'Unnamed'}));
 const excluded=controllers.filter(n=>['xlights only','inactive'].includes((n.getAttribute('ActiveState')||'').trim().toLowerCase()));
   const addresses=controllers.filter(n=>!excluded.includes(n)).map(n=>n.getAttribute('IP')).filter(Boolean);
   el('p',excluded.length+' xLights Only or Inactive controllers excluded from expected network destinations.',comparison);
@@ -105,7 +107,7 @@ const excluded=controllers.filter(n=>['xlights only','inactive'].includes((n.get
  }catch{if(run===generation&&token===importGeneration)el('p','Cannot compare this file. Select supported xLights network XML without DTDs and verify FPP output availability.',comparison);}
 };
 el('h4','Inspect xLights controller capabilities (preview)');
-el('p','Choose a .xcontroller file from your installed xLights resources. This preview reads explicit variant fields only; inherited fields and version compatibility are not resolved.');
+el('p','Choose a .xcontroller file from your installed xLights resources. This preview resolves inheritance within the selected file. Cross-file bases and version compatibility remain unverified.');
 const capsFile=el('input','');capsFile.type='file';capsFile.accept='.xcontroller,.xml';capsFile.setAttribute('aria-label','xLights capability definition');
 const capsResult=el('div','');let capsToken=0;
 capsFile.onchange=async()=>{
@@ -122,14 +124,29 @@ capsFile.onchange=async()=>{
  const placeholder=el('option','Select model and variant',select);placeholder.value='';
  variants.forEach((v,i)=>{const o=el('option',(v.parentElement.getAttribute('Name')||'Unnamed')+' / '+(v.getAttribute('Name')||'Default'),select);o.value=String(i);});
  const details=el('div','',capsResult);
+ const tags=['MaxPixelPort','MaxPixelPortChannels','SupportsSmartRemotes'];
+ const record=n=>({base:n.getAttribute('Base')||'',fields:Object.fromEntries(tags.flatMap(tag=>{const nodes=Array.from(n.children).filter(x=>x.tagName===tag);return nodes.length===1?[[tag,nodes[0].textContent.trim()]]:nodes.length>1?[[tag,null]]:[];}))});
+ const bases=Object.create(null);
+ for(const n of Array.from(vendor.children).filter(n=>n.tagName==='AbstractVariant')){
+ const key=(vendor.getAttribute('Name')||'')+':'+n.getAttribute('Name');
+ bases[key]=Object.hasOwn(bases,key)?null:record(n);
+ }
+ const records=variants.map((v,i)=>({vendor:vendor.getAttribute('Name'),model:v.parentElement.getAttribute('Name'),variant:v.getAttribute('Name')||'',index:i}));
+ const matchButton=el('button','Match imported xLights controller',capsResult);matchButton.type='button';
+ matchButton.onclick=()=>{
+ const matches=importedControllers.map(c=>AssistantDiscovery.matchCapability(records,c)).filter(Boolean);
+ const unique=[...new Set(matches.map(m=>m.index))];
+ if(unique.length!==1){details.replaceChildren();el('p','No unique exact controller variant match; select manually.',details);return;}
+ select.value=String(unique[0]);select.onchange();
+ };
  select.onchange=()=>{
  details.replaceChildren();if(select.value==='')return;
  const v=variants[Number(select.value)];if(!v)return;
  el('p','Vendor: '+(vendor.getAttribute('Name')||'Unknown'),details);
- if(v.getAttribute('Base'))el('p','Inherited capabilities unresolved; missing fields are unknown.',details);
+ const resolved=AssistantDiscovery.resolveCapability(record(v),bases);
+ if(!resolved.complete)el('p','Inherited capabilities unresolved; missing fields are unknown.',details);
  for(const [tag,label] of [['MaxPixelPort','Maximum pixel ports'],['MaxPixelPortChannels','Maximum channels per pixel port'],['SupportsSmartRemotes','Smart remote declaration']]){
- const nodes=Array.from(v.children).filter(n=>n.tagName===tag);
- const value=nodes.length===1?nodes[0].textContent.trim():'';
+ const value=resolved.fields[tag];
  el('p',label+': '+(value||'Unknown'),details);
  }
  el('p','Preview only. No hardware match or capacity verdict; file and results remain local.',details);
