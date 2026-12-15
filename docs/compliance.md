@@ -16,3 +16,6 @@ Release gate: verify current stable and nightly FPP on spare Pi and BeagleBone h
 
 ## Protected production constraint
 No access to FPPGarage for QA during show season. Use the isolated simulator in qa/ and CI. Browser tests are synthetic and do not certify live FPP API compatibility. Hardware acceptance remains deferred until the owner authorizes a safe test window.
+
+## Reported-data diagnostic rules
+Source baseline: FalconChristmas/fpp commit 83019784e, system.php, network.php, sequence.php and common.php. System status, selected role, local IPv4, MultiSync inventory and sequence counts are evaluated without configuration writes. Synthetic fixtures are not live acceptance evidence. Production device access is limited to owner-approved read-only inspection; no live API calls performed in this change.
