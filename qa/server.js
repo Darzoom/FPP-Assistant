@@ -8,8 +8,12 @@ const server=http.createServer((req,res)=>{
  const send=(code,type,body)=>{if(res.destroyed)return;res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'"});res.end(body);};
  if(req.method!=='GET')return send(405,'text/plain','Read only simulator');
  if(u.pathname==='/'){
-  const page=fs.readFileSync(path.join(root,'assistant.php'),'utf8').replace(/<script>[\s\S]*?<\/script>/,'<script src="/discovery.js"></script><script src="/assistant.js"></script>');
+  const page=fs.readFileSync(path.join(root,'assistant.php'),'utf8').replace(/<script>[\s\S]*?<\/script>/,'<script src="/knowledge.js"></script><script src="/discovery.js"></script><script src="/assistant.js"></script>');
   return send(200,'text/html; charset=utf-8','<!doctype html><html><head><meta charset="utf-8"><title>FPP Assistant simulation</title></head><body><h1>SIMULATION ONLY — no FPP connected</h1>'+page+'</body></html>');
+ }
+ if(u.pathname==='/knowledge.js'){
+  let data=null;try{data=JSON.parse(fs.readFileSync(path.join(root,'knowledge/workflows.json'),'utf8'));}catch{}
+  return send(200,'text/javascript','window.AssistantKnowledge = '+JSON.stringify(data)+';');
  }
  if(['/assistant.js','/discovery.js'].includes(u.pathname))return send(200,'text/javascript',fs.readFileSync(path.join(root,u.pathname.slice(1))));
  if(!Object.hasOwn(healthy,u.pathname))return send(404,'text/plain','Unknown simulated route');
