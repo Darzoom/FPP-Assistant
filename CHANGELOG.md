@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.2.1-dev (unreleased)
+- Align repository metadata and menu link with Darzoom/FPP-Assistant.
+- Cancel obsolete API requests and enforce timeouts.
+- Reject malformed network data; handle non-string remote fields.
+- Expand discovery fixtures from 8 to 14 assertions.
+- Remove inline layout styling; native FPP integration remains unverified.
+- Add basic CI checks (not the official FPP checker).
+
+Release blocked on license selection, official schema and compliance checks, script executable modes, live API and menu validation, native UI and hardware testing. No installation on production equipment.
