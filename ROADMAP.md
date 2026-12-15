@@ -27,3 +27,6 @@ Show beginner-visible diagnostic summary, reported-problem findings and addition
 
 ## Native-first maintenance acceptance
 During stabilization, inventory each existing check and workflow against native FPP capabilities and authoritative repositories. Record source, interface stability, version compatibility, duplication risk, licensing and fallback behavior. Prefer native navigation and interpretation over parallel implementations. Review capability previews for avoidable maintenance; no removal without owner review. Feature freeze remains in effect.
+
+## Stabilization priorities (owner approved)
+Maintainability, usability and reliability are coequal release criteria. Next review/refactor work should centralize native API contracts, reduce avoidable duplication, preserve comprehensive beginner-visible diagnostics and helper guidance, and verify regression and isolated FPP acceptance. Experimental capability preview disposition still requires owner approval; no silent removal.
