@@ -98,7 +98,7 @@ async function compareLayout(){
  let count=null;
  if(m.getAttribute('DisplayAs')==='Custom'&&m.getAttribute('StringType')==='RGB Nodes'&&compressed){
  const ids=compressed.split(';').filter(Boolean).map(v=>v.split(','));
- if(ids.length&&ids.every(v=>v.length===3&&/^\\d+$/.test(v[0])&&Number.isSafeInteger(Number(v[0]))&&Number(v[0])>0)){
+ if(ids.length&&ids.every(v=>v.length===3&&/^\d+$/.test(v[0])&&Number.isSafeInteger(Number(v[0]))&&Number(v[0])>0)){
  const unique=new Set(ids.map(v=>Number(v[0])));const max=ids.reduce((n,v)=>Math.max(n,Number(v[0])),0);
  if(unique.size===max)count=max;
  }}
