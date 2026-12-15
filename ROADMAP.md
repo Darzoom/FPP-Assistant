@@ -21,3 +21,6 @@ Default workflows must be understandable to a first-time hobbyist without knowin
 
 ## Audience-specific UX acceptance
 Provide separate Hobbyist Assistant (default, plain-language guided setup/troubleshooting) and Zoom Room Helper (structured questions, optional technical evidence, configuration comparisons and support report interpretation) entry points over one diagnostic engine. Helpers must be able to guide a caller without assuming access to the caller's FPP; never mistake the helper's local device for the caller's device. Review existing functionality for reuse and identify gaps before implementing. No new remote access or feature expansion authorized.
+
+## Diagnostic presentation refinement
+Show beginner-visible diagnostic summary, reported-problem findings and additional actionable findings, with safe next steps and uncertainty. Keep raw technical evidence optional. Do not suppress unrelated concerns or count API success as configuration pass. This supersedes any earlier suggestion to display only symptom-relevant findings. Existing checks only; feature freeze remains.
