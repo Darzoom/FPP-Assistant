@@ -22,3 +22,6 @@ Owner direction: preserve Zoom Room Helper as a separate optional entry point al
 
 ## Diagnostic visibility
 Owner clarification: beginner-first presentation must not hide unrelated diagnostic issues. Run comprehensive supported read-only checks; prioritize the reported symptom but surface all actionable additional findings in plain language. Distinguish confirmed issues, potential concerns, passed checks, unavailable checks and not-applicable checks. Collapse technical evidence, not meaningful findings. Never imply a complete health verdict from limited checks.
+
+## Native-first architecture and maintenance
+Owner direction: leverage existing FPP features, APIs, installed definitions, repositories, documentation and native configuration pages wherever practical. Do not duplicate controller databases, configuration editors, diagnostic services or maintained reference data. Prefer supported interfaces and version-aware adapters; verify compatibility and licensing before reuse. If a native capability is unavailable, disclose the limitation rather than silently inventing a replacement. Any proposed duplication requires documented justification and owner approval. Preserve read-only boundaries, avoid active scans and production changes, and do not add runtime dependencies on external repositories merely for convenience.
