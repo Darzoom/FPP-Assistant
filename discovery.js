@@ -196,6 +196,19 @@ function comparePixels(row,expected){
  if(!row?.complete||!Number.isSafeInteger(expected)||expected<0)return null;
  return expected-row.pixels;
 }
+function controllerGuidance(vendor,state){
+ const v=typeof vendor==='string'?vendor.trim().toLowerCase():'';
+ const st=typeof state==='string'?state.trim().toLowerCase():'';
+ if(st==='inactive')return {level:'Info',message:'Inactive controller: excluded from expected network destinations.'};
+ if(v==='kulp'||v==='kulp lights'||v==='kulp lights llc'){
+  if(st==='xlights only')return {level:'Info',message:'Kulp: xLights Only is expected for FPP-based playback. Validate local pixel outputs and MultiSync only if this device is an intended Remote.'};
+  return {level:'Review',message:'Kulp: xLights Only is expected for normal FPP-based playback. Confirm intended architecture before changing the active state.'};
+ }
+ if(['falcon','falcon christmas','pixelcontroller'].includes(v))return {level:'Info',message:'Falcon: confirm live network data versus local playback mode before checking destinations or sequence storage.'};
+ if(['hinkspix','hinks pix','holidaycoro','holiday coro'].includes(v))return {level:'Info',message:'HinksPix/HolidayCoro: confirm exact model and live-data or standalone playback mode; receiver compatibility is model-specific.'};
+ if(v==='wled')return {level:'Info',message:'WLED: for live network playback, verify configured protocol, destination and channel range. xLights Only may be intentional for other architectures.'};
+ return {level:'Unknown',message:'Vendor-specific architecture not established. Confirm intended playback mode and controller capabilities.'};
+}
 function compareControllerAddresses(controllers,outputs){
  if(!Array.isArray(controllers)||!Array.isArray(outputs?.channelOutputs))return null;
  const configured=new Set();
@@ -232,5 +245,5 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
