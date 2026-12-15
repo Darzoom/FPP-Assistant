@@ -102,6 +102,63 @@ function targetChecks(setting,enabled,inventory){
  if(direct.some(x=>ip(x)===null))add('Unknown','Some MultiSync targets are not IPv4 literals; comparison is limited.');
  return findings;
 }
+function protocolChecks(data,net){
+ if(!Array.isArray(data?.channelOutputs))return [];
+ const names=['E1.31 Multicast','E1.31 Unicast','ArtNet Broadcast','ArtNet Unicast','DDP Raw','DDP','KiNet v1','KiNet v2','Twinkly','ArtNet Unicast'];
+ const counts=new Map(),findings=[];let offSubnet=0,unknownDest=0;
+ const flag=v=>v===true||v===1||v==='1';
+ const active=analyze(net).interfaces.filter(x=>['UP','UNKNOWN'].includes(x.state)).flatMap(x=>x.addresses);
+ for(const g of data.channelOutputs){
+  if(!flag(g?.enabled)||!Array.isArray(g.universes))continue;
+  for(const u of g.universes){
+   if(!flag(u?.active))continue;
+   const t=typeof u.type==='number'||(typeof u.type==='string'&&/^\d+$/.test(u.type))?Number(u.type):-1;
+   const name=names[t]||'Unknown protocol';counts.set(name,(counts.get(name)||0)+1);
+   if(![1,3,4,5,9].includes(t))continue;
+   const dest=ip(u.address);
+   if(dest===null||dest===0||dest===4294967295){unknownDest++;continue;}
+   if(active.length&&!active.some(a=>network(ip(a.ip),a.prefix)===network(dest,a.prefix)))offSubnet++;
+  }
+ }
+ for(const [name,count] of counts)findings.push({level:name==='Unknown protocol'?'Unknown':'Info',message:count+' enabled '+name+' output records.'});
+ if(unknownDest)findings.push({level:'Unknown',message:unknownDest+' unicast output destinations are missing or not recognized IPv4 literals; verify destination format.'});
+ if(offSubnet)findings.push({level:'Review',message:offSubnet+' unicast output destinations are outside reported active local IPv4 subnets; routing or proxy may be intentional.'});
+ return findings;
+}
+function pixelChecks(...files){
+ const findings=[];const add=(level,message)=>findings.push({level,message});
+ const groups=files.filter(f=>Array.isArray(f?.channelOutputs)).flatMap(f=>f.channelOutputs).filter(g=>g&&['BBB48String','BBShiftString','DPIPixels','spixels','RPIWS281X'].includes(g.type));
+ if(!groups.length)return [{level:'Unknown',message:'No supported direct pixel configuration reported; this may be a network-only player.'}];
+ const flag=v=>v===true||v===1||v==='1';
+ const num=v=>typeof v==='number'||(typeof v==='string'&&/^\d+$/.test(v))?Number(v):NaN;
+ let ports=0,pixels=0,channels=0,bad=0;
+ for(const g of groups){
+  if(!flag(g.enabled))continue;
+  if(!Array.isArray(g.outputs)){bad++;continue;}
+  for(const p of g.outputs){
+   if(!p||typeof p!=='object'){bad++;continue;}
+   let portPixels=0,portChannels=0;
+   for(const key of ['virtualStrings','virtualStringsB','virtualStringsC','virtualStringsD','virtualStringsE','virtualStringsF']){
+    if(p[key]===undefined)continue;
+    if(!Array.isArray(p[key])){bad++;continue;}
+    for(const v of p[key]){
+     const px=num(v?.pixelCount);
+     if(px===0)continue;
+     const start=num(v?.startChannel),group=num(v?.groupCount??1),order=v?.colorOrder??'RGB';
+     if(![px,start,group].every(Number.isSafeInteger)||px<1||start<0||group<1||typeof order!=='string'||!(/^(?:[RGBW]{3,4})$/.test(order))||new Set(order).size!==order.length){bad++;continue;}
+     const count=order.length*Math.ceil(px/group);
+     if(!Number.isSafeInteger(start+count)||!Number.isSafeInteger(portPixels+px)||!Number.isSafeInteger(portChannels+count)){bad++;continue;}
+     portPixels+=px;portChannels+=count;
+    }
+   }
+   if(portPixels){ports++;pixels+=portPixels;channels+=portChannels;}
+  }
+ }
+ add('Info',ports+' configured active pixel ports, '+pixels+' configured data pixels and '+channels+' summed sequence channel assignments (not unique channels).');
+ if(bad)add('Review',bad+' direct pixel configuration records are invalid or unsupported; totals exclude those records.');
+ add('Info','Configured pixel totals exclude null pixels and do not establish physical pixel counts, receiver capacity or wire timing.');
+ return findings;
+}
 function diagnose(snapshot,expectedRole,connection){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const status=snapshot.status;
@@ -116,7 +173,7 @@ function diagnose(snapshot,expectedRole,connection){
   else if(expectedRole&&mode===expectedRole)add('Info','Reported operating mode matches your selected role.');
   else if(expectedRole)add('Unknown','Operating mode cannot be compared.');
  }
- findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole),...outputChecks(snapshot.outputs),...targetChecks(snapshot.targets,snapshot.syncEnabled,snapshot.remotes));
+ findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole),...outputChecks(snapshot.outputs),...protocolChecks(snapshot.outputs,snapshot.network),...pixelChecks(snapshot.bbbPixels,snapshot.piPixels),...targetChecks(snapshot.targets,snapshot.syncEnabled,snapshot.remotes));
  const remotes=devices(snapshot.remotes);
  if(remotes===null)add('Unknown','MultiSync inventory unavailable or unsupported.');
  else add('Info',remotes.length+' recognizable IPv4 MultiSync records; reachability is not verified.');
@@ -126,5 +183,5 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
