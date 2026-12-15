@@ -25,3 +25,6 @@ Added browser-only file selection for xlights_networks.xml, bounded to 5 MiB, re
 
 ## Real XML schema review
 Reviewed owner-supplied network and layout XML locally, without committing original data. Confirmed Networks/Controller attributes and xrgb/models/model/ControllerConnection structure, ActiveState xLights Only and Active, CustomModelCompressed node-coordinate triples. Excluded xLights Only/Inactive from expected network destinations. Added local layout inventory by explicitly selected controller name and port, conservative contiguous custom RGB node counts, conditional comparison with local FPP port totals. No automatic controller identity matching, multi-string/receiver allocation or non-custom node count resolution. Synthetic browser regression added (30 cases); CI pending. No production requests.
+
+## Controller-specific diagnostic guidance
+Owner clarified that xLights Only is the expected state for Kulp controllers in normal FPP-based show architecture. Do not flag this state or absence from local network destinations as a fault. Continue validating local pixel outputs and model assignments; review MultiSync presence only for intended remotes. Active live-data configurations require architecture review, not automatic rejection. Existing state exclusion already handles xLights Only; vendor-specific guidance remains to be implemented and tested.
