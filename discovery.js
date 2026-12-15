@@ -98,7 +98,7 @@ function targetChecks(setting,enabled,inventory){
  const direct=targets.filter(x=>!special.includes(x));
  add('Info',direct.length+' direct MultiSync targets and '+special.length+' broadcast/multicast targets saved.');
  const known=devices(inventory);
- if(known!==null&&direct.some(x=>ip(x)!==null&&!known.some(d=>d.address===x)))add('Review','A saved IPv4 MultiSync target is absent from reported inventory; verify intended devices, not connectivity.');
+ if(!['0',0,false].includes(enabled?.value)&&known!==null&&direct.some(x=>ip(x)!==null&&!known.some(d=>d.address===x)))add('Review','A saved IPv4 MultiSync target is absent from reported inventory; verify intended devices, not connectivity.');
  if(direct.some(x=>ip(x)===null))add('Unknown','Some MultiSync targets are not IPv4 literals; comparison is limited.');
  return findings;
 }
@@ -128,7 +128,7 @@ function protocolChecks(data,net){
 function pixelChecks(...files){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const groups=files.filter(f=>Array.isArray(f?.channelOutputs)).flatMap(f=>f.channelOutputs).filter(g=>g&&['BBB48String','BBShiftString','DPIPixels','spixels','RPIWS281X'].includes(g.type));
- if(!groups.length)return [{level:'Unknown',message:'No supported direct pixel configuration reported; this may be a network-only player.'}];
+ if(!groups.length)return [{level:'Unknown',message:'No supported direct pixel configuration reported; this may be intentional for network-only, panel or other output configurations.'}];
  const flag=v=>v===true||v===1||v==='1';
  const num=v=>typeof v==='number'||(typeof v==='string'&&/^\d+$/.test(v))?Number(v):NaN;
  let ports=0,pixels=0,channels=0,bad=0;
@@ -286,7 +286,7 @@ function compareControllerAddresses(controllers,outputs){
  const expected=new Set(controllers.filter(x=>typeof x==='string'&&ip(x)!==null&&ip(x)!==0&&ip(x)!==4294967295));
  return {matched:[...expected].filter(x=>configured.has(x)),xlightsOnly:[...expected].filter(x=>!configured.has(x)),fppOnly:[...configured].filter(x=>!expected.has(x))};
 }
-function diagnose(snapshot,expectedRole,connection){
+function diagnose(snapshot,expectedRole,connection,intendedRole){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const status=snapshot.status;
  if(!status||typeof status!=='object'||Array.isArray(status))add('Unknown','System status unavailable; daemon health cannot be established.');
@@ -308,7 +308,7 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',remotes.length+' recognizable IPv4 MultiSync records; reachability is not verified.');
  const seq=snapshot.sequences;
  if(!Array.isArray(seq)||seq.some(x=>typeof x!=='string'))add('Unknown','Sequence inventory unavailable or unsupported.');
- else if(!seq.length)add('Review','No local FSEQ sequences reported; this may be intentional for live-data receivers.');
+ else if(!seq.length)add(intendedRole==='Receive live lighting data'?'Info':'Review','No local FSEQ sequences reported; this may be intentional for live-data receivers.');
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
