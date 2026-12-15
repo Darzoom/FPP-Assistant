@@ -15,15 +15,7 @@ const rules={
 let generation=0, controller;
 function nextRun(){destination=root;controller?.abort();controller=new AbortController();return ++generation;}
 // Native FPP read contracts: keep the allowlist in one place.
-const FPP_READS=[['FPP status','/api/system/status'],['Network interfaces','/api/network/interface'],['Remote configuration','/api/fppd/multiSyncSystems'],['Sequence listing','/api/sequence'],['Saved gateway','/api/network/gateway'],['Saved DNS','/api/network/dns'],['Network outputs','/api/channel/output/universeOutputs'],['MultiSync targets','/api/settings/MultiSyncRemotes'],['MultiSync enabled','/api/settings/MultiSyncEnabled'],['BeagleBone pixel outputs','/api/channel/output/co-bbbStrings'],['Pi pixel outputs','/api/channel/output/co-pixelStrings'],['Hardware information','/api/system/info?simple=1']];
-const allowedReads=new Set(FPP_READS.map(([,path])=>path));
-allowedReads.add('/api/cape/strings');
-function allowedRead(path){
- if(allowedReads.has(path))return true;
- const prefix='/api/cape/strings/';
- if(typeof path!=='string'||!path.startsWith(prefix))return false;
- try{const key=decodeURIComponent(path.slice(prefix.length));return AssistantDiscovery.capeKeys([key]).includes(key)&&path===prefix+encodeURIComponent(key);}catch{return false;}
-}
+const {FPP_READS,allowedRead}=AssistantDiscovery;
 async function request(path){if(!allowedRead(path))return {error:'Unsupported read endpoint'};const parent=controller.signal;const local=new AbortController();const abort=()=>local.abort();parent.addEventListener('abort',abort,{once:true});if(parent.aborted)abort();const timer=setTimeout(abort,5000);try{const r=await fetch(path,{method:'GET',credentials:'same-origin',cache:'no-store',signal:local.signal,redirect:'error'});if(!r.ok)return {error:'HTTP '+r.status};return {data:await r.json()};}catch{return {error:parent.aborted?'Cancelled':'Timeout, network or JSON error'};}finally{clearTimeout(timer);parent.removeEventListener('abort',abort);}}
 function setup(){nextRun();let i=0,answers=[];function draw(){root.replaceChildren();if(i===questions.length){el('h3','Recommended setup');questions.forEach((q,j)=>el('p',q[0]+' '+answers[j]));el('p',answers[0]==='Main show player'?'Use Player mode.':answers[0]==='Remote playing local sequences'?'Use Remote mode and upload matching sequences.':'Verify the appropriate operating mode in FPP settings.');el('p',answers[2]==='Separate show network'?'Use distinct subnets; normally only the internet-facing interface should have a default gateway. Review proxy or routing requirements.':'For a shared home network, start with DHCP or router reservations. Direct outputs do not need network destinations.');el('p','Verify audio output and controller configuration in the native FPP pages.');button('Run read-only checks',()=>diagnose('Setup review',answers));button('Start over',setup);return;}el('h3',`Step ${i+1} of ${questions.length}: ${questions[i][0]}`);questions[i][1].forEach(v=>{const p=el('p','');button(v,()=>{answers[i++]=v;draw();},p);});if(i)button('Back',()=>{i--;draw();});}draw();}
 function trouble(){nextRun();root.replaceChildren();el('h3','What problem are you experiencing?');Object.keys(rules).forEach(s=>{const p=el('p','');button(s,()=>diagnose(s),p);});}
