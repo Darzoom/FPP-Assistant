@@ -104,6 +104,38 @@ const excluded=controllers.filter(n=>['xlights only','inactive'].includes((n.get
   el('p','Address presence only; protocols, channel ranges, controller ownership and connectivity are not verified. File contents and comparison are excluded from reports.',comparison);
  }catch{if(run===generation&&token===importGeneration)el('p','Cannot compare this file. Select supported xLights network XML without DTDs and verify FPP output availability.',comparison);}
 };
+el('h4','Inspect xLights controller capabilities (preview)');
+el('p','Choose a .xcontroller file from your installed xLights resources. This preview reads explicit variant fields only; inherited fields and version compatibility are not resolved.');
+const capsFile=el('input','');capsFile.type='file';capsFile.accept='.xcontroller,.xml';capsFile.setAttribute('aria-label','xLights capability definition');
+const capsResult=el('div','');let capsToken=0;
+capsFile.onchange=async()=>{
+ const token=++capsToken;capsResult.replaceChildren();const f=capsFile.files[0];if(!f)return;
+ if(f.size>5*1024*1024){el('p','Capability file exceeds 5 MiB.',capsResult);return;}
+ try{
+ const raw=await f.text();if(run!==generation||token!==capsToken)return;
+ if(/<!DOCTYPE|<!ENTITY/i.test(raw))throw Error();
+ const doc=new DOMParser().parseFromString(raw,'application/xml');
+ if(doc.querySelector('parsererror')||doc.documentElement.tagName!=='Vendor')throw Error();
+ const vendor=doc.documentElement,variants=Array.from(vendor.querySelectorAll('Vendor > Controller > Variant'));
+ if(!variants.length||variants.length>500)throw Error();
+ const select=el('select','',capsResult);select.setAttribute('aria-label','Capability variant');
+ const placeholder=el('option','Select model and variant',select);placeholder.value='';
+ variants.forEach((v,i)=>{const o=el('option',(v.parentElement.getAttribute('Name')||'Unnamed')+' / '+(v.getAttribute('Name')||'Default'),select);o.value=String(i);});
+ const details=el('div','',capsResult);
+ select.onchange=()=>{
+ details.replaceChildren();if(select.value==='')return;
+ const v=variants[Number(select.value)];if(!v)return;
+ el('p','Vendor: '+(vendor.getAttribute('Name')||'Unknown'),details);
+ if(v.getAttribute('Base'))el('p','Inherited capabilities unresolved; missing fields are unknown.',details);
+ for(const [tag,label] of [['MaxPixelPort','Maximum pixel ports'],['MaxPixelPortChannels','Maximum channels per pixel port'],['SupportsSmartRemotes','Smart remote declaration']]){
+ const nodes=Array.from(v.children).filter(n=>n.tagName===tag);
+ const value=nodes.length===1?nodes[0].textContent.trim():'';
+ el('p',label+': '+(value||'Unknown'),details);
+ }
+ el('p','Preview only. No hardware match or capacity verdict; file and results remain local.',details);
+ };
+ }catch{if(run===generation&&token===capsToken)el('p','Cannot read supported capability XML.',capsResult);}
+};
 el('h4','Compare xLights model assignments (preview)');
 const layout=el('input','');layout.type='file';layout.accept='.xml';layout.setAttribute('aria-label','xLights model configuration');
 const controller=el('input','');controller.placeholder='Exact xLights controller name';controller.setAttribute('aria-label','xLights controller name');
