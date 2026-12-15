@@ -119,3 +119,39 @@ for(const [name,expected] of [['invalidJson','returned unreadable data'],['malfo
  await expect(page.getByText('Verify: Confirm active settings after an approved maintenance window and verify controller access.',{exact:true})).toBeVisible();
  await expect(page.getByText('Next step: Review saved and active settings in FPP; do not restart networking during playback.',{exact:true})).toBeVisible();
  });
+
+const workflowExpectations=[
+ ['My lights do not work',['separates a playback problem','compare before editing','independently of sequence playback','disconnect power before handling wiring']],
+ ['Some controllers do not respond',['do not establish data delivery','address changes may disconnect devices','different delivery paths']],
+ ['My remotes do not play',['intended architecture is known','absence alone does not prove','do not establish synchronization']],
+ ['Music is missing',['device intended to play music','verify the file before replacing it','playlist and audio lifecycle evidence']],
+ ['Show stops or freezes',['unavailable status response alone proves none','outside scheduled playback','not a confirmed diagnosis']],
+ ['Cannot upload from xLights',['upload-specific failure','do not disable security','before deleting files or changing permissions']],
+ ['Only part of a prop lights',['verify physical model placement','actual wiring before editing','does not prove either is faulty']]
+];
+for(const [symptom,steps] of workflowExpectations){
+ test('hobbyist educational workflow: '+symptom,async({page})=>{
+  await scenario(page,'pixelConfig');
+  await page.locator('#as-trouble').click();
+  await page.getByRole('button',{name:symptom,exact:true}).click();
+  await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();
+  for(const step of steps)await expect(page.locator('#as-work li').filter({hasText:step}).first()).toBeVisible();
+ });
+ test('verbal helper educational workflow: '+symptom,async({page})=>{
+  const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push(r.url());});
+  await page.locator('#as-helper').click();
+  await page.getByRole('button',{name:'Guide a caller verbally'}).click();
+  await page.getByRole('button',{name:symptom,exact:true}).click();
+  for(let i=0;i<steps.length;i++){
+   await expect(page.getByText('Step '+(i+1)+' of '+steps.length,{exact:true})).toBeVisible();
+   await expect(page.getByText(steps[i],{exact:false})).toBeVisible();
+   if(i<steps.length-1)await page.getByRole('button',{name:'Next check'}).click();
+  }
+  await expect(page.getByText('Verify whether the original symptom is resolved.',{exact:false})).toBeVisible();
+  await page.getByRole('button',{name:'Previous',exact:true}).click();
+  await expect(page.getByText(steps[steps.length-2],{exact:false})).toBeVisible();
+  await page.getByRole('button',{name:'Choose another problem'}).click();
+  await expect(page.getByRole('button',{name:'Guide a caller verbally'})).toBeVisible();
+  expect(requests).toEqual([]);
+ });
+}
