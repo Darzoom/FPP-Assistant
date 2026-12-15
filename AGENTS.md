@@ -10,3 +10,6 @@ These instructions apply to all human and automated contributors, regardless of 
 - Keep docs and tests synchronized with behavior. Update development status with commit/run evidence and next steps. Never claim live validation from synthetic tests.
 - Prefer hobbyist-friendly language and explain evidence, uncertainty and safe next actions.
 See CONTRIBUTING.md for workflow and docs/TEST_PLAN.md for acceptance gates.
+
+## Owner-approved stabilization policy
+Feature freeze effective 2026-12-15. Every proposed feature must answer at least one: Is my show configured correctly? Why isn't my show working? What should I do to correct the problem? Also demonstrate user value, avoid duplicating native functionality, and establish maintainability and testability. Passing this screen does not override the freeze: new scope requires explicit owner approval. Prioritize defect fixes, simplification, actionable explanations, regression and acceptance. Do not silently remove existing features; classify incomplete previews and recommend disposition for owner review. No production installation or changes.
