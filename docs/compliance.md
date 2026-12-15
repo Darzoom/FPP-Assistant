@@ -5,9 +5,9 @@ References: https://github.com/FalconChristmas/fpp-data and https://github.com/F
 | Finding | Implementation | Verification / status |
 | --- | --- | --- |
 | FPP-001 License | GPL-2.0-only LICENSE added | Owner approved; official review pending |
-| FPP-002 Metadata | pluginInfo.json, actual repo URL/name | Official schema pending |
+| FPP-002 Metadata | pluginInfo.json, actual repo URL/name | Four required fields corrected; upstream schema CI added, result pending |
 | FPP-003 Privacy | Manifest and README | Official privacy review pending |
-| FPP-004 UI | assistant.php, status_menu.inc | Native UI, CSP, mobile and theme testing pending |
+| FPP-004 UI | assistant.php, menu.inc | Template menu convention and Bootstrap buttons implemented; CSP, mobile and theme testing pending |
 | FPP-005 Error handling | assistant.js, discovery.js | CI and browser tests pending |
 | FPP-006 Diagnostic coverage | tests.js | Fixture checks only; live API and symptom rules pending |
 | FPP-007 Documentation | README, changelog, this matrix | Review pending |
