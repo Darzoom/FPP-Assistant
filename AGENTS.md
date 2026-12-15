@@ -19,3 +19,6 @@ Owner direction: reduce the knowledge required to use FPP; never introduce a sec
 
 ## Two audience entry points
 Owner direction: preserve Zoom Room Helper as a separate optional entry point alongside the default beginner Hobbyist Assistant. Share diagnostic rules and evidence; do not duplicate engines. Helper workflow must support guiding a user verbally even without direct access to their FPP, distinguish helper-local from user-reported evidence, and expose optional technical findings and redacted reports. No remote control or expanded access implied. Treat this as UX organization of existing scope; new functionality requires owner approval.
+
+## Diagnostic visibility
+Owner clarification: beginner-first presentation must not hide unrelated diagnostic issues. Run comprehensive supported read-only checks; prioritize the reported symptom but surface all actionable additional findings in plain language. Distinguish confirmed issues, potential concerns, passed checks, unavailable checks and not-applicable checks. Collapse technical evidence, not meaningful findings. Never imply a complete health verdict from limited checks.
