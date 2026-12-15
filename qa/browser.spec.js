@@ -74,3 +74,18 @@ test('support report includes timing without raw configuration',async({page})=>{
 test('isolated diagnostic timing baseline',async({page})=>{const samples=[];for(let i=0;i<5;i++){await scenario(page,'healthy');await page.locator('#as-trouble').click();await page.getByRole('button',{name:'Music is missing',exact:true}).click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report'}).click();const report=JSON.parse(await fs.readFile(await (await pending).path(),'utf8'));expect(Number.isInteger(report.elapsedMs)).toBeTruthy();samples.push(report.elapsedMs);}const sorted=[...samples].sort((a,b)=>a-b);console.log('ISOLATED API COLLECTION BASELINE ms '+JSON.stringify({samples,min:sorted[0],median:sorted[2],max:sorted[4]}));});
 
 test('cancel diagnostic before delayed hardware selection',async({page})=>{let release;const gate=new Promise(r=>release=r);const paths=[];page.on('request',r=>paths.push(new URL(r.url()).pathname));await page.route('**/api/system/info?simple=1',async route=>{await gate;await route.abort().catch(()=>{});});await page.locator('#as-trouble').click();await page.getByRole('button',{name:'Music is missing',exact:true}).click();await expect.poll(()=>paths.includes('/api/system/info')).toBeTruthy();await page.locator('#as-helper').click();release();await expect(page.locator('#as-work')).toContainText('Guide a caller');expect(paths.filter(p=>p.includes('co-bbbStrings')||p.includes('co-pixelStrings'))).toEqual([]);await expect(page.getByRole('button',{name:'Download support report'})).toHaveCount(0);});
+
+ test('partial failure preserves findings and user retry recovers status',async({page})=>{
+ await scenario(page,'daemonUnavailable');
+ await page.locator('#as-trouble').click();
+ await page.getByRole('button',{name:'Show stops or freezes',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Some information could not be read'})).toBeVisible();
+ await expect(page.locator('#as-work')).toContainText('daemon health cannot be established');
+ await expect(page.locator('#as-work')).toContainText('1 local FSEQ sequences reported');
+ await scenario(page,'pixelConfig');
+ await page.getByRole('button',{name:'Retry read-only checks'}).click();
+ await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();
+ await expect(page.locator('#as-work')).toContainText('FPP reports its daemon is running');
+ await expect(page.locator('#as-work')).not.toContainText('daemon health cannot be established');
+ await expect(page.getByRole('heading',{name:'Some information could not be read'})).toHaveCount(0);
+ });
