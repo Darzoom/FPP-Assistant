@@ -1,0 +1,21 @@
+# Requirements-to-test traceability — 0.2.1-dev
+Baseline: docs/REQUIREMENTS.md R01–R10, AGENTS.md and ROADMAP.md owner-approved stabilization criteria. Evidence: CI run 49624459960 passed; timing/report changes in run 49625712881 not yet verified at drafting. Synthetic evidence only.
+| ID | Implementation | Automated evidence | Remaining acceptance |
+|---|---|---|---|
+| R01 | assistant.js setup | setup wizard back and completion | first-time hobbyist usability |
+| R02 | allowlisted local GET; discovery | discovery scenarios; verbal helper no local requests; allowlist unit tests | native FPP read-only behavior |
+| R03 | seven symptom workflows | troubleshooting cases | real symptom resolution and prioritization |
+| R04 | discovery.js diagnose | diagnostic, availability, static mismatch, overlap, pixel and protocol tests | actual API shapes and hardware |
+| R05 | selected JSON exports | redacted report; gateway/DNS redaction; timing report test pending | independent privacy review |
+| R06 | timeout, cancellation, normalization | availability, cancel obsolete discovery, malformed fixtures; endpoint unit assertions | native version compatibility |
+| R07 | manifest, menu, lifecycle hooks | upstream schema, PHP/shell lint, isolated lifecycle | real Plugin Manager install/menu/upgrade/uninstall; official review |
+| R08 | PHP/JS runtime; no AI dependency | source/dependency review | independent review |
+| R09 | development branch, isolated simulator | allowlist and browser route restrictions | owner authorization for any future native testing |
+| R10 | gateway, DNS, network outputs, MultiSync, direct pixels | gateway/DNS, static mismatch, output overlap, direct pixel/protocol | partial: topology and audio-specific diagnostics not established; defer scope decision |
+| S01 beginner-first | plain language and collapsed evidence | beginner details collapsed; static mismatch guidance | novice demonstration, all explanations |
+| S02 helper | verbal path shares symptom rules | verbal helper does not query local FPP | caller-reported evidence capture and report interpretation gaps |
+| S03 comprehensive visibility | review and unknown findings visible | beginner sees unrelated review findings | symptom prioritization and not-applicable distinctions |
+| S04 native-first | centralized FPP_READS and platform selection | only applicable pixel output endpoint; hardware selection cases | independent maintainability review; capability preview disposition |
+| S05 performance | elapsed API collection and per-request timing | timing report test pending | comparative isolated baseline; native timing deferred |
+| S06 release governance | feature freeze, owner approval | documented policy | independent review, resolved blockers, native acceptance, owner-approved beta/release |
+No row is a claim of native acceptance. R10 retains original scope and explicitly records partial coverage. S01–S06 are traceability identifiers assigned here, not new feature authorizations.
