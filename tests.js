@@ -184,3 +184,7 @@ assert.equal(portDetails(duplicatePortFile).length,2);
 assert(portDetails(duplicatePortFile).every(row=>!row.complete&&comparePixels(row,100)===null));
 assert.equal(normalizeResponse({data:[iface('eth0','169.254.1.1')]},'/api/network/interface').data.length,1);
 assert.equal(normalizeResponse({data:[iface('eth0','invalid')]},'/api/network/interface').data,null);
+
+// Unexpected error details must never enter diagnostic reports.
+for(const error of ['Failed at 192.0.2.10','HTTP 404 private-host','Cancelled secret'])assert.deepStrictEqual(normalizeResponse({error}),{data:null,result:'Unavailable: Unclassified read error'});
+assert.equal(normalizeResponse({error:'Timeout, network or JSON error'}).result,'Unavailable: Timeout, network or JSON error');
