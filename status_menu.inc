@@ -1,1 +1,1 @@
-<li><a href="plugin.php?plugin=fpp-setup-assistant&page=assistant.php">Setup &amp; Troubleshooting Assistant</a></li>
+<li><a href="plugin.php?plugin=FPP-Assistant&page=assistant.php">Setup &amp; Troubleshooting Assistant</a></li>
