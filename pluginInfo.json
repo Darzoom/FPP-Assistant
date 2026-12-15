@@ -1,0 +1,23 @@
+{
+  "name": "FPP Setup & Troubleshooting Assistant",
+  "description": "Read-only guided setup, passive equipment inventory and network checks",
+  "author": "Community prototype",
+  "repoName": "fpp-setup-assistant",
+  "versions": [
+    {
+      "minFPPVersion": "10.4",
+      "branch": "main"
+    }
+  ],
+  "allowUpdates": 0,
+  "privacy": {
+    "summary": "Local FPP API reads and optional user-initiated redacted report downloads. No telemetry.",
+    "sends": [],
+    "collects": [],
+    "sensors": [],
+    "remoteAccess": "none",
+    "systemChanges": [],
+    "closedCode": false,
+    "other": "Local IP addresses and device names are displayed temporarily; discovery reports omit them."
+  }
+}
