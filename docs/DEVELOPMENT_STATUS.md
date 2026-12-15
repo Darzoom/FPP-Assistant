@@ -31,3 +31,6 @@ Owner clarified that xLights Only is the expected state for Kulp controllers in 
 
 ## Vendor-aware guidance cycle
 Added explicit Kulp xLights Only informational guidance and review for other active states, with inactive exclusion. Falcon, HinksPix/HolidayCoro and WLED guidance is conditional on intended architecture, not a model compatibility database. Unknown vendors remain unknown; uses Vendor attribute, not controller name. Case-insensitive state exclusion. Local-only display, no report inclusion or writes. 83 assertions and 31 browser cases defined; CI pending. Prior workflow 49585464478 was in progress when checked. No production requests.
+
+## Owner-approved feature freeze — 2026-12-15
+Previous advanced validation workflow 49616834583 completed successfully (112 assertions and 36 browser cases defined). Owner approved applying three guiding questions and shifting to stabilization. AGENTS.md and ROADMAP.md updated; no runtime changes or feature removals. Next: feature inventory and risk-based code/UX review, then defect fixes and isolated acceptance. Actual FPP installation and hardware acceptance, real ControllerCaps files and licensing remain open. Production untouched.
