@@ -8,6 +8,7 @@ const healthy={
 };
 const scenarios={
  healthy:{},
+ daemonStopped:{'/api/system/status':{fppd:'Not Running',status_name:'stopped'}},
  overlap:{'/api/network/interface':[iface('eth0','192.0.2.10'),iface('wlan0','192.0.2.11')]},
  weakWifi:{'/api/network/interface':[iface('wlan0','192.0.2.10',24,-82)]},
  linkLocal:{'/api/network/interface':[iface('eth0','169.254.1.10')]},
