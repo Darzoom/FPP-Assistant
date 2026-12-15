@@ -55,3 +55,6 @@ Existing review and unknown findings now visible outside collapsed technical det
 
 ## Native-first maintenance direction
 Owner emphasized leveraging existing FPP features and repositories to minimize ongoing maintenance. Added native-first architectural policy and stabilization acceptance criteria. Existing source reuse and duplication require review; no runtime changes or production access in this step.
+
+## Native-first review
+Reviewed current source and selected upstream FPP/template files. Recorded reuse inventory and maintenance risks in docs/NATIVE_FIRST_REVIEW.md; synchronized architecture endpoint inventory. Recommend owner review of experimental ControllerCaps retention; no removal or runtime changes. Actual version compatibility and native lifecycle remain unverified. No production access.
