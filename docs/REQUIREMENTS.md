@@ -10,4 +10,6 @@
 | R07 | Official FPP plugin metadata and integration compliance | Schema CI; native integration acceptance pending |
 | R08 | AI-vendor-independent runtime and contributor workflow | Dependency and documentation review |
 | R09 | No production writes without explicit owner authorization | Review; isolated testing |
-| R10 | Gateway, DNS, channel outputs, topology and audio diagnostics | Planned; not yet implemented |
+| R10 | Gateway, DNS, channel outputs, topology and audio diagnostics | Partial: gateway, DNS and supported output checks implemented; topology and audio-specific diagnostics not established |
+
+See [TRACEABILITY.md](TRACEABILITY.md) for detailed coverage and remaining acceptance gates.
