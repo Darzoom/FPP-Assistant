@@ -158,4 +158,8 @@ assert.deepStrictEqual(normalizeResponse({data:[]}).data,[]);
 assert.equal(normalizeResponse({data:{status:'Not Configured'}}).data.status,'Not Configured');
 assert.equal(normalizeResponse({data:{fppd:'Not Running'}}).data.fppd,'Not Running');
 assert(normalizeResponse({data:{}}).result.includes('not yet validated'));
+assert(!targetChecks({value:'192.0.2.99'},{value:'0'},snapshot.remotes).some(x=>x.level==='Review'));
+assert(diagnose({...snapshot,sequences:[]},null,null,'Receive live lighting data').some(x=>x.level==='Info'&&x.message.includes('No local FSEQ')));
+assert(diagnose({...snapshot,sequences:[]},'remote').some(x=>x.level==='Review'&&x.message.includes('No local FSEQ')));
+assert(pixelChecks(null)[0].message.includes('panel'));
 console.log('Native read and response fixtures passed');
