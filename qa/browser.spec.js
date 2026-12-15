@@ -27,3 +27,7 @@ for(const [name,expected] of [['daemonUnavailable','HTTP 503'],['invalidJson','T
 }
 test('cancel obsolete discovery',async({page})=>{await scenario(page,'timeout');await page.locator('#as-discover').click();await page.locator('#as-setup').click();await expect(page.locator('#as-work')).toContainText('Step 1');await page.waitForTimeout(5500);await expect(page.locator('#as-work')).toContainText('Step 1');});
 test('redacted report',async({page})=>{await discover(page);const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download redacted discovery report'}).click();const d=await pending;const raw=await fs.readFile(await d.path(),'utf8');expect(raw).not.toContain('192.0.2.');expect(raw).not.toContain('198.51.100.');expect(raw).not.toContain('Simulated-Kulp');expect(JSON.parse(raw).reportedDeviceCount).toBe(1);});
+
+for(const [name,expected] of [['daemonStopped','daemon is not running'],['emptySequences','No local FSEQ sequences reported'],['daemonUnavailable','daemon health cannot be established']]){
+ test('diagnostic: '+name,async({page})=>{await scenario(page,name);await page.locator('#as-trouble').click();await page.getByRole('button',{name:'Show stops or freezes'}).click();await expect(page.getByRole('heading',{name:'Diagnostic findings'})).toBeVisible();await expect(page.locator('#as-work')).toContainText(expected);});
+}
