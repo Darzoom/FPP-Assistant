@@ -28,3 +28,6 @@ Reviewed owner-supplied network and layout XML locally, without committing origi
 
 ## Controller-specific diagnostic guidance
 Owner clarified that xLights Only is the expected state for Kulp controllers in normal FPP-based show architecture. Do not flag this state or absence from local network destinations as a fault. Continue validating local pixel outputs and model assignments; review MultiSync presence only for intended remotes. Active live-data configurations require architecture review, not automatic rejection. Existing state exclusion already handles xLights Only; vendor-specific guidance remains to be implemented and tested.
+
+## Vendor-aware guidance cycle
+Added explicit Kulp xLights Only informational guidance and review for other active states, with inactive exclusion. Falcon, HinksPix/HolidayCoro and WLED guidance is conditional on intended architecture, not a model compatibility database. Unknown vendors remain unknown; uses Vendor attribute, not controller name. Case-insensitive state exclusion. Local-only display, no report inclusion or writes. 83 assertions and 31 browser cases defined; CI pending. Prior workflow 49585464478 was in progress when checked. No production requests.
