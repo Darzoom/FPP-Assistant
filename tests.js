@@ -175,3 +175,12 @@ for(const state of [null,{}, {value:'unsupported'}]){
  assert(findings.some(x=>x.level==='Unknown'&&x.message.includes('enable state')));
  assert(!findings.some(x=>x.level==='Review'));
 }
+
+// Missing primary bank and duplicate output indices cannot support count comparisons.
+assert.equal(comparePixels(portDetails(pixel({portNumber:0}))[0],0),null);
+const duplicatePortFile=pixel({portNumber:0,virtualStrings:[vs]});
+duplicatePortFile.channelOutputs[0].outputs.push({portNumber:0,virtualStrings:[vs]});
+assert.equal(portDetails(duplicatePortFile).length,2);
+assert(portDetails(duplicatePortFile).every(row=>!row.complete&&comparePixels(row,100)===null));
+assert.equal(normalizeResponse({data:[iface('eth0','169.254.1.1')]},'/api/network/interface').data.length,1);
+assert.equal(normalizeResponse({data:[iface('eth0','invalid')]},'/api/network/interface').data,null);
