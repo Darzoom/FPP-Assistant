@@ -37,3 +37,6 @@ Previous advanced validation workflow 49616834583 completed successfully (112 as
 
 ## Beginner-first refinement
 Owner emphasized closing FPP understanding gaps rather than introducing another learning burden. Documented beginner-first acceptance criteria and progressive disclosure in AGENTS.md and ROADMAP.md. Next inventory/UX review prioritizes simple goal-based paths, automatic evidence gathering and actionable explanations. No runtime changes or production access.
+
+## Zoom Room Helper audience retained
+Owner clarified separate helper option alongside beginner workflow. Updated contributor policy and roadmap to retain shared diagnostic engine, separate presentation, caller-guidance context and evidence provenance. Documentation only; helper UI and workflow acceptance pending. Feature freeze and production restrictions unchanged.
