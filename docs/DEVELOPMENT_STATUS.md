@@ -34,3 +34,6 @@ Added explicit Kulp xLights Only informational guidance and review for other act
 
 ## Owner-approved feature freeze — 2026-12-15
 Previous advanced validation workflow 49616834583 completed successfully (112 assertions and 36 browser cases defined). Owner approved applying three guiding questions and shifting to stabilization. AGENTS.md and ROADMAP.md updated; no runtime changes or feature removals. Next: feature inventory and risk-based code/UX review, then defect fixes and isolated acceptance. Actual FPP installation and hardware acceptance, real ControllerCaps files and licensing remain open. Production untouched.
+
+## Beginner-first refinement
+Owner emphasized closing FPP understanding gaps rather than introducing another learning burden. Documented beginner-first acceptance criteria and progressive disclosure in AGENTS.md and ROADMAP.md. Next inventory/UX review prioritizes simple goal-based paths, automatic evidence gathering and actionable explanations. No runtime changes or production access.
