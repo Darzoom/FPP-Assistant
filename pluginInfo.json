@@ -1,8 +1,8 @@
 {
   "name": "FPP Setup & Troubleshooting Assistant",
   "description": "Read-only guided setup, passive equipment inventory and network checks",
-  "author": "Community prototype",
-  "repoName": "fpp-setup-assistant",
+  "author": "Darzoom",
+  "repoName": "FPP-Assistant",
   "versions": [
     {
       "minFPPVersion": "10.4",
@@ -18,6 +18,7 @@
     "remoteAccess": "none",
     "systemChanges": [],
     "closedCode": false,
-    "other": "Local IP addresses and device names are displayed temporarily; discovery reports omit them."
-  }
+    "other": "Reads local interface addresses and reported device names/types in browser memory; optional local JSON downloads contain selected answers, summarized findings and timestamps, not raw addresses or names. No external transmission by the plugin."
+  },
+  "srcURL": "https://github.com/Darzoom/FPP-Assistant"
 }
