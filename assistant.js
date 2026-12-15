@@ -36,6 +36,27 @@ for(const row of ports){
  const result=el('p','Enter expected count to compare.',section);
  input.oninput=()=>{const diff=input.value===''?null:AssistantDiscovery.comparePixels(row,Number(input.value));result.textContent=diff===null?'Enter a nonnegative whole number.':diff===0?'Expected and configured counts match.':Math.abs(diff)+' pixel discrepancy: expected count is '+(diff>0?'higher':'lower')+' than configured.';};
 }
+el('h4','Native FPP cape definitions');
+el('p','Inspect a locally available definition. Selection does not establish that the definition matches installed hardware or revision.');
+const capeArea=el('div','');
+button('List local cape definitions',async()=>{
+ capeArea.replaceChildren();const r=await request('/api/cape/strings');if(run!==generation)return;
+ const keys=AssistantDiscovery.capeKeys(r.data);
+ if(!keys.length){el('p','No supported local cape definitions available.',capeArea);return;}
+ const select=el('select','',capeArea);select.setAttribute('aria-label','Local cape definition');
+ const placeholder=el('option','Select definition',select);placeholder.value='';
+ for(const key of keys){const option=el('option',key,select);option.value=key;}
+ const details=el('div','',capeArea);let token=0;
+ select.onchange=async()=>{
+ const current=++token;details.replaceChildren();const key=select.value;if(!keys.includes(key))return;
+ const response=await request('/api/cape/strings/'+encodeURIComponent(key));if(run!==generation||current!==token||!capeArea.contains(details))return;
+ const cap=AssistantDiscovery.capeCapabilities(response.data);
+ if(!cap){el('p','Definition unavailable or unsupported.',details);return;}
+ el('p','Definition: '+cap.name+'; pinout version: '+(cap.version??'unknown'),details);
+ el('p',cap.outputEntries+' output definition entries; serial count: '+(cap.serial??'unknown')+'; smart receiver support: '+(cap.smartReceivers===null?'unknown':cap.smartReceivers?'declared':'not declared supported'),details);
+ el('p','Definition inventory only; physical port count, capacity and installed hardware match are not established. Excluded from support reports.',details);
+ };
+});
 el('p','Port details and entered counts stay in this page and are excluded from support reports.');
 el('h4','Compare xLights controller addresses (preview)');
 el('p','Select xlights_networks.xml from your show folder. Only recognizable Ethernet Controller IP attributes are compared with saved enabled FPP unicast destinations. Differences may be intentional, especially for remotes, proxies and controllers assigned to other players.');
