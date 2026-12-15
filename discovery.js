@@ -159,6 +159,43 @@ function pixelChecks(...files){
  add('Info','Configured pixel totals exclude null pixels and do not establish physical pixel counts, receiver capacity or wire timing.');
  return findings;
 }
+function selectPixels(info,bbb,pi){
+ const platform=info?.Platform;
+ if(typeof platform==='string'&&/^Beagle(?:Bone|Board)/i.test(platform))return {file:bbb,source:'BeagleBone'};
+ if(platform==='Raspberry Pi')return {file:pi,source:'Raspberry Pi'};
+ return {file:null,source:null};
+}
+function portDetails(file){
+ const rows=[];
+ for(const g of Array.isArray(file?.channelOutputs)?file.channelOutputs:[]){
+  if(!g||![true,1,'1'].includes(g.enabled)||!['BBB48String','BBShiftString','DPIPixels','spixels','RPIWS281X'].includes(g.type)||!Array.isArray(g.outputs))continue;
+  for(const p of g.outputs){
+   if(!p||!Number.isSafeInteger(p.portNumber)||p.portNumber<0)continue;
+   const strings=[];let complete=true;
+   for(const key of ['virtualStrings','virtualStringsB','virtualStringsC','virtualStringsD','virtualStringsE','virtualStringsF']){
+    if(p[key]===undefined)continue;
+    if(!Array.isArray(p[key])){complete=false;continue;}
+    for(const v of p[key]){
+     if(!v||!Number.isSafeInteger(v.pixelCount)||v.pixelCount<0){complete=false;continue;}
+     if(!v.pixelCount)continue;
+     const order=v.colorOrder??'RGB',group=v.groupCount??1,start=v.startChannel;
+     if(!Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(group)||group<1||typeof order!=='string'||!(/^[RGBW]{3,4}$/.test(order))||new Set(order).size!==order.length){complete=false;continue;}
+     const end=start+order.length*Math.ceil(v.pixelCount/group);
+     if(!Number.isSafeInteger(end)){complete=false;continue;}
+     strings.push({receiver:key==='virtualStrings'?'A':key.slice(-1),pixels:v.pixelCount,start:start+1,end});
+    }
+   }
+   const pixels=strings.reduce((n,v)=>n+v.pixels,0);
+   if(!Number.isSafeInteger(pixels))complete=false;
+   rows.push({port:p.portNumber+1,pixels,complete,strings});
+  }
+ }
+ return rows;
+}
+function comparePixels(row,expected){
+ if(!row?.complete||!Number.isSafeInteger(expected)||expected<0)return null;
+ return expected-row.pixels;
+}
 function diagnose(snapshot,expectedRole,connection){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const status=snapshot.status;
@@ -173,7 +210,9 @@ function diagnose(snapshot,expectedRole,connection){
   else if(expectedRole&&mode===expectedRole)add('Info','Reported operating mode matches your selected role.');
   else if(expectedRole)add('Unknown','Operating mode cannot be compared.');
  }
- findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole),...outputChecks(snapshot.outputs),...protocolChecks(snapshot.outputs,snapshot.network),...pixelChecks(snapshot.bbbPixels,snapshot.piPixels),...targetChecks(snapshot.targets,snapshot.syncEnabled,snapshot.remotes));
+ findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole),...outputChecks(snapshot.outputs),...protocolChecks(snapshot.outputs,snapshot.network),...pixelChecks(selectPixels(snapshot.hardware,snapshot.bbbPixels,snapshot.piPixels).file),...targetChecks(snapshot.targets,snapshot.syncEnabled,snapshot.remotes));
+ const selection=selectPixels(snapshot.hardware,snapshot.bbbPixels,snapshot.piPixels);
+ add(selection.source?'Info':'Unknown',selection.source?'Platform-specific pixel configuration selected: '+selection.source+'.':'Hardware platform not recognized; pixel configuration files are not combined.');
  const remotes=devices(snapshot.remotes);
  if(remotes===null)add('Unknown','MultiSync inventory unavailable or unsupported.');
  else add('Info',remotes.length+' recognizable IPv4 MultiSync records; reachability is not verified.');
@@ -183,5 +222,5 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
