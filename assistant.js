@@ -65,6 +65,50 @@ file.onchange=async()=>{
   el('p','Address presence only; protocols, channel ranges, controller ownership and connectivity are not verified. File contents and comparison are excluded from reports.',comparison);
  }catch{if(run===generation&&token===importGeneration)el('p','Cannot compare this file. Select supported xLights network XML without DTDs and verify FPP output availability.',comparison);}
 };
+el('h4','Compare xLights model assignments (preview)');
+const layout=el('input','');layout.type='file';layout.accept='.xml';layout.setAttribute('aria-label','xLights model configuration');
+const controller=el('input','');controller.placeholder='Exact xLights controller name';controller.setAttribute('aria-label','xLights controller name');
+const modelResult=el('div','');let layoutToken=0;
+async function compareLayout(){
+ const token=++layoutToken;modelResult.replaceChildren();
+ const f=layout.files[0],name=controller.value.trim();if(!f||!name)return;
+ if(f.size>20*1024*1024){el('p','Layout exceeds 20 MiB preview limit.',modelResult);return;}
+ try{
+ const raw=await f.text();if(run!==generation||token!==layoutToken)return;
+ if(/<!DOCTYPE|<!ENTITY/i.test(raw))throw Error();
+ const doc=new DOMParser().parseFromString(raw,'application/xml');
+ if(doc.querySelector('parsererror')||doc.documentElement.tagName!=='xrgb')throw Error();
+ const models=Array.from(doc.querySelectorAll('xrgb > models > model')).filter(m=>m.getAttribute('Controller')===name);
+ el('p',models.length+' models assigned to selected controller.',modelResult);
+ const groups=new Map();
+ for(const m of models){
+ const c=m.querySelector('ControllerConnection'),p=Number(c?.getAttribute('Port'));
+ if(!Number.isSafeInteger(p)||p<1)continue;
+ if(!groups.has(p))groups.set(p,[]);
+ groups.get(p).push(m);
+ }
+ for(const [p,ms] of [...groups].sort((a,b)=>a[0]-b[0])){
+ el('h5','xLights port '+p,modelResult);let total=0,complete=true;
+ for(const m of ms){
+ const compressed=m.getAttribute('CustomModelCompressed');
+ let count=null;
+ if(m.getAttribute('DisplayAs')==='Custom'&&m.getAttribute('StringType')==='RGB Nodes'&&compressed){
+ const ids=compressed.split(';').filter(Boolean).map(v=>v.split(','));
+ if(ids.length&&ids.every(v=>v.length===3&&/^\\d+$/.test(v[0])&&Number.isSafeInteger(Number(v[0]))&&Number(v[0])>0)){
+ const unique=new Set(ids.map(v=>Number(v[0])));const max=ids.reduce((n,v)=>Math.max(n,Number(v[0])),0);
+ if(unique.size===max)count=max;
+ }}
+ if(count===null)complete=false;else total+=count;
+ el('p',m.getAttribute('name')+' — '+(count===null?'pixel count not resolved':count+' nodes')+' — '+(m.getAttribute('StartChannel')||'start unknown'),modelResult);
+ }
+ const local=ports.filter(r=>r.port===p);
+ if(complete&&local.length===1&&local[0].complete)el('p','Custom model node total '+total+'; FPP configured data pixels '+local[0].pixels+'. Verify same physical controller, grouping and receiver mapping before interpreting differences.',modelResult);
+ else el('p','Port comparison incomplete; unsupported models or unavailable FPP port.',modelResult);
+ }
+ }catch{if(run===generation&&token===layoutToken)el('p','Cannot read supported xLights layout XML.',modelResult);}
+}
+layout.onchange=compareLayout;controller.onchange=compareLayout;
+el('p','Model inventory is local only. Multi-string port allocation, receiver mapping and non-custom node counts are not resolved.');
 el('p','Findings are based on reported data, not confirmed root causes. No raw configuration is included in the report.');button('Download support report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),symptom,answers,checks:results.map(({name,result})=>({name,result})),findings,recommendations:rules[symptom]||[],limitations:'Limited reported-data checks; no root cause confirmed.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
 async function read(path){const r=await request(path);return r.error?null:r.data;}
 async function discover(){const run=nextRun();root.replaceChildren();el('h3','Equipment and network discovery');el('p','Reading existing FPP information; no active network scan.');const [net,remotes]=await Promise.all([read('/api/network/interface'),read('/api/fppd/multiSyncSystems')]);if(run!==generation)return;const result=AssistantDiscovery.analyze(net), devices=AssistantDiscovery.devices(remotes);el('h4','Local network interfaces');result.interfaces.forEach(x=>el('p',x.name+' — '+x.state+' — '+(x.addresses.map(a=>a.ip+'/'+a.prefix).join(', ')||'No IPv4 address')+(x.signal===null?'':' — '+x.signal+' dBm')));el('h4','Network findings');result.findings.forEach(x=>el('p',x.level+': '+x.message));el('h4','Devices reported by FPP');if(!devices||!devices.length)el('p','No recognizable remote records. This does not establish that devices are missing or offline.');else devices.forEach(x=>el('p',x.name+' — '+x.address+' — '+x.type));el('p','Reported devices may be configured or cached, not currently reachable. Confirm your expected equipment. Physical topology and third-party controllers are not automatically verified.');button('Guide my setup',setup);button('Troubleshoot my show',trouble);button('Download redacted discovery report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),interfaces:result.interfaces.map(x=>({state:x.state,addressCount:x.addresses.length,signal:x.signal})),findings:result.findings,reportedDeviceCount:devices===null?null:devices.length,limitations:'Passive inventory only; no reachability or routing validation.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-discovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
