@@ -64,58 +64,34 @@ el('p',reviews.length+' findings to review; '+unknown.length+' findings could no
 el('h5','Things to review — including other possible problems',overview);
 if(!reviews.length)el('p','No review findings from the supported checks. This does not establish that your show is fully configured correctly.',overview);
 const explanations=[
- [/daemon is not running/i,'The software that plays your show is not running.','Check FPP Status and logs when the show is not running.'],
- [/No local FSEQ/i,'No show sequence files were reported on this device. Live-data receivers may not need them.','If this device plays sequences locally, check the files uploaded from xLights.'],
- [/Weak Wi-Fi/i,'The reported wireless signal may be weak.','Confirm signal strength in FPP and check access point placement.'],
- [/subnets overlap/i,'Your network connections use overlapping address ranges, which can make routing ambiguous.','Ask a helper to review the wired and wireless network settings before changing them.'],
- [/gateway is outside/i,'The saved address used to reach other networks is outside the reported local network ranges.','Review the network settings with a helper before changing the gateway.'],
- [/target is absent/i,'A saved synchronization destination was not found in the reported device list.','Confirm the intended remote is powered on and connected; absence alone does not prove it is offline.'],
- [/operating mode differs/i,'This device reports a different playback role than you selected.','Confirm what this device is intended to do before changing its mode.'],
- [/No active non-loopback IPv4/i,'No usable local network address was reported on an active connection.','Check the Ethernet cable or Wi-Fi connection in FPP Network settings.'],
- [/Link-local IPv4|DHCP interface has no/i,'The device may not have received its intended network address.','Check the intended DHCP server or router and the address shown in FPP Network settings.'],
- [/Same IPv4 address/i,'Two local connections report the same network address.','Compare the Ethernet and Wi-Fi addresses in FPP Network settings before making changes.'],
- [/gateway is not a usable/i,'The saved gateway address is invalid.','Compare the saved gateway with your router settings; an isolated show network may not need one.'],
- [/DNS server is not a usable/i,'A saved name server address is invalid.','Review DNS in FPP Network settings if this device needs internet or hostname access.'],
- [/static IPv4 address or subnet mask is invalid/i,'The manually entered network address or subnet mask is invalid.','Compare the saved address and mask with your intended network plan.'],
- [/static address or mask differs/i,'The saved manual network settings differ from the currently reported address.','Review saved and active settings in FPP; do not restart networking during playback.'],
- [/DHCP interface may supply a default route/i,'Automatic and manual gateway settings may coexist.','Review which connection should provide internet access; actual routing has not been verified.'],
- [/static configuration with no saved manual DNS/i,'No manual name servers are saved for the reported static network settings.','Check whether internet or hostname access is needed before adding DNS.'],
- [/Selected Wi-Fi connection|Selected Ethernet connection/i,'The connection you selected was not recognized among active network interfaces.','Confirm the intended connection and check FPP Network status.'],
- [/No Player role reported/i,'The reported device list does not identify a main show player.','Check the intended player mode and MultiSync inventory on the caller’s FPP page.'],
- [/output records have invalid or unsupported channel ranges/i,'Some network output channel ranges cannot be interpreted safely.','Compare the start channels and channel counts in FPP Channel Outputs with xLights.'],
- [/unicast output destinations are outside/i,'Some lighting data destinations are outside the reported local network ranges.','Check whether routing or an FPP proxy is intentional before changing controller addresses.'],
- [/direct pixel configuration records are invalid or unsupported/i,'Some saved pixel output records could not be included in the totals.','Review the affected configuration in native FPP Channel Outputs and compare with xLights.']
-];
-// Verification and change-impact guidance follows the same order as explanations.
-const verification=[
- 'Confirm the daemon reports running and test the original playback symptom when safe.',
- 'Confirm the intended FSEQ files are listed and match the playlist or remote sequence.',
- 'Recheck reported signal and the original connectivity symptom; signal alone does not establish reliability.',
- 'Confirm the intended subnets and controller access; changing an address can disconnect FPP.',
- 'Confirm controller and required internet access after any approved gateway change; routing to other networks may be affected.',
- 'Confirm matching sequences and synchronized playback on the intended remote.',
- 'Confirm the intended role and test playback or synchronization; changing roles can alter show behavior.',
- 'Confirm an active address on the intended connection and access to the required controllers.',
- 'Confirm the intended address was obtained; changing DHCP settings may disconnect FPP.',
- 'Confirm distinct intended addresses and access through the required connections.',
- 'Confirm required routed destinations remain accessible; a gateway change may interrupt access.',
- 'Confirm required hostname resolution; DNS changes do not fix direct pixel output.',
- 'Confirm saved and active addresses match the intended plan; address changes may disconnect FPP.',
- 'Confirm active settings after an approved maintenance window and verify controller access.',
- 'Confirm the intended route and required destinations; do not remove a gateway without checking routed networks.',
- 'Confirm required hostname resolution before and after any approved DNS change.',
- 'Confirm the intended connection is active and reaches required devices.',
- 'Confirm the intended player is identified and remote playback synchronizes.',
- 'Confirm ranges match xLights and test affected outputs when safe; changing ranges can affect other props.',
- 'Confirm the intended route or proxy and controller response before changing addresses.',
- 'Confirm supported pixel records and physical counts match xLights; test affected props when safe.'
+ [/daemon is not running/i,'The software that plays your show is not running.','Check FPP Status and logs when the show is not running.','Confirm the daemon reports running and test the original playback symptom when safe.'],
+ [/No local FSEQ/i,'No show sequence files were reported on this device. Live-data receivers may not need them.','If this device plays sequences locally, check the files uploaded from xLights.','Confirm the intended FSEQ files are listed and match the playlist or remote sequence.'],
+ [/Weak Wi-Fi/i,'The reported wireless signal may be weak.','Confirm signal strength in FPP and check access point placement.','Recheck reported signal and the original connectivity symptom; signal alone does not establish reliability.'],
+ [/subnets overlap/i,'Your network connections use overlapping address ranges, which can make routing ambiguous.','Ask a helper to review the wired and wireless network settings before changing them.','Confirm the intended subnets and controller access; changing an address can disconnect FPP.'],
+ [/gateway is outside/i,'The saved address used to reach other networks is outside the reported local network ranges.','Review the network settings with a helper before changing the gateway.','Confirm controller and required internet access after any approved gateway change; routing to other networks may be affected.'],
+ [/target is absent/i,'A saved synchronization destination was not found in the reported device list.','Confirm the intended remote is powered on and connected; absence alone does not prove it is offline.','Confirm matching sequences and synchronized playback on the intended remote.'],
+ [/operating mode differs/i,'This device reports a different playback role than you selected.','Confirm what this device is intended to do before changing its mode.','Confirm the intended role and test playback or synchronization; changing roles can alter show behavior.'],
+ [/No active non-loopback IPv4/i,'No usable local network address was reported on an active connection.','Check the Ethernet cable or Wi-Fi connection in FPP Network settings.','Confirm an active address on the intended connection and access to the required controllers.'],
+ [/Link-local IPv4|DHCP interface has no/i,'The device may not have received its intended network address.','Check the intended DHCP server or router and the address shown in FPP Network settings.','Confirm the intended address was obtained; changing DHCP settings may disconnect FPP.'],
+ [/Same IPv4 address/i,'Two local connections report the same network address.','Compare the Ethernet and Wi-Fi addresses in FPP Network settings before making changes.','Confirm distinct intended addresses and access through the required connections.'],
+ [/gateway is not a usable/i,'The saved gateway address is invalid.','Compare the saved gateway with your router settings; an isolated show network may not need one.','Confirm required routed destinations remain accessible; a gateway change may interrupt access.'],
+ [/DNS server is not a usable/i,'A saved name server address is invalid.','Review DNS in FPP Network settings if this device needs internet or hostname access.','Confirm required hostname resolution; DNS changes do not fix direct pixel output.'],
+ [/static IPv4 address or subnet mask is invalid/i,'The manually entered network address or subnet mask is invalid.','Compare the saved address and mask with your intended network plan.','Confirm saved and active addresses match the intended plan; address changes may disconnect FPP.'],
+ [/static address or mask differs/i,'The saved manual network settings differ from the currently reported address.','Review saved and active settings in FPP; do not restart networking during playback.','Confirm active settings after an approved maintenance window and verify controller access.'],
+ [/DHCP interface may supply a default route/i,'Automatic and manual gateway settings may coexist.','Review which connection should provide internet access; actual routing has not been verified.','Confirm the intended route and required destinations; do not remove a gateway without checking routed networks.'],
+ [/static configuration with no saved manual DNS/i,'No manual name servers are saved for the reported static network settings.','Check whether internet or hostname access is needed before adding DNS.','Confirm required hostname resolution before and after any approved DNS change.'],
+ [/Selected Wi-Fi connection|Selected Ethernet connection/i,'The connection you selected was not recognized among active network interfaces.','Confirm the intended connection and check FPP Network status.','Confirm the intended connection is active and reaches required devices.'],
+ [/No Player role reported/i,'The reported device list does not identify a main show player.','Check the intended player mode and MultiSync inventory on the caller’s FPP page.','Confirm the intended player is identified and remote playback synchronizes.'],
+ [/output records have invalid or unsupported channel ranges/i,'Some network output channel ranges cannot be interpreted safely.','Compare the start channels and channel counts in FPP Channel Outputs with xLights.','Confirm ranges match xLights and test affected outputs when safe; changing ranges can affect other props.'],
+ [/unicast output destinations are outside/i,'Some lighting data destinations are outside the reported local network ranges.','Check whether routing or an FPP proxy is intentional before changing controller addresses.','Confirm the intended route or proxy and controller response before changing addresses.'],
+ [/direct pixel configuration records are invalid or unsupported/i,'Some saved pixel output records could not be included in the totals.','Review the affected configuration in native FPP Channel Outputs and compare with xLights.','Confirm supported pixel records and physical counts match xLights; test affected props when safe.']
 ];
 for(const f of reviews){
  const section=el('div','',overview);
  const match=explanations.find(([pattern])=>pattern.test(f.message));
  el('p',match?match[1]:f.message,section);
  el('p','Next step: '+(match?match[2]:'Review this finding with a helper before changing settings.'),section);
- el('p','Verify: '+(match?verification[explanations.indexOf(match)]:'Confirm the evidence in native FPP and retest the original symptom before declaring resolution.'),section);
+ el('p','Verify: '+(match?match[3]:'Confirm the evidence in native FPP and retest the original symptom before declaring resolution.'),section);
 }
 el('h5','Could not verify',overview);
 if(!unknown.length)el('p','No unavailable findings reported by these checks.',overview);
