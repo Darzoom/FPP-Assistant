@@ -26,7 +26,43 @@ function routing(gateway,dns,net){
  }
  return findings;
 }
-function diagnose(snapshot,expectedRole){
+function configuration(net,gateway,dns,connection){
+ const findings=[];const add=(level,message)=>findings.push({level,message});
+ if(analyze(net).findings.some(x=>x.level==='Unknown'))return [{level:'Unknown',message:'Saved interface configuration cannot be compared.'}];
+ const active=net.filter(x=>x.ifname!=='lo'&&['UP','UNKNOWN'].includes(x.operstate));
+ const modes=active.map(x=>x.config?.PROTO);
+ for(const x of active){
+  const c=x.config;
+  if(c?.PROTO==='dhcp'){
+   add('Info','An active interface is configured for DHCP.');
+   if(!x.addr_info.some(a=>a.family==='inet'&&!a.local.startsWith('169.254.')))add('Review','A DHCP interface has no reported non-link-local IPv4 address.');
+  }else if(c?.PROTO==='static'){
+   const mask=ip(c.NETMASK),addr=ip(c.ADDRESS);
+   const bits=mask===null?'':mask.toString(2).padStart(32,'0');
+   if(addr===null||mask===null||!/^1*0*$/.test(bits))add('Review','Saved static IPv4 address or subnet mask is invalid.');
+   else if(!x.addr_info.some(a=>a.family==='inet'&&ip(a.local)===addr&&a.prefixlen===bits.replace(/0/g,'').length))add('Review','Saved static address or mask differs from reported active IPv4 configuration.');
+   else add('Info','Saved static IPv4 configuration matches a reported address.');
+  }else add('Unknown','Saved addressing mode unavailable for an active interface.');
+ }
+ if(modes.includes('dhcp')&&ip(gateway?.GATEWAY)!==null)add('Review','An active DHCP interface may supply a default route alongside the saved gateway; actual routing is not verified.');
+ if(modes.length&&modes.every(x=>x==='static')&&(dns?.status==='Not Configured'||(dns?.status==='OK'&&!dns.DNS1&&!dns.DNS2)))add('Review','Active interfaces report static configuration with no saved manual DNS; review if internet access is needed.');
+ const wifi=active.some(x=>x.wifi||/^wl/.test(x.ifname)),wired=active.some(x=>/^eth|^en/.test(x.ifname)&&!x.wifi);
+ if((connection==='Wi-Fi'||connection==='Both')&&!wifi)add('Review','Selected Wi-Fi connection is not recognizable among active interfaces.');
+ if((connection==='Ethernet'||connection==='Both')&&!wired)add('Review','Selected Ethernet connection is not recognizable among active interfaces.');
+ return findings;
+}
+function syncRoles(data,expectedRole){
+ const rows=Array.isArray(data?.systems)?data.systems:Array.isArray(data)?data:null;
+ if(!rows)return [{level:'Unknown',message:'MultiSync roles unavailable.'}];
+ const fpp=rows.filter(x=>x&&Number.isInteger(Number(x.typeId))&&Number(x.typeId)>=1&&Number(x.typeId)<128);
+ const remotes=fpp.filter(x=>x.fppModeString==='remote').length;
+ const players=fpp.filter(x=>x.fppModeString==='master').length;
+ const findings=[{level:'Info',message:players+' Player and '+remotes+' Remote FPP inventory records reported; records may include local or duplicate devices.'}];
+ if(expectedRole==='remote'&&!players)findings.push({level:'Review',message:'No Player role reported in MultiSync inventory; verify the intended player if using synchronization.'});
+ if(fpp.some(x=>!['master','remote','bridge'].includes(x.fppModeString)))findings.push({level:'Unknown',message:'Some FPP inventory roles are unavailable or unrecognized.'});
+ return findings;
+}
+function diagnose(snapshot,expectedRole,connection){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const status=snapshot.status;
  if(!status||typeof status!=='object'||Array.isArray(status))add('Unknown','System status unavailable; daemon health cannot be established.');
@@ -40,7 +76,7 @@ function diagnose(snapshot,expectedRole){
   else if(expectedRole&&mode===expectedRole)add('Info','Reported operating mode matches your selected role.');
   else if(expectedRole)add('Unknown','Operating mode cannot be compared.');
  }
- findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network));
+ findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole));
  const remotes=devices(snapshot.remotes);
  if(remotes===null)add('Unknown','MultiSync inventory unavailable or unsupported.');
  else add('Info',remotes.length+' recognizable IPv4 MultiSync records; reachability is not verified.');
@@ -50,5 +86,5 @@ function diagnose(snapshot,expectedRole){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
