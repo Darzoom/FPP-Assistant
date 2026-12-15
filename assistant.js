@@ -23,11 +23,12 @@ async function diagnose(symptom,answers=[]){const run=nextRun();root.replaceChil
 const technical=el('details','');el('summary','Show technical details',technical);destination=technical;
 el('h4','Read-only API availability checks');const started=performance.now();const endpoints=FPP_READS;const rows=endpoints.map(([name])=>el('p',name+': checking…'));const results=new Array(endpoints.length);
 async function check(i){const began=performance.now();const [name,path]=endpoints[i];const {result,data}=normalizeResponse(await request(path),path);if(run===generation)rows[i].textContent=name+': '+result;results[i]={name,result,data,elapsedMs:Math.round(performance.now()-began)};}
-await Promise.all(endpoints.map((_,i)=>i===9||i===10?Promise.resolve():check(i)));
+const initial=Promise.all(endpoints.map((_,i)=>i===9||i===10||i===11?Promise.resolve():check(i)));
+await check(11);
 if(run!==generation)return;
 const platform=AssistantDiscovery.selectPixels(results[11].data,null,null).source;
 for(const i of [9,10]){const name=endpoints[i][0];results[i]={name,result:'Not checked: '+(platform?'other hardware platform':'hardware platform not established'),data:null};rows[i].textContent=name+': '+results[i].result;}
-if(platform)await check(platform==='BeagleBone'?9:10);
+await Promise.all([initial,platform?check(platform==='BeagleBone'?9:10):Promise.resolve()]);
 if(run!==generation)return;const elapsedMs=Math.round(performance.now()-started);const expected=answers[0]==='Main show player'?'player':answers[0]==='Remote playing local sequences'?'remote':null;
 const findings=AssistantDiscovery.diagnose({status:results[0].data,network:results[1].data,remotes:results[2].data,sequences:results[3].data,gateway:results[4].data,dns:results[5].data,outputs:results[6].data,targets:results[7].data,syncEnabled:results[8].data,bbbPixels:results[9].data,piPixels:results[10].data,hardware:results[11].data},expected,answers[1],answers[0]);
 progress.textContent='Checks complete. These results are from this device only; they do not establish a root cause.';
