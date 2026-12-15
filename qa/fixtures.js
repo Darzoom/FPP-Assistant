@@ -18,6 +18,9 @@ const healthy={
 };
 const scenarios={
  healthy:{},
+ piPlatform:{'/api/system/info':{Platform:'Raspberry Pi'},'/api/channel/output/co-pixelStrings':{channelOutputs:[{type:'RPIWS281X',enabled:1,outputs:[{portNumber:0,virtualStrings:[{pixelCount:100,startChannel:0,groupCount:1,colorOrder:'RGB'}]}]}]}},
+ unknownPlatform:{'/api/system/info':{Platform:'Unknown'}},
+ unavailablePlatform:{'/api/system/info':{http:503}},
  pixelConfig:{'/api/channel/output/co-bbbStrings':{channelOutputs:[{type:'BBB48String',enabled:1,outputs:[{portNumber:0,virtualStrings:[{pixelCount:100,startChannel:0,groupCount:1,colorOrder:'RGB'}]}]}]},'/api/channel/output/universeOutputs':{channelOutputs:[{enabled:1,universes:[{active:1,type:5,address:'203.0.113.20',startChannel:1,channelCount:300}]}]}},
  outputConflict:{'/api/channel/output/universeOutputs':{channelOutputs:[{enabled:1,universes:[{active:1,startChannel:1,channelCount:512,universeCount:2},{active:1,startChannel:513,channelCount:512}]}]},'/api/settings/MultiSyncRemotes':{value:'203.0.113.99'}},
  staticMismatch:{'/api/network/interface':[{...iface('eth0','192.0.2.10'),config:{PROTO:'static',ADDRESS:'192.0.2.11',NETMASK:'255.255.255.0'}}],'/api/fppd/multiSyncSystems':{systems:[{typeId:1,fppModeString:'master'},{typeId:2,fppModeString:'remote'}]}},
