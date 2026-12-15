@@ -196,6 +196,23 @@ function comparePixels(row,expected){
  if(!row?.complete||!Number.isSafeInteger(expected)||expected<0)return null;
  return expected-row.pixels;
 }
+function resolveCapability(variant,bases){
+ const fields=Object.create(null),seen=new Set();let node=variant;
+ for(let depth=0;depth<32;depth++){
+ if(!node||!node.fields||typeof node.fields!=='object')return {fields,complete:false};
+ for(const [k,v] of Object.entries(node.fields))if(!Object.hasOwn(fields,k))fields[k]=v;
+ if(!node.base)return {fields,complete:true};
+ if(seen.has(node.base)||!Object.hasOwn(bases,node.base))return {fields,complete:false};
+ seen.add(node.base);node=bases[node.base];
+ }
+ return {fields,complete:false};
+}
+function matchCapability(variants,controller){
+ if(!controller||!controller.vendor||!controller.model)return null;
+ const models=variants.filter(v=>v.vendor===controller.vendor&&v.model===controller.model);
+ const matches=models.filter(v=>v.variant===controller.variant);
+ return matches.length===1?matches[0]:null;
+}
 function capeKeys(data){
  return Array.isArray(data)?[...new Set(data.filter(k=>typeof k==='string'&&/^[A-Za-z0-9_-][A-Za-z0-9_. -]{0,127}$/.test(k)&&!k.includes('..')))].slice(0,100):[];
 }
@@ -275,5 +292,5 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
