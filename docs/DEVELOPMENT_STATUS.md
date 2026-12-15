@@ -58,3 +58,6 @@ Owner emphasized leveraging existing FPP features and repositories to minimize o
 
 ## Native-first review
 Reviewed current source and selected upstream FPP/template files. Recorded reuse inventory and maintenance risks in docs/NATIVE_FIRST_REVIEW.md; synchronized architecture endpoint inventory. Recommend owner review of experimental ControllerCaps retention; no removal or runtime changes. Actual version compatibility and native lifecycle remain unverified. No production access.
+
+## Native read contract consolidation
+Centralized 12 existing diagnostic endpoints in assistant.js and enforce explicit GET-only allowlist, including bounded canonical cape keys. Existing cape callers still select listed keys. No new endpoints, no diagnostic changes. This is the first adapter refactor, not full schema normalization. CI pending; direct negative allowlist tests and version acceptance remain open. No production access.
