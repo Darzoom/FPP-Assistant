@@ -16,3 +16,6 @@ Feature freeze effective 2026-12-15. Every proposed feature must answer at least
 
 ## Beginner-first product requirement
 Owner direction: reduce the knowledge required to use FPP; never introduce a second technical learning burden. Default experience is goal-based, plain-language, one decision at a time. Automatically reuse safely available information; ask only necessary questions, explain why, allow Not sure. Present findings as what is wrong, why it matters, and one safe next action; distinguish uncertainty. Hide technical evidence and optional imports behind progressive disclosure; do not require capability files or technical vocabulary for ordinary setup/troubleshooting. Evaluate usability with first-time hobbyist scenarios, not feature counts. Feature freeze remains in force.
+
+## Two audience entry points
+Owner direction: preserve Zoom Room Helper as a separate optional entry point alongside the default beginner Hobbyist Assistant. Share diagnostic rules and evidence; do not duplicate engines. Helper workflow must support guiding a user verbally even without direct access to their FPP, distinguish helper-local from user-reported evidence, and expose optional technical findings and redacted reports. No remote control or expanded access implied. Treat this as UX organization of existing scope; new functionality requires owner approval.
