@@ -6,7 +6,9 @@
   "versions": [
     {
       "minFPPVersion": "10.4",
-      "branch": "main"
+      "branch": "main",
+      "maxFPPVersion": "0",
+      "sha": ""
     }
   ],
   "allowUpdates": 0,
@@ -20,5 +22,8 @@
     "closedCode": false,
     "other": "Reads local interface addresses and reported device names/types in browser memory; optional local JSON downloads contain selected answers, summarized findings and timestamps, not raw addresses or names. No external transmission by the plugin."
   },
-  "srcURL": "https://github.com/Darzoom/FPP-Assistant"
+  "srcURL": "https://github.com/Darzoom/FPP-Assistant.git",
+  "homeURL": "https://github.com/Darzoom/FPP-Assistant",
+  "bugURL": "https://github.com/Darzoom/FPP-Assistant/issues",
+  "releaseNotesStyle": "gitHistory"
 }
