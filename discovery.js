@@ -326,7 +326,10 @@ function allowedRead(path){
 }
 
 function normalizeResponse(r,path){
- if(typeof r?.error==='string'&&r.error)return {data:null,result:'Unavailable: '+r.error};
+ if(typeof r?.error==='string'&&r.error){
+ const safe=/^HTTP [1-5][0-9]{2}$/.test(r.error)||['Cancelled','Timeout, network or JSON error','Unsupported read endpoint'].includes(r.error);
+ return {data:null,result:'Unavailable: '+(safe?r.error:'Unclassified read error')};
+}
  const d=r?.data;
  if(!d||typeof d!=='object'||d.error||d.Error||/^error/i.test(String(d.status??d.Status??'')))return {data:null,result:'Unrecognized or error response'};
  const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
