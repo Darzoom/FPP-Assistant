@@ -18,3 +18,6 @@ Passing CI, independent review, requirements traceability, resolved release-bloc
 
 ## Beginner-first acceptance criteria
 Default workflows must be understandable to a first-time hobbyist without knowing IP protocols, cape revisions, channel arithmetic or receiver terminology. Reuse existing read-only discovery, avoid redundant questions, provide plain-language next steps and optional technical details. Capability imports are optional advanced support aids, not prerequisites. Stabilization review must identify and simplify unnecessary choices, jargon and manual data entry. No runtime change authorized by this documentation update.
+
+## Audience-specific UX acceptance
+Provide separate Hobbyist Assistant (default, plain-language guided setup/troubleshooting) and Zoom Room Helper (structured questions, optional technical evidence, configuration comparisons and support report interpretation) entry points over one diagnostic engine. Helpers must be able to guide a caller without assuming access to the caller's FPP; never mistake the helper's local device for the caller's device. Review existing functionality for reuse and identify gaps before implementing. No new remote access or feature expansion authorized.
