@@ -33,4 +33,16 @@ assert(routing({GATEWAY:'invalid'},good,net).some(x=>x.message.includes('gateway
 assert(routing({GATEWAY:''},{status:'OK',DNS1:'bad'},net).some(x=>x.level==='Review'));
 assert(routing({GATEWAY:'192.0.2.1'},good,null).some(x=>x.level==='Unknown'));
 assert(routing({GATEWAY:''},good,net).some(x=>x.message.includes('resolution is not verified')));
-console.log('30 fixture assertions passed');
+const {configuration,syncRoles}=require('./discovery');
+const staticNet=[{...iface('eth0','192.0.2.10'),config:{PROTO:'static',ADDRESS:'192.0.2.10',NETMASK:'255.255.255.0'}}];
+assert(configuration(staticNet,null,good,'Ethernet').some(x=>x.message.includes('matches a reported')));
+assert(configuration(staticNet,null,{status:'Not Configured'}).some(x=>x.message.includes('no saved manual DNS')));
+assert(configuration(staticNet,null,good,'Wi-Fi').some(x=>x.message.includes('Selected Wi-Fi')));
+assert(configuration([{...staticNet[0],config:{...staticNet[0].config,NETMASK:'255.0.255.0'}}],null,good).some(x=>x.message.includes('invalid')));
+assert(configuration([{...staticNet[0],config:{...staticNet[0].config,ADDRESS:'192.0.2.11'}}],null,good).some(x=>x.message.includes('differs')));
+assert(configuration([{...staticNet[0],config:{PROTO:'dhcp'}}],{GATEWAY:'192.0.2.1'},good).some(x=>x.message.includes('alongside')));
+assert(configuration([{...iface('eth0','169.254.1.1'),config:{PROTO:'dhcp'}}],null,good).some(x=>x.message.includes('no reported non-link-local')));
+assert(syncRoles({systems:[{typeId:1,fppModeString:'master'},{typeId:2,fppModeString:'remote'},{typeId:128,fppModeString:'remote'}]},'remote')[0].message.includes('1 Player and 1 Remote'));
+assert(syncRoles({systems:[]},'remote').some(x=>x.level==='Review'));
+assert(syncRoles(null)[0].level==='Unknown');
+console.log('40 fixture assertions passed');
