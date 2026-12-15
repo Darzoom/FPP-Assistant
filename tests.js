@@ -71,4 +71,17 @@ assert(pixelChecks(pixel({virtualStrings:[{...vs,pixelCount:101,groupCount:2,col
 assert(pixelChecks(pixel({virtualStrings:[vs],virtualStringsB:[vs]})).some(x=>x.message.includes('1 configured active pixel ports, 200')));
 assert(pixelChecks(pixel({virtualStrings:[{...vs,startChannel:-1}]})).some(x=>x.level==='Review'));
 assert(pixelChecks(null,null)[0].level==='Unknown');
-console.log('60 fixture assertions passed');
+const {selectPixels,portDetails,comparePixels}=require('./discovery');
+const b=pixel({portNumber:6,virtualStrings:[vs],virtualStringsB:[{...vs,pixelCount:112,startChannel:300}]});
+assert(selectPixels({Platform:'BeagleBone Black'},b,pixel()).file===b);
+assert(selectPixels({Platform:'Raspberry Pi'},b,null).file===null);
+assert(selectPixels({},b,b).file===null);
+const port=portDetails(b)[0];
+assert(port.port===7&&port.pixels===212);
+assert(port.strings[0].start===1&&port.strings[0].end===300);
+assert(port.strings[1].receiver==='B'&&port.strings[1].end===636);
+assert(comparePixels(port,256)===44);
+assert(comparePixels(port,212)===0);
+assert(comparePixels(port,-1)===null);
+assert(comparePixels(portDetails(pixel({portNumber:0,virtualStrings:[{...vs,groupCount:0}]}))[0],100)===null);
+console.log('70 fixture assertions passed');
