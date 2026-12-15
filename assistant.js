@@ -37,7 +37,21 @@ const overview=el('div','',root);root.insertBefore(overview,technical);
 if(unavailable.length){
  el('h4','Some information could not be read',overview);
  el('p',unavailable.length+' requested checks did not return supported data. Available findings are still shown below. An unavailable check does not prove a configuration fault.',overview);
- el('p','Check that the native FPP page responds. Some output configurations may not exist on this device. Retry when ready; no settings will be changed.',overview);
+ const guidance=[
+  [/^Unavailable: HTTP (401|403)$/,'Access was denied. Confirm you can open the corresponding native FPP page with your existing authorized login. Do not disable security settings.'],
+  [/^Unavailable: HTTP 404$/,'A requested resource was not found. Some output configurations may not exist on this device; check whether the output type is actually needed before creating anything.'],
+  [/^Unavailable: HTTP 429$/,'FPP reported too many requests. Allow it to recover before retrying; do not repeatedly press Retry.'],
+  [/^Unavailable: HTTP 5[0-9]{2}$/,'FPP returned a server error. Check whether the native FPP page responds and review status or logs when safe. This does not establish that the playback daemon has stopped.'],
+  [/^Unavailable: Timeout, network or JSON error$/,'A request did not complete or returned unreadable data. Confirm the native FPP page responds before retrying. This alone does not establish a network fault.'],
+  [/^(Unsupported endpoint response format|Unrecognized or error response)$/,'The response format could not be interpreted. Review the corresponding native FPP page and confirm the FPP version; do not change settings based on this check alone.']
+ ];
+ const explained=new Set();
+ for(const [pattern,message] of guidance){
+  const affected=unavailable.filter(r=>pattern.test(r.result));
+  if(affected.length){el('p',affected.map(r=>r.name).join(', ')+': '+message,overview);affected.forEach(r=>explained.add(r));}
+ }
+ if(unavailable.some(r=>!explained.has(r)))el('p','Other requested information could not be read. Review the corresponding native FPP pages before retrying.',overview);
+ el('p','Retry when ready and confirm the affected checks return usable information. No settings will be changed.',overview);
  button('Retry read-only checks',()=>diagnose(symptom,[...answers]),overview);
 }
 el('h4','What to do next',overview);
