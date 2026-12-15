@@ -41,7 +41,21 @@ const explanations=[
  [/subnets overlap/i,'Your network connections use overlapping address ranges, which can make routing ambiguous.','Ask a helper to review the wired and wireless network settings before changing them.'],
  [/gateway is outside/i,'The saved address used to reach other networks is outside the reported local network ranges.','Review the network settings with a helper before changing the gateway.'],
  [/target is absent/i,'A saved synchronization destination was not found in the reported device list.','Confirm the intended remote is powered on and connected; absence alone does not prove it is offline.'],
- [/operating mode differs/i,'This device reports a different playback role than you selected.','Confirm what this device is intended to do before changing its mode.']
+ [/operating mode differs/i,'This device reports a different playback role than you selected.','Confirm what this device is intended to do before changing its mode.'],
+ [/No active non-loopback IPv4/i,'No usable local network address was reported on an active connection.','Check the Ethernet cable or Wi-Fi connection in FPP Network settings.'],
+ [/Link-local IPv4|DHCP interface has no/i,'The device may not have received its intended network address.','Check the intended DHCP server or router and the address shown in FPP Network settings.'],
+ [/Same IPv4 address/i,'Two local connections report the same network address.','Compare the Ethernet and Wi-Fi addresses in FPP Network settings before making changes.'],
+ [/gateway is not a usable/i,'The saved gateway address is invalid.','Compare the saved gateway with your router settings; an isolated show network may not need one.'],
+ [/DNS server is not a usable/i,'A saved name server address is invalid.','Review DNS in FPP Network settings if this device needs internet or hostname access.'],
+ [/static IPv4 address or subnet mask is invalid/i,'The manually entered network address or subnet mask is invalid.','Compare the saved address and mask with your intended network plan.'],
+ [/static address or mask differs/i,'The saved manual network settings differ from the currently reported address.','Review saved and active settings in FPP; do not restart networking during playback.'],
+ [/DHCP interface may supply a default route/i,'Automatic and manual gateway settings may coexist.','Review which connection should provide internet access; actual routing has not been verified.'],
+ [/static configuration with no saved manual DNS/i,'No manual name servers are saved for the reported static network settings.','Check whether internet or hostname access is needed before adding DNS.'],
+ [/Selected Wi-Fi connection|Selected Ethernet connection/i,'The connection you selected was not recognized among active network interfaces.','Confirm the intended connection and check FPP Network status.'],
+ [/No Player role reported/i,'The reported device list does not identify a main show player.','Check the intended player mode and MultiSync inventory on the caller’s FPP page.'],
+ [/output records have invalid or unsupported channel ranges/i,'Some network output channel ranges cannot be interpreted safely.','Compare the start channels and channel counts in FPP Channel Outputs with xLights.'],
+ [/unicast output destinations are outside/i,'Some lighting data destinations are outside the reported local network ranges.','Check whether routing or an FPP proxy is intentional before changing controller addresses.'],
+ [/direct pixel configuration records are invalid or unsupported/i,'Some saved pixel output records could not be included in the totals.','Review the affected configuration in native FPP Channel Outputs and compare with xLights.']
 ];
 for(const f of reviews){
  const section=el('div','',overview);
