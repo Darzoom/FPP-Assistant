@@ -52,8 +52,10 @@ file.onchange=async()=>{
   const doc=new DOMParser().parseFromString(raw,'application/xml');
   if(doc.querySelector('parsererror')||doc.documentElement.tagName!=='Networks')throw Error('Unsupported network XML');
   const controllers=Array.from(doc.documentElement.children).filter(n=>n.tagName==='Controller'&&n.getAttribute('Type')==='Ethernet');
-  const addresses=controllers.map(n=>n.getAttribute('IP')).filter(Boolean);
-  if(!addresses.length)throw Error('No recognizable Ethernet controller addresses');
+  const excluded=controllers.filter(n=>n.getAttribute('ActiveState')==='xLights Only'||n.getAttribute('ActiveState')==='Inactive');
+  const addresses=controllers.filter(n=>!excluded.includes(n)).map(n=>n.getAttribute('IP')).filter(Boolean);
+  el('p',excluded.length+' xLights Only or Inactive controllers excluded from expected network destinations.',comparison);
+  if(!controllers.length)throw Error('No recognizable Ethernet controllers');
   const result=AssistantDiscovery.compareControllerAddresses(addresses,results[6].data);
   if(!result)throw Error('FPP network output configuration unavailable');
   for(const [label,values] of [['Matching IPv4 addresses',result.matched],['xLights only (review scope)',result.xlightsOnly],['FPP only (review scope)',result.fppOnly]]){
