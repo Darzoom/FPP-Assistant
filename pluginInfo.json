@@ -1,12 +1,12 @@
 {
   "name": "FPP Setup & Troubleshooting Assistant",
-  "description": "Read-only guided setup, passive equipment inventory and network checks",
+  "description": "Development preview: read-only guided setup and diagnostic checks (0.2.1-dev)",
   "author": "Darzoom",
   "repoName": "FPP-Assistant",
   "versions": [
     {
       "minFPPVersion": "10.4",
-      "branch": "main",
+      "branch": "feature/fpp-compliance",
       "maxFPPVersion": "0",
       "sha": ""
     }
