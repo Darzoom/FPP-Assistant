@@ -98,7 +98,7 @@ function targetChecks(setting,enabled,inventory){
  const direct=targets.filter(x=>!special.includes(x));
  add('Info',direct.length+' direct MultiSync targets and '+special.length+' broadcast/multicast targets saved.');
  const known=devices(inventory);
- if(!['0',0,false].includes(enabled?.value)&&known!==null&&direct.some(x=>ip(x)!==null&&!known.some(d=>d.address===x)))add('Review','A saved IPv4 MultiSync target is absent from reported inventory; verify intended devices, not connectivity.');
+ if(['1',1,true].includes(enabled?.value)&&known!==null&&direct.some(x=>ip(x)!==null&&!known.some(d=>d.address===x)))add('Review','A saved IPv4 MultiSync target is absent from reported inventory; verify intended devices, not connectivity.');
  if(direct.some(x=>ip(x)===null))add('Unknown','Some MultiSync targets are not IPv4 literals; comparison is limited.');
  return findings;
 }
