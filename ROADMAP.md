@@ -30,3 +30,6 @@ During stabilization, inventory each existing check and workflow against native 
 
 ## Stabilization priorities (owner approved)
 Maintainability, usability and reliability are coequal release criteria. Next review/refactor work should centralize native API contracts, reduce avoidable duplication, preserve comprehensive beginner-visible diagnostics and helper guidance, and verify regression and isolated FPP acceptance. Experimental capability preview disposition still requires owner approval; no silent removal.
+
+## Long-term direction — owner endorsed 2026-12-15
+After read-only stabilization and acceptance, plan a separately gated configuration-correction phase: generate proposed changes, preview differences, validate, back up, obtain explicit approval, apply through supported native FPP APIs where possible, verify and provide recovery/rollback. Preserve unrelated settings; prevent writes during playback; disclose restart/reboot and network lockout risks. Prefer native validation and persistence over direct JSON rewriting. This is roadmap approval only, not authorization to implement writes in the current release or access/change production. Detailed scope, write permissions and isolated acceptance require separate approval.
