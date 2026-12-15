@@ -58,4 +58,17 @@ assert(targetChecks({value:'192.0.2.2,239.70.80.80'},{value:'1'},snapshot.remote
 assert(targetChecks({value:'192.0.2.99'},{value:'1'},snapshot.remotes).some(x=>x.level==='Review'));
 assert(targetChecks(null,null,null).every(x=>x.level==='Unknown'));
 assert(targetChecks({value:''},{value:'0'},snapshot.remotes).some(x=>x.message.includes('disabled')));
-console.log('50 fixture assertions passed');
+const {protocolChecks,pixelChecks}=require('./discovery');
+assert(protocolChecks(out({...u(1,512),type:5,address:'192.0.2.20'}),net).some(x=>x.message.includes('DDP output')));
+assert(protocolChecks(out({...u(1,512),type:1,address:'198.51.100.20'}),net).some(x=>x.level==='Review'));
+assert(protocolChecks(out({...u(1,512),type:0}),net).every(x=>x.level==='Info'));
+assert(protocolChecks(out({...u(1,512),type:99}),net).some(x=>x.level==='Unknown'));
+assert(protocolChecks(out({...u(1,512),type:3,address:'controller.local'}),net).some(x=>x.message.includes('not recognized IPv4')));
+const pixel=(...outputs)=>({channelOutputs:[{type:'BBB48String',enabled:1,outputs}]});
+const vs={pixelCount:100,startChannel:0,groupCount:1,colorOrder:'RGB'};
+assert(pixelChecks(pixel({virtualStrings:[vs]})).some(x=>x.message.includes('100 configured data pixels and 300')));
+assert(pixelChecks(pixel({virtualStrings:[{...vs,pixelCount:101,groupCount:2,colorOrder:'RGBW'}]})).some(x=>x.message.includes('101 configured data pixels and 204')));
+assert(pixelChecks(pixel({virtualStrings:[vs],virtualStringsB:[vs]})).some(x=>x.message.includes('1 configured active pixel ports, 200')));
+assert(pixelChecks(pixel({virtualStrings:[{...vs,startChannel:-1}]})).some(x=>x.level==='Review'));
+assert(pixelChecks(null,null)[0].level==='Unknown');
+console.log('60 fixture assertions passed');
