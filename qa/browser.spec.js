@@ -1,0 +1,29 @@
+const {test,expect}=require('@playwright/test');
+const fs=require('node:fs/promises');
+test.beforeEach(async({page,context})=>{
+ await context.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:8765'?route.continue():route.abort());
+ await page.goto('http://127.0.0.1:8765');
+});
+async function scenario(page,name){await page.context().addCookies([{name:'scenario',value:name,url:'http://127.0.0.1:8765'}]);}
+async function discover(page){await page.locator('#as-discover').click();await expect(page.getByRole('heading',{name:'Network findings'})).toBeVisible();}
+for(const [name,expected] of [['healthy','No issues found'],['overlap','subnets overlap'],['weakWifi','Weak Wi-Fi'],['linkLocal','Link-local'],['malformed','Network response unavailable'],['remoteUnavailable','No recognizable remote records'],['timeout','Network response unavailable']]){
+ test('discovery: '+name,async({page})=>{await scenario(page,name);await discover(page);await expect(page.locator('#as-work')).toContainText(expected);});
+}
+test('setup wizard back and completion',async({page})=>{
+ await page.locator('#as-setup').click();
+ await page.getByRole('button',{name:'Main show player',exact:true}).click();
+ await page.getByRole('button',{name:'Back',exact:true}).click();
+ await page.getByRole('button',{name:'Remote playing local sequences',exact:true}).click();
+ for(const name of ['Ethernet','Separate show network','No music'])await page.getByRole('button',{name,exact:true}).click();
+ await expect(page.locator('#as-work')).toContainText('Use Remote mode');
+ await page.getByRole('button',{name:'Run read-only checks'}).click();
+ await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();
+});
+for(const symptom of ['My lights do not work','Some controllers do not respond','My remotes do not play','Music is missing','Show stops or freezes','Cannot upload from xLights','Only part of a prop lights']){
+ test('troubleshooting: '+symptom,async({page})=>{await page.locator('#as-trouble').click();await page.getByRole('button',{name:symptom,exact:true}).click();await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();await expect(page.locator('#as-work')).toContainText('configuration not yet validated');});
+}
+for(const [name,expected] of [['daemonUnavailable','HTTP 503'],['invalidJson','Timeout, network or JSON error'],['emptySequences','configuration not yet validated']]){
+ test('availability: '+name,async({page})=>{await scenario(page,name);await page.locator('#as-trouble').click();await page.getByRole('button',{name:'Show stops or freezes'}).click();await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();await expect(page.locator('#as-work')).toContainText(expected);});
+}
+test('cancel obsolete discovery',async({page})=>{await scenario(page,'timeout');await page.locator('#as-discover').click();await page.locator('#as-setup').click();await expect(page.locator('#as-work')).toContainText('Step 1');await page.waitForTimeout(5500);await expect(page.locator('#as-work')).toContainText('Step 1');});
+test('redacted report',async({page})=>{await discover(page);const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download redacted discovery report'}).click();const d=await pending;const raw=await fs.readFile(await d.path(),'utf8');expect(raw).not.toContain('192.0.2.');expect(raw).not.toContain('198.51.100.');expect(raw).not.toContain('Simulated-Kulp');expect(JSON.parse(raw).reportedDeviceCount).toBe(1);});
