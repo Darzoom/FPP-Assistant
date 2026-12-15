@@ -4,10 +4,13 @@ const healthy={
  '/api/system/status':{fppd:'running',status:0,status_name:'idle',mode_name:'player'},
  '/api/network/interface':[iface('eth0','192.0.2.10'),iface('wlan0','198.51.100.10')],
  '/api/fppd/multiSyncSystems':{systems:[{hostname:'Simulated-Kulp',address:'192.0.2.20',typeId:1}]},
- '/api/sequence':['demo']
+ '/api/sequence':['demo'],
+ '/api/network/gateway':{GATEWAY:'192.0.2.1'},
+ '/api/network/dns':{status:'OK',DNS1:'192.0.2.53'}
 };
 const scenarios={
  healthy:{},
+ badRouting:{'/api/network/gateway':{GATEWAY:'203.0.113.1'},'/api/network/dns':{status:'OK',DNS1:'invalid'}},
  daemonStopped:{'/api/system/status':{fppd:'Not Running',status_name:'stopped'}},
  overlap:{'/api/network/interface':[iface('eth0','192.0.2.10'),iface('wlan0','192.0.2.11')]},
  weakWifi:{'/api/network/interface':[iface('wlan0','192.0.2.10',24,-82)]},
