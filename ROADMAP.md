@@ -24,3 +24,6 @@ Provide separate Hobbyist Assistant (default, plain-language guided setup/troubl
 
 ## Diagnostic presentation refinement
 Show beginner-visible diagnostic summary, reported-problem findings and additional actionable findings, with safe next steps and uncertainty. Keep raw technical evidence optional. Do not suppress unrelated concerns or count API success as configuration pass. This supersedes any earlier suggestion to display only symptom-relevant findings. Existing checks only; feature freeze remains.
+
+## Native-first maintenance acceptance
+During stabilization, inventory each existing check and workflow against native FPP capabilities and authoritative repositories. Record source, interface stability, version compatibility, duplication risk, licensing and fallback behavior. Prefer native navigation and interpretation over parallel implementations. Review capability previews for avoidable maintenance; no removal without owner review. Feature freeze remains in effect.
