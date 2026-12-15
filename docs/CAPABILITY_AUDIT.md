@@ -1,0 +1,27 @@
+# Capability reuse audit
+
+## Sources inspected
+- FPP pinned source 83019784e: https://github.com/FalconChristmas/fpp/blob/83019784e/www/co-pixelStrings.php
+- xLights default branch source: https://github.com/xLightsSequencer/xLights/blob/HEAD/src-core/controllers/ControllerCaps.cpp (not yet pinned to a release)
+- https://manual.falconplayer.com/054-channel-outputs/
+- https://github.com/xLightsSequencer/manual/blob/main/chapters/chapter-five-menus/tools/fpp-connect.md
+- https://kulplights.com/manuals/software/outputs/
+
+## Findings
+FPP readCapes loads generated media tmp/strings and platform-specific cape strings directories. Native UI has row revalidation, protocol grouping and cape driver selection. Do not copy its hardware tables or invoke firmware installation, deletion or output changes. A supported read-only capability endpoint has not yet been established.
+ControllerCaps exposes maximum pixel ports, channels per port, pixels at 40 FPS including smart receiver variants, smart receiver count/types, input/pixel/serial protocols, DDP limits, null/group/zigzag limits, matrix ports and cape-version matching. Full XML inheritance/variant resolution and licensing/distribution review remain pending. Do not treat missing or zero fields as verified limits.
+FPP Connect already handles discovery, upload scope, media, UDP output, proxies, FSEQ formats and output upload. Assistant should explain and compare, not reproduce uploads.
+Kulp manual recommends xLights output configuration and FPP Connect. Owner rule: xLights Only expected for normal local FPP playback; do not assume all live-data testing is impossible.
+
+## Decision
+Use installed FPP capability data if an explicitly read-only interface is verified; use version-matched xLights definitions via a local import or properly licensed versioned adapter. Keep actual settings separate from capabilities and user-intended architecture. No runtime internet dependency, no external upload, no active scan, no production writes. Do not hardcode capacity values. Unknown or mismatched model/revision stays unknown.
+
+## Next steps
+1. Locate exact FPP read-only capability interface or safe local read adapter; inspect schema and native validation.
+2. Pin xLights release and inspect actual definition XML and inheritance resolver; review license before redistribution.
+3. Build normalized capability adapter with provenance, model/revision match and conservative unknown handling.
+4. Test against synthetic fixtures and owner-approved offline exports. Preserve existing diagnostics and require regression pass.
+5. Hardware acceptance deferred; no production requests.
+
+## Regression
+Vendor cycle run 49585692484 failed one browser case (30 passed); custom node regex had a double escaped digit class. Fixed in ba494dbdb40b958be5e298b0dc5b5a424f8cb431; rerun pending.
