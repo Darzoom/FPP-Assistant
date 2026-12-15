@@ -8,4 +8,6 @@
 - Remove inline layout styling; native FPP integration remains unverified.
 - Add basic CI checks (not the official FPP checker).
 
-Release blocked on license selection, official schema and compliance checks, script executable modes, live API and menu validation, native UI and hardware testing. No installation on production equipment.
+- Add owner-approved GPL-2.0-only license.
+
+Release blocked on official schema and compliance checks, script executable modes, live API and menu validation, native UI and hardware testing. No installation on production equipment.
