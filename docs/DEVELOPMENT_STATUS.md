@@ -61,3 +61,6 @@ Reviewed current source and selected upstream FPP/template files. Recorded reuse
 
 ## Native read contract consolidation
 Centralized 12 existing diagnostic endpoints in assistant.js and enforce explicit GET-only allowlist, including bounded canonical cape keys. Existing cape callers still select listed keys. No new endpoints, no diagnostic changes. This is the first adapter refactor, not full schema normalization. CI pending; direct negative allowlist tests and version acceptance remain open. No production access.
+
+## Architecture-aware diagnostic refinement
+Suppress absent saved MultiSync target review when MultiSync explicitly disabled; retain inventory observations. Empty local sequence inventory is informational when user explicitly selects live-data receiver, otherwise review remains. Missing supported pixel configuration remains unknown, explicitly acknowledges panel and other output configurations. Added four unit assertions. No new panel checks or API calls. Previous run 49622617215 passed; latest CI pending. No production access.
