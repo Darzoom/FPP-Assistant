@@ -45,4 +45,17 @@ assert(configuration([{...iface('eth0','169.254.1.1'),config:{PROTO:'dhcp'}}],nu
 assert(syncRoles({systems:[{typeId:1,fppModeString:'master'},{typeId:2,fppModeString:'remote'},{typeId:128,fppModeString:'remote'}]},'remote')[0].message.includes('1 Player and 1 Remote'));
 assert(syncRoles({systems:[]},'remote').some(x=>x.level==='Review'));
 assert(syncRoles(null)[0].level==='Unknown');
-console.log('40 fixture assertions passed');
+const {outputChecks,targetChecks}=require('./discovery');
+const out=(...universes)=>({channelOutputs:[{enabled:1,universes}]});
+const u=(startChannel,channelCount,universeCount=1)=>({active:1,startChannel,channelCount,universeCount});
+assert(outputChecks(null)[0].level==='Unknown');
+assert(outputChecks(out(u(1,512),u(513,512))).some(x=>x.message.includes('2 enabled')));
+assert(outputChecks(out(u(1,512,2),u(513,512))).some(x=>x.message.includes('overlap')));
+assert(outputChecks(out(u(1,512),u(1025,512))).some(x=>x.message.includes('Gaps')));
+assert(outputChecks(out(u(0,512))).some(x=>x.level==='Review'));
+assert(outputChecks(out({...u(1,512),active:0})).some(x=>x.message.includes('1 inactive')));
+assert(targetChecks({value:'192.0.2.2,239.70.80.80'},{value:'1'},snapshot.remotes).some(x=>x.message.includes('1 direct')));
+assert(targetChecks({value:'192.0.2.99'},{value:'1'},snapshot.remotes).some(x=>x.level==='Review'));
+assert(targetChecks(null,null,null).every(x=>x.level==='Unknown'));
+assert(targetChecks({value:''},{value:'0'},snapshot.remotes).some(x=>x.message.includes('disabled')));
+console.log('50 fixture assertions passed');
