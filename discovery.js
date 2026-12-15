@@ -322,10 +322,26 @@ function allowedRead(path){
  try{const key=decodeURIComponent(path.slice(prefix.length));return capeKeys([key]).includes(key)&&path===prefix+encodeURIComponent(key);}catch{return false;}
 }
 
-function normalizeResponse(r){
+function normalizeResponse(r,path){
  if(typeof r?.error==='string'&&r.error)return {data:null,result:'Unavailable: '+r.error};
  const d=r?.data;
  if(!d||typeof d!=='object'||d.error||d.Error||/^error/i.test(String(d.status??d.Status??'')))return {data:null,result:'Unrecognized or error response'};
+ const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ const validators={
+ '/api/system/status':v=>obj(v)&&typeof v.fppd==='string',
+ '/api/network/interface':v=>Array.isArray(v)&&analyze(v).findings.every(f=>f.level!=='Unknown'),
+ '/api/fppd/multiSyncSystems':v=>Array.isArray(v)||Array.isArray(v.systems),
+ '/api/sequence':v=>Array.isArray(v)&&v.every(x=>typeof x==='string'),
+ '/api/network/gateway':v=>obj(v)&&typeof v.GATEWAY==='string',
+ '/api/network/dns':v=>obj(v)&&typeof v.status==='string',
+ '/api/channel/output/universeOutputs':v=>obj(v)&&Array.isArray(v.channelOutputs),
+ '/api/channel/output/co-bbbStrings':v=>obj(v)&&Array.isArray(v.channelOutputs),
+ '/api/channel/output/co-pixelStrings':v=>obj(v)&&Array.isArray(v.channelOutputs),
+ '/api/settings/MultiSyncRemotes':v=>obj(v)&&typeof v.value==='string',
+ '/api/settings/MultiSyncEnabled':v=>obj(v)&&['0','1',0,1,false,true].includes(v.value),
+ '/api/system/info?simple=1':v=>obj(v)&&typeof v.Platform==='string'
+ };
+ if(validators[path]&&!validators[path](d))return {data:null,result:'Unsupported endpoint response format'};
  return {data:d,result:'JSON response received; configuration not yet validated'};
 }
 const api={FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
