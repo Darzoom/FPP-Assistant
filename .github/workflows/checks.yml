@@ -18,6 +18,7 @@ jobs:
       - name: Validate against upstream FPP schema
         run: |
           python3 -m pip install --user 'jsonschema[format]==4.23.0'
+          python3 -c 'import json,jsonschema; schema=json.load(open("knowledge/schema.json")); jsonschema.Draft202012Validator.check_schema(schema); jsonschema.Draft202012Validator(schema).validate(json.load(open("knowledge/workflows.json")))'
           curl --fail --silent --show-error --location --max-time 30 https://raw.githubusercontent.com/FalconChristmas/fpp-plugin-Template/master/pluginInfo.schema.json -o /tmp/fpp-plugin-schema.json
           python3 -c 'import json,jsonschema; jsonschema.Draft202012Validator(json.load(open("/tmp/fpp-plugin-schema.json")),format_checker=jsonschema.FormatChecker()).validate(json.load(open("pluginInfo.json")))'
       - name: Isolated browser regression tests
