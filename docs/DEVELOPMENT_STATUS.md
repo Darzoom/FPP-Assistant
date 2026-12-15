@@ -64,3 +64,6 @@ Centralized 12 existing diagnostic endpoints in assistant.js and enforce explici
 
 ## Architecture-aware diagnostic refinement
 Suppress absent saved MultiSync target review when MultiSync explicitly disabled; retain inventory observations. Empty local sequence inventory is informational when user explicitly selects live-data receiver, otherwise review remains. Missing supported pixel configuration remains unknown, explicitly acknowledges panel and other output configurations. Added four unit assertions. No new panel checks or API calls. Previous run 49622617215 passed; latest CI pending. No production access.
+
+## Hardware selection regression expansion
+Previous CI run 49623998297 completed successfully. Added synthetic Raspberry Pi, unknown platform and unavailable hardware scenarios; assert exact request counts, selected endpoint and diagnostic output. Latest CI pending. No runtime changes or production access. Timing measurement and actual hardware acceptance remain open.
