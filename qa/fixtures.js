@@ -10,7 +10,7 @@ const healthy={
  '/api/channel/output/universeOutputs':{status:'OK',channelOutputs:[{enabled:1,universes:[{active:1,startChannel:1,channelCount:512,universeCount:1}]}]},
  '/api/settings/MultiSyncRemotes':{value:'192.0.2.20'},
  '/api/settings/MultiSyncEnabled':{value:'1'},
- '/api/system/info?simple=1':{Platform:'BeagleBone Black',Variant:'Simulated',capeInfo:{name:'Simulated cape'}},
+ '/api/system/info':{Platform:'BeagleBone Black',Variant:'Simulated',capeInfo:{name:'Simulated cape'}},
  '/api/channel/output/co-bbbStrings':{http:404},
  '/api/channel/output/co-pixelStrings':{http:404}
 };
