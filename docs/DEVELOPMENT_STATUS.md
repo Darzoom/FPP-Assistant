@@ -70,3 +70,6 @@ Previous CI run 49623998297 completed successfully. Added synthetic Raspberry Pi
 
 ## Timing and report privacy
 Hardware selection regression run 49624459960 passed. Added monotonic elapsed API collection time and per-request milliseconds to diagnostic support report; skipped reads have null duration. Discovery export restricts interface state to known labels. Added browser test for timing and absence of raw addresses, hostname and configuration keys. Latest CI pending. No measured comparative baseline yet; timings exclude subsequent rendering and are not real hardware performance evidence. No production access.
+
+## Quality gate verification and latency refinement
+Runs 49625712881, 49625916793, 49626169974 passed. Run 49625916793: 46 browser tests passed; isolated API collection samples 18,18,18,17,17 ms (median 18). Not native hardware latency. Fixed cape controls progressive disclosure in prior cycle. Start platform-specific read as soon as hardware response arrives, without waiting for unrelated requests; preserve generation cancellation and same request counts. Added cancellation browser case. Latest CI pending. No production access; independent review and native acceptance remain outstanding.
