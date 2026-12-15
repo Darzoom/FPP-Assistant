@@ -1,0 +1,21 @@
+# Release candidate readiness review — 0.2.1-dev
+Review date 2026-12-15. Development branch only. Self-review, not independent certification.
+## Decision
+Conditional GO for owner simulator demonstration on verified commit e0bbb4755bc116807d046d7aa687ab19711a5f85 (CI 49626169974 passed). HOLD for release candidate designation, native installation, beta and production deployment. Latest runtime latency/cancellation change b7e66448 and test ba0aadf require verified CI; no run returned for status commit 60ae09790 at review.
+## Evidence
+- CI 49625712881, 49625916793, 49626169974 passed. Performance run 49625916793: 46 browser tests, API collection 18,18,18,17,17 ms. Synthetic loopback only.
+- Native read allowlist, endpoint envelopes, platform selection, cancellation, redacted exports and progressive disclosure tested. No runtime AI dependency.
+- Manifest upstream schema passed; native Plugin Manager lifecycle not verified. Manifest targets moving development branch, sha empty, allowUpdates 0; not a pinned release.
+## Open gates
+| Gate | Disposition |
+|---|---|
+| Latest regression | Verify actual run; fix failures before using branch head |
+| Independent review | Required; include API safety, privacy, false positives, version compatibility and maintenance |
+| Beginner acceptance | Owner demo and novice feedback; prioritize symptom while retaining other findings |
+| Helper acceptance | Verbal guidance exists; caller evidence capture/report interpretation gaps |
+| Scope R10 | Gateway/DNS/output checks implemented; topology/audio-specific diagnostics incomplete; owner disposition required |
+| Capability preview | Owner disposition required; custom ControllerCaps inheritance maintenance and licensing concerns |
+| Native acceptance | Isolated authorized Pi/BBB FPP install/menu/upgrade/uninstall and read-only verification |
+| Release | Resolve blockers, pin reviewed revision, owner approval; no merge/tag/publish |
+## Demonstration script
+Use verified commit in isolated simulator. From a fresh clone: git checkout e0bbb4755bc116807d046d7aa687ab19711a5f85; node qa/server.js; open http://127.0.0.1:8765. Exercise setup, passive discovery, seven symptom choices, helper verbal guidance, collapsed technical evidence, support report download. Review whether wording is understandable and actionable. Record findings, not simulated hardware acceptance. No production access.
