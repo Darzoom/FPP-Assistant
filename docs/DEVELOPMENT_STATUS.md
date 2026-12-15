@@ -7,3 +7,6 @@ Next: verify CI for portability documentation; then source-verify gateway and DN
 
 ## Latest cycle
 Packaging metadata corrected on main and preview; preview workflow 49578044028 passed. Added saved gateway/DNS diagnostics using source commit 83019784e GET contracts, 8 unit assertions and one browser/redaction case (30 assertions, 24 browser cases defined). Added repeated no-op install/uninstall hook fixture check. These checks do not emulate FPP Plugin Manager, actual routing, DHCP DNS, or hardware. New CI results pending. Next: verify CI, then MultiSync and controller configuration. Actual install/upgrade/uninstall acceptance remains deferred.
+
+## Interface and MultiSync cycle
+Previous run 49580921912 verified 30/30 assertions and 24/24 browser cases, lifecycle and schema passed. Source revision 83019784e common.php/networkconfig.php/multisync.php confirms saved config PROTO/ADDRESS/NETMASK and fppModeString master/remote/bridge. Added saved-vs-active static checks, DHCP address and possible route conflict findings, manual DNS guidance, selected connection comparison (interface naming heuristic), and reported FPP role counts. Counts are records, not unique devices or configured sync targets. 40 assertions and 25 browser cases defined; CI pending. No production requests. Next: inspect actual MultiSync target configuration and controller/channel outputs.
