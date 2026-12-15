@@ -155,3 +155,16 @@ for(const [symptom,steps] of workflowExpectations){
   expect(requests).toEqual([]);
  });
 }
+
+for(const data of [null,{schemaVersion:99,workflows:{}}]){
+ test('invalid local knowledge fails safely '+JSON.stringify(data),async({page})=>{
+ await page.route('**/knowledge.js',route=>route.fulfill({contentType:'text/javascript',body:'window.AssistantKnowledge='+JSON.stringify(data)+';'}));
+ await page.reload();
+ await page.locator('#as-trouble').click();
+ await expect(page.getByText('Troubleshooting knowledge is missing or invalid.',{exact:false})).toBeVisible();
+ await page.locator('#as-helper').click();
+ await page.getByRole('button',{name:'Guide a caller verbally'}).click();
+ await expect(page.getByText('Troubleshooting knowledge is missing or invalid.',{exact:false})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Music is missing',exact:true})).toHaveCount(0);
+ });
+}
