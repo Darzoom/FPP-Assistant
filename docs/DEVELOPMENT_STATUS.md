@@ -40,3 +40,6 @@ Owner emphasized closing FPP understanding gaps rather than introducing another 
 
 ## Zoom Room Helper audience retained
 Owner clarified separate helper option alongside beginner workflow. Updated contributor policy and roadmap to retain shared diagnostic engine, separate presentation, caller-guidance context and evidence provenance. Documentation only; helper UI and workflow acceptance pending. Feature freeze and production restrictions unchanged.
+
+## Stabilization inventory
+Reviewed current assistant.php, assistant.js and requirements; recorded feature disposition, observed UX gaps, caller/local evidence separation and proposed acceptance in docs/STABILIZATION_REVIEW.md. Documentation only. Next: implement audience entry points and progressive disclosure, preserving existing diagnostics. No production access.
