@@ -142,4 +142,12 @@ assert(capabilityReview(cr,[rr],true).findings.some(x=>x.includes('300 summed'))
 assert.equal(capabilityReview(cr,[rr,rr],true).checked,0);
 assert(capabilityReview({fields:{MaxPixelPort:'0'}},[rr],true).findings.some(x=>x.includes('Unknown')));
 assert.equal(capabilityReview(cr,[{...rr,complete:false}],true).checked,0);
-console.log('112 fixture assertions passed');
+const {FPP_READS,allowedRead}=require('./discovery');
+assert.equal(FPP_READS.length,12);
+assert.equal(new Set(FPP_READS.map(x=>x[1])).size,12);
+for(const [,path] of FPP_READS)assert.equal(allowedRead(path),true);
+assert.equal(allowedRead('/api/cape/strings'),true);
+assert.equal(allowedRead('/api/cape/strings/Demo-v2'),true);
+assert.equal(allowedRead('/api/cape/strings/Demo%20Cape'),true);
+for(const path of ['/api/network/wifi/scan/wlan0','/api/system/status?ip=192.0.2.1','/api/system/restart','https://example.com/api/system/status','//example.com/api/system/status','/api/cape/strings/..','/api/cape/strings/%2e%2e','/api/cape/strings/a%2Fb','/api/cape/strings/a?x=1','/api/cape/strings/a#b','/api/cape/strings/%','/api/cape/strings/%44emo',null])assert.equal(allowedRead(path),false,String(path));
+console.log('142 fixture assertions passed');
