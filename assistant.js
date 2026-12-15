@@ -4,51 +4,18 @@ let destination=root;
 const el=(tag,txt,parent=destination)=>{const n=document.createElement(tag);n.textContent=txt;parent.appendChild(n);return n;};
 const button=(txt,fn,parent=destination)=>{const n=el('button',txt,parent);n.type='button';n.className='btn btn-outline-primary me-2 mb-2';n.onclick=fn;return n;};
 const questions=[['What will this device do?',['Main show player','Remote playing local sequences','Receive live lighting data','Not sure']],['How is it connected?',['Ethernet','Wi-Fi','Both','Not sure']],['Where are your controllers?',['Home network','Separate show network','Direct pixel outputs only','Not sure']],['How is music played?',['On this device','On another player','No music','Not sure']]];
-const rules={
- "My lights do not work": [
-  "Check FPP status and sequence playback. This separates a playback problem from a possible output problem; a running daemon alone does not prove lighting data is being sent.",
-  "Verify channel outputs are enabled and match xLights. A mismatch can prevent data reaching the intended pixels; compare before editing.",
-  "Use the built-in display test only when the show is stopped and it is safe to illuminate the props. If pixels respond, the tested output path works independently of sequence playback; if not, investigate that path.",
-  "Check controller power, data direction and pixel count. These establish whether the physical installation matches the configured output; disconnect power before handling wiring."
- ],
- "Some controllers do not respond": [
-  "Verify controller power and link lights where applicable. Missing indicators suggest a local power or connection issue; lit indicators do not establish data delivery.",
-  "Compare controller addresses and subnets with FPP network settings. This establishes whether direct communication or intentional routing is required; address changes may disconnect devices.",
-  "Check unicast destination addresses or remote synchronization mode as appropriate. Live data and local remote playback require different delivery paths. A failed ping alone does not prove a controller is offline."
- ],
- "My remotes do not play": [
-  "Confirm Player and Remote roles. The roles determine which device initiates playback and which follows synchronization; do not change modes until the intended architecture is known.",
-  "Check that MultiSync is configured for the intended remotes. This establishes whether synchronization is directed appropriately; inventory absence alone does not prove a remote is offline.",
-  "Confirm matching FSEQ files exist on each remote; remote playback does not require continuous pixel UDP from the player. Matching files are necessary for local playback but do not establish synchronization; verify coordinated playback when safe."
- ],
- "Music is missing": [
-  "Check selected audio device and volume on the device intended to play music. This distinguishes an output selection or volume issue from a missing media file; avoid changing a remote that is not intended to play audio.",
-  "Confirm the playlist references the correct media file. A missing or incorrect reference can prevent audio even while lights play; verify the file before replacing it.",
-  "Check audio output after a sequence transition; review audio-related plugins without disabling them during a show. If audio works initially but fails at transitions, focus on playlist and audio lifecycle evidence rather than assuming the speakers are faulty."
- ],
- "Show stops or freezes": [
-  "Review FPP status, storage space and logs. These can distinguish reported daemon failure, storage constraints and playback errors; an unavailable status response alone proves none of them.",
-  "Check whether the problem follows a particular sequence. A repeatable failure at the same sequence or transition narrows the investigation; test only outside scheduled playback.",
-  "If fppd is unavailable after an upgrade, review upgrade logs before reinstalling. An incomplete upgrade is one possible cause, not a confirmed diagnosis; preserve configuration and avoid reinstalling or restarting during a show."
- ],
- "Cannot upload from xLights": [
-  "Confirm the computer and FPP can communicate. Opening the intended native FPP page from the xLights computer helps distinguish basic connectivity from upload-specific failure.",
-  "Verify FPP Connect target address and credentials. This checks that xLights is addressing the intended device with authorized access; do not disable security to bypass an error.",
-  "Check storage availability and file permissions using native FPP diagnostics. Insufficient space or denied access can prevent uploads even when connectivity works; verify the actual error before deleting files or changing permissions."
- ],
- "Only part of a prop lights": [
-  "Compare physical pixel counts with configured port counts, including preceding props. A mismatch can shift or truncate data; verify physical model placement before changing the configured count.",
-  "Check for swapped models, incorrect start channels and receiver settings. These can direct data to the wrong physical pixels; compare against xLights and the actual wiring before editing.",
-  "With power off, inspect wiring; use a pixel tester to isolate the prop. Disconnect it from the controller before connecting a compatible tester and use the correct voltage. A successful isolated test narrows the problem to the installed path or configuration, but does not prove either is faulty."
- ]
-};
+const knowledge=window.AssistantKnowledge;
+const expectedSymptoms=["My lights do not work","Some controllers do not respond","My remotes do not play","Music is missing","Show stops or freezes","Cannot upload from xLights","Only part of a prop lights"];
+const validKnowledge=knowledge?.schemaVersion===1&&knowledge.workflows&&Object.keys(knowledge.workflows).length===expectedSymptoms.length&&expectedSymptoms.every(k=>Array.isArray(knowledge.workflows[k])&&knowledge.workflows[k].length>0&&knowledge.workflows[k].every(s=>typeof s==='string'&&s.trim().length>0));
+const rules=validKnowledge?knowledge.workflows:{};
+function knowledgeUnavailable(){el('p','Troubleshooting knowledge is missing or invalid. Contact the plugin maintainer or restore an approved plugin release. No settings have been changed.');}
 let generation=0, controller;
 function nextRun(){destination=root;controller?.abort();controller=new AbortController();return ++generation;}
 // Native FPP read contracts: keep the allowlist in one place.
 const {FPP_READS,allowedRead,normalizeResponse}=AssistantDiscovery;
 async function request(path){if(!allowedRead(path))return {error:'Unsupported read endpoint'};const parent=controller.signal;const local=new AbortController();const abort=()=>local.abort();parent.addEventListener('abort',abort,{once:true});if(parent.aborted)abort();const timer=setTimeout(abort,5000);try{const r=await fetch(path,{method:'GET',credentials:'same-origin',cache:'no-store',signal:local.signal,redirect:'error'});if(!r.ok)return {error:'HTTP '+r.status};return {data:await r.json()};}catch{return {error:parent.aborted?'Cancelled':'Timeout, network or JSON error'};}finally{clearTimeout(timer);parent.removeEventListener('abort',abort);}}
 function setup(){nextRun();let i=0,answers=[];function draw(){root.replaceChildren();if(i===questions.length){el('h3','Recommended setup');questions.forEach((q,j)=>el('p',q[0]+' '+answers[j]));el('p',answers[0]==='Main show player'?'Use Player mode.':answers[0]==='Remote playing local sequences'?'Use Remote mode and upload matching sequences.':'Verify the appropriate operating mode in FPP settings.');el('p',answers[2]==='Separate show network'?'Use distinct subnets; normally only the internet-facing interface should have a default gateway. Review proxy or routing requirements.':'For a shared home network, start with DHCP or router reservations. Direct outputs do not need network destinations.');el('p','Verify audio output and controller configuration in the native FPP pages.');button('Run read-only checks',()=>diagnose('Setup review',answers));button('Start over',setup);return;}el('h3',`Step ${i+1} of ${questions.length}: ${questions[i][0]}`);questions[i][1].forEach(v=>{const p=el('p','');button(v,()=>{answers[i++]=v;draw();},p);});if(i)button('Back',()=>{i--;draw();});}draw();}
-function trouble(){nextRun();root.replaceChildren();el('h3','What problem are you experiencing?');Object.keys(rules).forEach(s=>{const p=el('p','');button(s,()=>diagnose(s),p);});}
+function trouble(){nextRun();root.replaceChildren();el('h3','What problem are you experiencing?');if(!validKnowledge){knowledgeUnavailable();return;}Object.keys(rules).forEach(s=>{const p=el('p','');button(s,()=>diagnose(s),p);});}
 async function diagnose(symptom,answers=[]){const run=nextRun();root.replaceChildren();el('h3',symptom);const list=el('ul','');(rules[symptom]||['Review the recommended setup against the existing configuration.']).forEach(s=>el('li',s,list));const progress=el('p','Checking this device. No settings will be changed.');
 const technical=el('details','');el('summary','Show technical details',technical);destination=technical;
 el('h4','Read-only API availability checks');const started=performance.now();const endpoints=FPP_READS;const rows=endpoints.map(([name])=>el('p',name+': checking…'));const results=new Array(endpoints.length);
@@ -320,6 +287,7 @@ function helper(){
  el('p','Are you using the caller’s FPP page, or guiding them from your own computer?');
  button('Guide a caller verbally',()=>{
  nextRun();root.replaceChildren();el('h3','Guide a caller');el('p','Caller-reported information only. No local FPP checks will run.');
+ if(!validKnowledge){knowledgeUnavailable();return;}
  Object.keys(rules).forEach(s=>button(s,()=>{
  nextRun();root.replaceChildren();el('h3',s);el('p','Ask the caller to perform each check and describe the result. No root cause is assumed.');
  let i=0;const steps=rules[s];const panel=el('div','');
