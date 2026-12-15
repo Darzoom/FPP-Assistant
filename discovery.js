@@ -62,6 +62,46 @@ function syncRoles(data,expectedRole){
  if(fpp.some(x=>!['master','remote','bridge'].includes(x.fppModeString)))findings.push({level:'Unknown',message:'Some FPP inventory roles are unavailable or unrecognized.'});
  return findings;
 }
+function outputChecks(data){
+ const findings=[];const add=(level,message)=>findings.push({level,message});
+ if(!Array.isArray(data?.channelOutputs))return [{level:'Unknown',message:'Saved network output configuration unavailable.'}];
+ const ranges=[];let enabled=0,disabled=0,invalid=0;
+ const flag=v=>v===true||v===1||v==='1';
+ const num=v=>typeof v==='number'||(typeof v==='string'&&/^\d+$/.test(v))?Number(v):NaN;
+ for(const group of data.channelOutputs){
+  if(!group||!Array.isArray(group.universes)){add('Unknown','An output group has an unsupported format.');continue;}
+  for(const u of group.universes){
+   if(!u||typeof u!=='object'){invalid++;continue;}
+   if(!flag(group.enabled)||!flag(u.active)){disabled++;continue;}
+   enabled++;
+   const start=num(u.startChannel),count=num(u.channelCount),n=num(u.universeCount??1),end=start+count*n-1;
+   if(![start,count,n,end].every(Number.isSafeInteger)||start<1||count<1||n<1){invalid++;continue;}
+   ranges.push({start,end});
+  }
+ }
+ add('Info',enabled+' enabled network output records and '+disabled+' inactive records reported.');
+ if(invalid)add('Review',invalid+' output records have invalid or unsupported channel ranges.');
+ ranges.sort((a,b)=>a.start-b.start);
+ let end=0,overlap=false,gap=false;
+ for(const r of ranges){if(end&&r.start<=end)overlap=true;if(end&&r.start>end+1)gap=true;end=Math.max(end,r.end);}
+ if(overlap)add('Info','Network output channel ranges overlap; intentional duplication or multicast may be valid.');
+ if(gap)add('Info','Gaps exist between network output channel ranges; unused channels may be intentional.');
+ return findings;
+}
+function targetChecks(setting,enabled,inventory){
+ const findings=[];const add=(level,message)=>findings.push({level,message});
+ if(!['0','1',0,1,false,true].includes(enabled?.value))add('Unknown','Saved MultiSync enable state unavailable.');
+ else add('Info',String(enabled.value)==='1'||enabled.value===true?'MultiSync is enabled in saved settings.':'MultiSync is disabled in saved settings.');
+ if(typeof setting?.value!=='string'){add('Unknown','Saved MultiSync target list unavailable.');return findings;}
+ const targets=[...new Set(setting.value.split(',').map(x=>x.trim()).filter(Boolean))];
+ const special=targets.filter(x=>['255.255.255.255','239.70.80.80'].includes(x));
+ const direct=targets.filter(x=>!special.includes(x));
+ add('Info',direct.length+' direct MultiSync targets and '+special.length+' broadcast/multicast targets saved.');
+ const known=devices(inventory);
+ if(known!==null&&direct.some(x=>ip(x)!==null&&!known.some(d=>d.address===x)))add('Review','A saved IPv4 MultiSync target is absent from reported inventory; verify intended devices, not connectivity.');
+ if(direct.some(x=>ip(x)===null))add('Unknown','Some MultiSync targets are not IPv4 literals; comparison is limited.');
+ return findings;
+}
 function diagnose(snapshot,expectedRole,connection){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const status=snapshot.status;
@@ -76,7 +116,7 @@ function diagnose(snapshot,expectedRole,connection){
   else if(expectedRole&&mode===expectedRole)add('Info','Reported operating mode matches your selected role.');
   else if(expectedRole)add('Unknown','Operating mode cannot be compared.');
  }
- findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole));
+ findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole),...outputChecks(snapshot.outputs),...targetChecks(snapshot.targets,snapshot.syncEnabled,snapshot.remotes));
  const remotes=devices(snapshot.remotes);
  if(remotes===null)add('Unknown','MultiSync inventory unavailable or unsupported.');
  else add('Info',remotes.length+' recognizable IPv4 MultiSync records; reachability is not verified.');
@@ -86,5 +126,5 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
