@@ -37,6 +37,32 @@ for(const row of ports){
  input.oninput=()=>{const diff=input.value===''?null:AssistantDiscovery.comparePixels(row,Number(input.value));result.textContent=diff===null?'Enter a nonnegative whole number.':diff===0?'Expected and configured counts match.':Math.abs(diff)+' pixel discrepancy: expected count is '+(diff>0?'higher':'lower')+' than configured.';};
 }
 el('p','Port details and entered counts stay in this page and are excluded from support reports.');
+el('h4','Compare xLights controller addresses (preview)');
+el('p','Select xlights_networks.xml from your show folder. Only recognizable Ethernet Controller IP attributes are compared with saved enabled FPP unicast destinations. Differences may be intentional, especially for remotes, proxies and controllers assigned to other players.');
+const file=el('input','');file.type='file';file.accept='.xml,text/xml,application/xml';file.setAttribute('aria-label','xLights network configuration');
+const comparison=el('div','');
+let importGeneration=0;
+file.onchange=async()=>{
+ const token=++importGeneration;comparison.replaceChildren();
+ const selectedFile=file.files[0];if(!selectedFile)return;
+ if(selectedFile.size>5*1024*1024){el('p','File exceeds the 5 MiB preview limit.',comparison);return;}
+ try{
+  const raw=await selectedFile.text();if(run!==generation||token!==importGeneration)return;
+  if(/<!DOCTYPE|<!ENTITY/i.test(raw))throw Error('Unsupported XML declaration');
+  const doc=new DOMParser().parseFromString(raw,'application/xml');
+  if(doc.querySelector('parsererror')||doc.documentElement.tagName!=='Networks')throw Error('Unsupported network XML');
+  const controllers=Array.from(doc.documentElement.children).filter(n=>n.tagName==='Controller'&&n.getAttribute('Type')==='Ethernet');
+  const addresses=controllers.map(n=>n.getAttribute('IP')).filter(Boolean);
+  if(!addresses.length)throw Error('No recognizable Ethernet controller addresses');
+  const result=AssistantDiscovery.compareControllerAddresses(addresses,results[6].data);
+  if(!result)throw Error('FPP network output configuration unavailable');
+  for(const [label,values] of [['Matching IPv4 addresses',result.matched],['xLights only (review scope)',result.xlightsOnly],['FPP only (review scope)',result.fppOnly]]){
+   el('h5',label+': '+values.length,comparison);values.forEach(v=>el('p',v,comparison));
+  }
+  if(!result.matched.length&&!result.xlightsOnly.length)el('p','No supported xLights IPv4 addresses found.',comparison);
+  el('p','Address presence only; protocols, channel ranges, controller ownership and connectivity are not verified. File contents and comparison are excluded from reports.',comparison);
+ }catch{if(run===generation&&token===importGeneration)el('p','Cannot compare this file. Select supported xLights network XML without DTDs and verify FPP output availability.',comparison);}
+};
 el('p','Findings are based on reported data, not confirmed root causes. No raw configuration is included in the report.');button('Download support report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),symptom,answers,checks:results.map(({name,result})=>({name,result})),findings,recommendations:rules[symptom]||[],limitations:'Limited reported-data checks; no root cause confirmed.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
 async function read(path){const r=await request(path);return r.error?null:r.data;}
 async function discover(){const run=nextRun();root.replaceChildren();el('h3','Equipment and network discovery');el('p','Reading existing FPP information; no active network scan.');const [net,remotes]=await Promise.all([read('/api/network/interface'),read('/api/fppd/multiSyncSystems')]);if(run!==generation)return;const result=AssistantDiscovery.analyze(net), devices=AssistantDiscovery.devices(remotes);el('h4','Local network interfaces');result.interfaces.forEach(x=>el('p',x.name+' — '+x.state+' — '+(x.addresses.map(a=>a.ip+'/'+a.prefix).join(', ')||'No IPv4 address')+(x.signal===null?'':' — '+x.signal+' dBm')));el('h4','Network findings');result.findings.forEach(x=>el('p',x.level+': '+x.message));el('h4','Devices reported by FPP');if(!devices||!devices.length)el('p','No recognizable remote records. This does not establish that devices are missing or offline.');else devices.forEach(x=>el('p',x.name+' — '+x.address+' — '+x.type));el('p','Reported devices may be configured or cached, not currently reachable. Confirm your expected equipment. Physical topology and third-party controllers are not automatically verified.');button('Guide my setup',setup);button('Troubleshoot my show',trouble);button('Download redacted discovery report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),interfaces:result.interfaces.map(x=>({state:x.state,addressCount:x.addresses.length,signal:x.signal})),findings:result.findings,reportedDeviceCount:devices===null?null:devices.length,limitations:'Passive inventory only; no reachability or routing validation.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-discovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
