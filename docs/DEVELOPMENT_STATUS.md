@@ -67,3 +67,6 @@ Suppress absent saved MultiSync target review when MultiSync explicitly disabled
 
 ## Hardware selection regression expansion
 Previous CI run 49623998297 completed successfully. Added synthetic Raspberry Pi, unknown platform and unavailable hardware scenarios; assert exact request counts, selected endpoint and diagnostic output. Latest CI pending. No runtime changes or production access. Timing measurement and actual hardware acceptance remain open.
+
+## Timing and report privacy
+Hardware selection regression run 49624459960 passed. Added monotonic elapsed API collection time and per-request milliseconds to diagnostic support report; skipped reads have null duration. Discovery export restricts interface state to known labels. Added browser test for timing and absence of raw addresses, hostname and configuration keys. Latest CI pending. No measured comparative baseline yet; timings exclude subsequent rendering and are not real hardware performance evidence. No production access.
