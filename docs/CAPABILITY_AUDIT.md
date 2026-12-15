@@ -25,3 +25,6 @@ Use installed FPP capability data if an explicitly read-only interface is verifi
 
 ## Regression
 Vendor cycle run 49585692484 failed one browser case (30 passed); custom node regex had a double escaped digit class. Fixed in ba494dbdb40b958be5e298b0dc5b5a424f8cb431; rerun pending.
+
+## Native cape integration preview
+Pinned FPP www/api/controllers/cape.php confirms GET /api/cape/strings lists generated local tmp/strings keys and GET /api/cape/strings/{key} reads JSON. Implemented opt-in list and one selected lookup, bounded safe keys, local display of name/pinout/output entry count/serial/smart receiver flag. No inferred hardware match or capacity, no report inclusion. 89 assertions and 32 browser cases defined; CI pending. xLights versioned adapter and licensing remain pending. No production requests.
