@@ -196,6 +196,16 @@ function comparePixels(row,expected){
  if(!row?.complete||!Number.isSafeInteger(expected)||expected<0)return null;
  return expected-row.pixels;
 }
+function compareControllerAddresses(controllers,outputs){
+ if(!Array.isArray(controllers)||!Array.isArray(outputs?.channelOutputs))return null;
+ const configured=new Set();
+ for(const g of outputs.channelOutputs){
+  if(!g||![1,'1',true].includes(g.enabled)||!Array.isArray(g.universes))continue;
+  for(const u of g.universes)if(u&&[1,'1',true].includes(u.active)&&[1,3,4,5,9].includes(Number(u.type))&&ip(u.address)!==null)configured.add(u.address);
+ }
+ const expected=new Set(controllers.filter(x=>typeof x==='string'&&ip(x)!==null&&ip(x)!==0&&ip(x)!==4294967295));
+ return {matched:[...expected].filter(x=>configured.has(x)),xlightsOnly:[...expected].filter(x=>!configured.has(x)),fppOnly:[...configured].filter(x=>!expected.has(x))};
+}
 function diagnose(snapshot,expectedRole,connection){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const status=snapshot.status;
@@ -222,5 +232,5 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
