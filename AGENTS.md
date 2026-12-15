@@ -25,3 +25,6 @@ Owner clarification: beginner-first presentation must not hide unrelated diagnos
 
 ## Native-first architecture and maintenance
 Owner direction: leverage existing FPP features, APIs, installed definitions, repositories, documentation and native configuration pages wherever practical. Do not duplicate controller databases, configuration editors, diagnostic services or maintained reference data. Prefer supported interfaces and version-aware adapters; verify compatibility and licensing before reuse. If a native capability is unavailable, disclose the limitation rather than silently inventing a replacement. Any proposed duplication requires documented justification and owner approval. Preserve read-only boundaries, avoid active scans and production changes, and do not add runtime dependencies on external repositories merely for convenience.
+
+## Equal stabilization quality gates
+Owner approved 2026-12-15: prioritize maintainability alongside usability and reliability throughout remaining stabilization. Evaluate every retained workflow against all three. Prefer native FPP resources and minimal custom code, beginner-accessible comprehensive findings, and verified safe behavior. Document tradeoffs and unresolved gaps before release; feature freeze and owner approval gates remain unchanged.
