@@ -22,3 +22,5 @@ const server=http.createServer((req,res)=>{
  return send(200,'application/json',JSON.stringify(value));
 });
 server.listen(port,'127.0.0.1',()=>console.log('Simulation only: http://127.0.0.1:'+port));
+
+// Hardware information fixture uses the same local-only server.
