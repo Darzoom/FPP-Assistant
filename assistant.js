@@ -26,8 +26,35 @@ progress.textContent='Checks complete. These results are from this device only; 
 const overview=el('div','',root);root.insertBefore(overview,technical);
 el('h4','What to do next',overview);
 el('p',(rules[symptom]||['Review your setup answers.'])[0],overview);
-el('p','Open technical details if you need more information or are working with a helper.',overview);
-el('h4','Diagnostic findings');findings.forEach(f=>el('p',f.level+': '+f.message));
+el('h4','Diagnostic findings',overview);
+const reviews=findings.filter(f=>f.level==='Review');
+const unknown=findings.filter(f=>f.level==='Unknown');
+const information=findings.filter(f=>!['Review','Unknown'].includes(f.level));
+el('p',reviews.length+' findings to review; '+unknown.length+' findings could not be verified. These are finding counts, not pass/fail test totals.',overview);
+el('h5','Things to review — including other possible problems',overview);
+if(!reviews.length)el('p','No review findings from the supported checks. This does not establish that your show is fully configured correctly.',overview);
+const explanations=[
+ [/daemon is not running/i,'The software that plays your show is not running.','Check FPP Status and logs when the show is not running.'],
+ [/No local FSEQ/i,'No show sequence files were reported on this device. Live-data receivers may not need them.','If this device plays sequences locally, check the files uploaded from xLights.'],
+ [/Weak Wi-Fi/i,'The reported wireless signal may be weak.','Confirm signal strength in FPP and check access point placement.'],
+ [/subnets overlap/i,'Your network connections use overlapping address ranges, which can make routing ambiguous.','Ask a helper to review the wired and wireless network settings before changing them.'],
+ [/gateway is outside/i,'The saved address used to reach other networks is outside the reported local network ranges.','Review the network settings with a helper before changing the gateway.'],
+ [/target is absent/i,'A saved synchronization destination was not found in the reported device list.','Confirm the intended remote is powered on and connected; absence alone does not prove it is offline.'],
+ [/operating mode differs/i,'This device reports a different playback role than you selected.','Confirm what this device is intended to do before changing its mode.']
+];
+for(const f of reviews){
+ const section=el('div','',overview);
+ const match=explanations.find(([pattern])=>pattern.test(f.message));
+ el('p',match?match[1]:f.message,section);
+ el('p','Next step: '+(match?match[2]:'Review this finding with a helper before changing settings.'),section);
+}
+el('h5','Could not verify',overview);
+if(!unknown.length)el('p','No unavailable findings reported by these checks.',overview);
+unknown.forEach(f=>el('p',f.message,overview));
+const observations=el('details','',overview);el('summary','Other observations ('+information.length+')',observations);
+information.forEach(f=>el('p',f.message,observations));
+el('p','Open technical details for the original findings and configuration evidence.',overview);
+el('h4','Technical diagnostic evidence');findings.forEach(f=>el('p',f.level+': '+f.message));
 const hw=results[11].data;
 el('h4','Local hardware and pixel ports');
 for(const [label,value] of [['Platform',hw?.Platform],['Variant',hw?.Variant],['Cape',hw?.capeInfo?.name]])if(typeof value==='string'&&value)el('p',label+': '+value);
