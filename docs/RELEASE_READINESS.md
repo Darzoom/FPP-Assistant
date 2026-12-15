@@ -19,3 +19,6 @@ Conditional GO for owner simulator demonstration on verified commit e0bbb4755bc1
 | Release | Resolve blockers, pin reviewed revision, owner approval; no merge/tag/publish |
 ## Demonstration script
 Use verified commit in isolated simulator. From a fresh clone: git checkout e0bbb4755bc116807d046d7aa687ab19711a5f85; node qa/server.js; open http://127.0.0.1:8765. Exercise setup, passive discovery, seven symptom choices, helper verbal guidance, collapsed technical evidence, support report download. Review whether wording is understandable and actionable. Record findings, not simulated hardware acceptance. No production access.
+
+## Follow-up gate verification
+CI runs 49626530710, 49626538715 and 49626847932 passed. RB01 closed. Owner simulator demonstration may use verified revision 0b42ed946aed94d540e7a06d2656a27805f12c86 instead of earlier baseline. Independent review, scope decisions, native acceptance and owner approval remain open. No production access or release designation.
