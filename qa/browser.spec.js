@@ -110,3 +110,12 @@ for(const [name,expected] of [['invalidJson','returned unreadable data'],['malfo
  await expect(page.locator('#as-work')).toContainText(expected);
  });
 }
+
+ test('corrective guidance explains verification and change impact',async({page})=>{
+ await scenario(page,'staticMismatch');
+ await page.locator('#as-trouble').click();
+ await page.getByRole('button',{name:'Music is missing',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Diagnostic findings'})).toBeVisible();
+ await expect(page.getByText('Verify: Confirm active settings after an approved maintenance window and verify controller access.',{exact:true})).toBeVisible();
+ await expect(page.getByText('Next step: Review saved and active settings in FPP; do not restart networking during playback.',{exact:true})).toBeVisible();
+ });
