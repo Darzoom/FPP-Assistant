@@ -1,7 +1,8 @@
 (function(g){'use strict';
 function ip(s){if(typeof s!=='string'||!/^\d{1,3}(\.\d{1,3}){3}$/.test(s))return null;const a=s.split('.').map(Number);return a.some(x=>x>255)?null:a.reduce((n,x)=>n*256+x,0)>>>0;}
 function network(a,p){return (a & (p===0?0:(0xffffffff << (32-p))))>>>0;}
-function analyze(data){if(!Array.isArray(data)||data.some(x=>!x||typeof x.ifname!=='string'||!Array.isArray(x.addr_info)||x.addr_info.some(a=>!a||typeof a!=='object'||(a.family==='inet'&&(ip(a.local)===null||!Number.isInteger(a.prefixlen)||a.prefixlen<0||a.prefixlen>32)))))return {interfaces:[],findings:[{level:'Unknown',message:'Network response unavailable or unsupported.'}]};const interfaces=data.filter(x=>x.ifname!=='lo').map(x=>({name:x.ifname,state:x.operstate||'Unknown',addresses:(Array.isArray(x.addr_info)?x.addr_info:[]).filter(a=>a&&a.family==='inet'&&ip(a.local)!==null&&Number.isInteger(a.prefixlen)&&a.prefixlen>=0&&a.prefixlen<=32).map(a=>({ip:a.local,prefix:a.prefixlen})),signal:Number.isFinite(x.wifi?.level)?x.wifi.level:null}));const findings=[];const add=(level,message)=>findings.push({level,message});const active=interfaces.filter(x=>x.state==='UP'||x.state==='UNKNOWN');if(!active.some(x=>x.addresses.length))add('Review','No active non-loopback IPv4 address detected; check cable, Wi-Fi or DHCP.');for(const x of interfaces){if(x.state==='DOWN')add('Info','An interface is down; this may be intentional.');if(x.signal!==null&&x.signal<=-75)add('Review','Weak Wi-Fi signal detected; check placement or use Ethernet.');if(x.addresses.some(a=>a.ip.startsWith('169.254.')))add('Review','Link-local IPv4 address detected; verify intended addressing or DHCP.');}for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++)for(const a of active[i].addresses)for(const b of active[j].addresses){const p=Math.min(a.prefix,b.prefix);if(a.ip===b.ip)add('Review','Same IPv4 address on two local interfaces.');else if(network(ip(a.ip),p)===network(ip(b.ip),p))add('Review','Local interface subnets overlap; verify whether this is intentional.');}if(!findings.length)add('Info','No issues found by these limited local IPv4 checks. Routing and connectivity are not verified.');return {interfaces,findings};}
+function validNetwork(data){return !(!Array.isArray(data)||data.some(x=>!x||typeof x.ifname!=='string'||!Array.isArray(x.addr_info)||x.addr_info.some(a=>!a||typeof a!=='object'||(a.family==='inet'&&(ip(a.local)===null||!Number.isInteger(a.prefixlen)||a.prefixlen<0||a.prefixlen>32)))));}
+function analyze(data){if(!validNetwork(data))return {interfaces:[],findings:[{level:'Unknown',message:'Network response unavailable or unsupported.'}]};const interfaces=data.filter(x=>x.ifname!=='lo').map(x=>({name:x.ifname,state:x.operstate||'Unknown',addresses:(Array.isArray(x.addr_info)?x.addr_info:[]).filter(a=>a&&a.family==='inet'&&ip(a.local)!==null&&Number.isInteger(a.prefixlen)&&a.prefixlen>=0&&a.prefixlen<=32).map(a=>({ip:a.local,prefix:a.prefixlen})),signal:Number.isFinite(x.wifi?.level)?x.wifi.level:null}));const findings=[];const add=(level,message)=>findings.push({level,message});const active=interfaces.filter(x=>x.state==='UP'||x.state==='UNKNOWN');if(!active.some(x=>x.addresses.length))add('Review','No active non-loopback IPv4 address detected; check cable, Wi-Fi or DHCP.');for(const x of interfaces){if(x.state==='DOWN')add('Info','An interface is down; this may be intentional.');if(x.signal!==null&&x.signal<=-75)add('Review','Weak Wi-Fi signal detected; check placement or use Ethernet.');if(x.addresses.some(a=>a.ip.startsWith('169.254.')))add('Review','Link-local IPv4 address detected; verify intended addressing or DHCP.');}for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++)for(const a of active[i].addresses)for(const b of active[j].addresses){const p=Math.min(a.prefix,b.prefix);if(a.ip===b.ip)add('Review','Same IPv4 address on two local interfaces.');else if(network(ip(a.ip),p)===network(ip(b.ip),p))add('Review','Local interface subnets overlap; verify whether this is intentional.');}if(!findings.length)add('Info','No issues found by these limited local IPv4 checks. Routing and connectivity are not verified.');return {interfaces,findings};}
 function devices(data){if(data&&Array.isArray(data.systems))data=data.systems;if(!Array.isArray(data))return null;return data.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({name:[x.hostname,x.hostName,x.HostName,x.name].find(v=>typeof v==='string')||'Unknown device',address:[x.ip,x.address,x.IP,x.ipAddress].find(v=>typeof v==='string')||'',type:[x.type,x.model,x.platform].find(v=>typeof v==='string')||'Unknown'})).filter(x=>ip(x.address)!==null);}
 function routing(gateway,dns,net){
  const findings=[];const add=(level,message)=>findings.push({level,message});
@@ -171,7 +172,7 @@ function portDetails(file){
   if(!g||![true,1,'1'].includes(g.enabled)||!['BBB48String','BBShiftString','DPIPixels','spixels','RPIWS281X'].includes(g.type)||!Array.isArray(g.outputs))continue;
   for(const p of g.outputs){
    if(!p||!Number.isSafeInteger(p.portNumber)||p.portNumber<0)continue;
-   const strings=[];let complete=true;
+   const strings=[];let complete=Array.isArray(p.virtualStrings);
    for(const key of ['virtualStrings','virtualStringsB','virtualStringsC','virtualStringsD','virtualStringsE','virtualStringsF']){
     if(p[key]===undefined)continue;
     if(!Array.isArray(p[key])){complete=false;continue;}
@@ -190,6 +191,8 @@ function portDetails(file){
    rows.push({port:p.portNumber+1,pixels,complete,strings});
   }
  }
+ const counts=new Map();for(const row of rows)counts.set(row.port,(counts.get(row.port)||0)+1);
+ for(const row of rows)if(counts.get(row.port)>1)row.complete=false;
  return rows;
 }
 function comparePixels(row,expected){
@@ -329,7 +332,7 @@ function normalizeResponse(r,path){
  const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
  const validators={
  '/api/system/status':v=>obj(v)&&typeof v.fppd==='string',
- '/api/network/interface':v=>Array.isArray(v)&&analyze(v).findings.every(f=>f.level!=='Unknown'),
+ '/api/network/interface':validNetwork,
  '/api/fppd/multiSyncSystems':v=>Array.isArray(v)||Array.isArray(v.systems),
  '/api/sequence':v=>Array.isArray(v)&&v.every(x=>typeof x==='string'),
  '/api/network/gateway':v=>obj(v)&&typeof v.GATEWAY==='string',
