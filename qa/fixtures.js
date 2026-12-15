@@ -6,10 +6,14 @@ const healthy={
  '/api/fppd/multiSyncSystems':{systems:[{hostname:'Simulated-Kulp',address:'192.0.2.20',typeId:1}]},
  '/api/sequence':['demo'],
  '/api/network/gateway':{GATEWAY:'192.0.2.1'},
- '/api/network/dns':{status:'OK',DNS1:'192.0.2.53'}
+ '/api/network/dns':{status:'OK',DNS1:'192.0.2.53'},
+ '/api/channel/output/universeOutputs':{status:'OK',channelOutputs:[{enabled:1,universes:[{active:1,startChannel:1,channelCount:512,universeCount:1}]}]},
+ '/api/settings/MultiSyncRemotes':{value:'192.0.2.20'},
+ '/api/settings/MultiSyncEnabled':{value:'1'}
 };
 const scenarios={
  healthy:{},
+ outputConflict:{'/api/channel/output/universeOutputs':{channelOutputs:[{enabled:1,universes:[{active:1,startChannel:1,channelCount:512,universeCount:2},{active:1,startChannel:513,channelCount:512}]}]},'/api/settings/MultiSyncRemotes':{value:'203.0.113.99'}},
  staticMismatch:{'/api/network/interface':[{...iface('eth0','192.0.2.10'),config:{PROTO:'static',ADDRESS:'192.0.2.11',NETMASK:'255.255.255.0'}}],'/api/fppd/multiSyncSystems':{systems:[{typeId:1,fppModeString:'master'},{typeId:2,fppModeString:'remote'}]}},
  badRouting:{'/api/network/gateway':{GATEWAY:'203.0.113.1'},'/api/network/dns':{status:'OK',DNS1:'invalid'}},
  daemonStopped:{'/api/system/status':{fppd:'Not Running',status_name:'stopped'}},
