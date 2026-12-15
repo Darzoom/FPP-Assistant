@@ -46,3 +46,6 @@ Reviewed current assistant.php, assistant.js and requirements; recorded feature 
 
 ## Audience UI stabilization
 Added separate helper entry, verbal caller guidance using existing symptom rules without API requests, explicit caller-device path, and collapsed technical diagnostics/imports with visible next-step guidance and report button. Existing diagnostic engine unchanged. 112 assertions and 38 browser cases defined; CI pending. Setup question simplification, evidence-linked prioritization and discovery UX remain open. No production access.
+
+## Owner clarification on diagnostic visibility
+Comprehensive diagnostic analysis remains important for beginners. Updated policy and roadmap: surface additional actionable findings, prioritize rather than filter by symptom, collapse only technical evidence. Current collapsed diagnostic findings UI needs refinement in next stabilization change. Documentation only; no runtime or production changes.
