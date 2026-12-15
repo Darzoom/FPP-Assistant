@@ -86,11 +86,36 @@ const explanations=[
  [/unicast output destinations are outside/i,'Some lighting data destinations are outside the reported local network ranges.','Check whether routing or an FPP proxy is intentional before changing controller addresses.'],
  [/direct pixel configuration records are invalid or unsupported/i,'Some saved pixel output records could not be included in the totals.','Review the affected configuration in native FPP Channel Outputs and compare with xLights.']
 ];
+// Verification and change-impact guidance follows the same order as explanations.
+const verification=[
+ 'Confirm the daemon reports running and test the original playback symptom when safe.',
+ 'Confirm the intended FSEQ files are listed and match the playlist or remote sequence.',
+ 'Recheck reported signal and the original connectivity symptom; signal alone does not establish reliability.',
+ 'Confirm the intended subnets and controller access; changing an address can disconnect FPP.',
+ 'Confirm controller and required internet access after any approved gateway change; routing to other networks may be affected.',
+ 'Confirm matching sequences and synchronized playback on the intended remote.',
+ 'Confirm the intended role and test playback or synchronization; changing roles can alter show behavior.',
+ 'Confirm an active address on the intended connection and access to the required controllers.',
+ 'Confirm the intended address was obtained; changing DHCP settings may disconnect FPP.',
+ 'Confirm distinct intended addresses and access through the required connections.',
+ 'Confirm required routed destinations remain accessible; a gateway change may interrupt access.',
+ 'Confirm required hostname resolution; DNS changes do not fix direct pixel output.',
+ 'Confirm saved and active addresses match the intended plan; address changes may disconnect FPP.',
+ 'Confirm active settings after an approved maintenance window and verify controller access.',
+ 'Confirm the intended route and required destinations; do not remove a gateway without checking routed networks.',
+ 'Confirm required hostname resolution before and after any approved DNS change.',
+ 'Confirm the intended connection is active and reaches required devices.',
+ 'Confirm the intended player is identified and remote playback synchronizes.',
+ 'Confirm ranges match xLights and test affected outputs when safe; changing ranges can affect other props.',
+ 'Confirm the intended route or proxy and controller response before changing addresses.',
+ 'Confirm supported pixel records and physical counts match xLights; test affected props when safe.'
+];
 for(const f of reviews){
  const section=el('div','',overview);
  const match=explanations.find(([pattern])=>pattern.test(f.message));
  el('p',match?match[1]:f.message,section);
  el('p','Next step: '+(match?match[2]:'Review this finding with a helper before changing settings.'),section);
+ el('p','Verify: '+(match?verification[explanations.indexOf(match)]:'Confirm the evidence in native FPP and retest the original symptom before declaring resolution.'),section);
 }
 el('h5','Could not verify',overview);
 if(!unknown.length)el('p','No unavailable findings reported by these checks.',overview);
