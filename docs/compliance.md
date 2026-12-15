@@ -1,0 +1,15 @@
+# Compliance traceability
+
+References: https://github.com/FalconChristmas/fpp-data and https://github.com/FalconChristmas/fpp-plugin-Template
+
+| Finding | Implementation | Verification / status |
+| --- | --- | --- |
+| FPP-001 License | Pending owner selection | Open |
+| FPP-002 Metadata | pluginInfo.json, actual repo URL/name | Official schema pending |
+| FPP-003 Privacy | Manifest and README | Official privacy review pending |
+| FPP-004 UI | assistant.php, status_menu.inc | Native UI, CSP, mobile and theme testing pending |
+| FPP-005 Error handling | assistant.js, discovery.js | CI and browser tests pending |
+| FPP-006 Diagnostic coverage | tests.js | Fixture checks only; live API and symptom rules pending |
+| FPP-007 Documentation | README, changelog, this matrix | Review pending |
+
+Release gate: verify current stable and nightly FPP on spare Pi and BeagleBone hardware; confirm install/uninstall, script modes, no settings writes, no show interruption, report redaction, and official submission checks. Do not install on an active show controller. No official compliance claim.
