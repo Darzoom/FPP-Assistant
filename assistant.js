@@ -31,8 +31,15 @@ for(const i of [9,10]){const name=endpoints[i][0];results[i]={name,result:'Not c
 await Promise.all([initial,platform?check(platform==='BeagleBone'?9:10):Promise.resolve()]);
 if(run!==generation)return;const elapsedMs=Math.round(performance.now()-started);const expected=answers[0]==='Main show player'?'player':answers[0]==='Remote playing local sequences'?'remote':null;
 const findings=AssistantDiscovery.diagnose({status:results[0].data,network:results[1].data,remotes:results[2].data,sequences:results[3].data,gateway:results[4].data,dns:results[5].data,outputs:results[6].data,targets:results[7].data,syncEnabled:results[8].data,bbbPixels:results[9].data,piPixels:results[10].data,hardware:results[11].data},expected,answers[1],answers[0]);
+const unavailable=results.filter(r=>r.data===null&&!r.result.startsWith('Not checked:'));
 progress.textContent='Checks complete. These results are from this device only; they do not establish a root cause.';
 const overview=el('div','',root);root.insertBefore(overview,technical);
+if(unavailable.length){
+ el('h4','Some information could not be read',overview);
+ el('p',unavailable.length+' requested checks did not return supported data. Available findings are still shown below. An unavailable check does not prove a configuration fault.',overview);
+ el('p','Check that the native FPP page responds. Some output configurations may not exist on this device. Retry when ready; no settings will be changed.',overview);
+ button('Retry read-only checks',()=>diagnose(symptom,[...answers]),overview);
+}
 el('h4','What to do next',overview);
 el('p',(rules[symptom]||['Review your setup answers.'])[0],overview);
 el('h4','Diagnostic findings',overview);
