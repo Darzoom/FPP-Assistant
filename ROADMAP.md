@@ -1,12 +1,17 @@
 # Roadmap
-## Current: 0.2.1-dev
-Complete FPP plugin compliance and isolated regression testing; maintain portable contributor documentation.
-## Next: proposed 0.3
-1. Source-verified gateway and DNS checks; distinguish configuration from connectivity.
-2. MultiSync role and expected equipment validation.
-3. Hardware/controller identification and channel-output checks.
-4. Logical topology visualization based on known evidence.
-5. Audio, playlist and sequence diagnostics.
-6. Prioritized, plain-language corrective recommendations.
+## Current: 0.2.1-dev — feature freeze and stabilization
+Owner approved 2026-12-15. Core purpose: help hobbyists establish correct configuration, isolate faults and choose safe corrective actions. No new functional scope without owner approval.
+
+## Stabilization sequence
+1. Inventory existing features against the three guiding questions; classify keep, simplify, defer or remove (removal requires owner review).
+2. Review code, API safety, privacy, error handling, false positives, compatibility and duplication of native FPP/xLights functionality.
+3. Simplify beginner workflows; expose advanced previews only where useful and label uncertainty.
+4. Consolidate documentation, requirements traceability and regression coverage; fix defects before release.
+5. Validate actual FPP Plugin Manager install/menu/upgrade/uninstall and read-only behavior on isolated non-production FPP; obtain owner-approved hardware acceptance.
+6. Independent review and owner-approved limited beta with Zoom Room helpers; collect feedback before expanding scope.
+
+## Scope disposition
+Keep guided setup, passive discovery, network/MultiSync/output diagnostics, symptom troubleshooting, redacted reports and bounded xLights/FPP comparison. Simplify existing capability previews; do not expand them into a duplicate controller database. Defer new topology/health-check features until owner prioritizes them after stabilization; defer detailed timing, advanced receiver compatibility, automated corrections and full model validation. Existing code remains intact pending review.
+
 ## Release gates
-Passing CI, independent review, requirements traceability, approved hardware acceptance and owner release approval. No dates or release commitments implied.
+Passing CI, independent review, requirements traceability, resolved release-blocking defects, verified non-production installation lifecycle and approved hardware acceptance, owner release approval. Production FPPGarage remains read-only; no installation. No dates or release commitments implied.
