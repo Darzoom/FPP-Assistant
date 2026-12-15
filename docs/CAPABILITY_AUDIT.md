@@ -37,3 +37,6 @@ Reviewed upstream src-core/controllers/ControllerCaps.cpp default branch: Vendor
 
 ## Inheritance and matching preview
 Local single-file abstract variant resolution with explicit child precedence, bounded depth, cycle/missing/duplicate base handling; exact vendor/model/variant match against imported network XML, only unique matched variant auto-selected. No alias or cross-file resolution, no actual hardware identity or capacity verdict. No upstream files bundled. 105 assertions and 35 browser cases defined; CI pending. Previous run 49616142568 passed. Real upstream file and licensing review remain pending. No production requests.
+
+## Advisory output comparison
+Explicit user confirmation of selected definition applicability required. Compare complete unique populated local output indices and summed sequence channel assignments against positive integer declared MaxPixelPort and MaxPixelPortChannels. Unknown limits and incomplete/duplicate rows do not yield a pass. Review findings only: receiver expansion, grouping, physical limits and channel-limit semantics not verified. No reports or production writes. 112 assertions and 36 browser cases defined; CI pending. Previous run 49616494124 passed.
