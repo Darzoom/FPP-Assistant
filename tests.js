@@ -163,3 +163,8 @@ assert(diagnose({...snapshot,sequences:[]},null,null,'Receive live lighting data
 assert(diagnose({...snapshot,sequences:[]},'remote').some(x=>x.level==='Review'&&x.message.includes('No local FSEQ')));
 assert(pixelChecks(null)[0].message.includes('panel'));
 console.log('Native read and response fixtures passed');
+
+for(const [,path] of FPP_READS)assert.equal(normalizeResponse({data:{}},path).data,null,path);
+assert.deepStrictEqual(normalizeResponse({data:[]},'/api/sequence').data,[]);
+assert.equal(normalizeResponse({data:{status:'Not Configured'}},'/api/network/dns').data.status,'Not Configured');
+assert.equal(normalizeResponse({data:{value:'0'}},'/api/settings/MultiSyncEnabled').data.value,'0');
