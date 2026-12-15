@@ -15,3 +15,6 @@ Keep guided setup, passive discovery, network/MultiSync/output diagnostics, symp
 
 ## Release gates
 Passing CI, independent review, requirements traceability, resolved release-blocking defects, verified non-production installation lifecycle and approved hardware acceptance, owner release approval. Production FPPGarage remains read-only; no installation. No dates or release commitments implied.
+
+## Beginner-first acceptance criteria
+Default workflows must be understandable to a first-time hobbyist without knowing IP protocols, cape revisions, channel arithmetic or receiver terminology. Reuse existing read-only discovery, avoid redundant questions, provide plain-language next steps and optional technical details. Capability imports are optional advanced support aids, not prerequisites. Stabilization review must identify and simplify unnecessary choices, jargon and manual data entry. No runtime change authorized by this documentation update.
