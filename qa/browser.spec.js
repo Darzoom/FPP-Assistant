@@ -89,3 +89,24 @@ test('cancel diagnostic before delayed hardware selection',async({page})=>{let r
  await expect(page.locator('#as-work')).not.toContainText('daemon health cannot be established');
  await expect(page.getByRole('heading',{name:'Some information could not be read'})).toHaveCount(0);
  });
+
+for(const [status,expected] of [[401,'Access was denied'],[403,'Access was denied'],[404,'A requested resource was not found'],[429,'FPP reported too many requests'],[503,'FPP returned a server error']]){
+ test('recovery guidance HTTP '+status,async({page})=>{
+ await scenario(page,'pixelConfig');
+ await page.route('**/api/system/status',route=>route.fulfill({status,body:'private error detail'}));
+ await page.locator('#as-trouble').click();
+ await page.getByRole('button',{name:'Show stops or freezes',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Retry read-only checks'})).toBeVisible();
+ await expect(page.locator('#as-work')).toContainText('FPP status: '+expected);
+ await expect(page.locator('#as-work')).not.toContainText('private error detail');
+ });
+}
+for(const [name,expected] of [['invalidJson','returned unreadable data'],['malformed','response format could not be interpreted'],['timeout','did not complete']]){
+ test('recovery guidance '+name,async({page})=>{
+ await scenario(page,name);
+ await page.locator('#as-trouble').click();
+ await page.getByRole('button',{name:'Music is missing',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Retry read-only checks'})).toBeVisible();
+ await expect(page.locator('#as-work')).toContainText(expected);
+ });
+}
