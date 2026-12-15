@@ -149,7 +149,12 @@ capsFile.onchange=async()=>{
  const value=resolved.fields[tag];
  el('p',label+': '+(value||'Unknown'),details);
  }
- el('p','Preview only. No hardware match or capacity verdict; file and results remain local.',details);
+ el('p','Confirm the selected definition and revision apply to this local FPP controller. Comparisons are advisory, not hardware capacity verdicts.',details);
+ const confirmLabel=el('label','',details);const confirm=el('input','',confirmLabel);confirm.type='checkbox';confirm.setAttribute('aria-label','Confirm capability applies to local controller');
+ confirmLabel.appendChild(document.createTextNode(' I confirm this definition applies to the local controller.'));
+ const review=el('div','',details);
+ confirm.onchange=()=>{review.replaceChildren();const result=AssistantDiscovery.capabilityReview(resolved,ports,confirm.checked);el('p',result.checked+' populated output rows reviewed.',review);result.findings.forEach(v=>el('p',v,review));};
+ el('p','Results remain local; physical pixel limits, timing and receiver compatibility are not established.',details);
  };
  }catch{if(run===generation&&token===capsToken)el('p','Cannot read supported capability XML.',capsResult);}
 };
