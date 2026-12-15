@@ -6,4 +6,10 @@ assert(!analyze([iface('eth0','10.0.0.1'),iface('wlan0','192.168.1.2')]).finding
 assert(analyze([iface('eth0','169.254.1.1')]).findings.some(x=>x.message.includes('Link-local')));
 assert(analyze([iface('eth0','10.0.0.1'),iface('wlan0','10.0.0.1')]).findings.some(x=>x.message.includes('Same IPv4')));
 assert.equal(devices(null),null);assert.equal(devices([{hostname:'Kulp',ip:'10.0.0.2'}]).length,1);assert.equal(devices([{ip:'invalid'}]).length,0);
-console.log('8 fixture assertions passed');
+assert.equal(analyze([null]).findings[0].level,'Unknown');
+assert.equal(analyze([{ifname:'eth0'}]).findings[0].level,'Unknown');
+assert.equal(analyze([iface('eth0','10.0.0.999')]).findings[0].level,'Unknown');
+assert.equal(analyze([iface('eth0','10.0.0.1',33)]).findings[0].level,'Unknown');
+assert.equal(devices([{ip:{toString:null}}]).length,0);
+assert.equal(devices([{ip:'10.0.0.1',name:{toString:null}}])[0].name,'Unknown device');
+console.log('14 fixture assertions passed');
