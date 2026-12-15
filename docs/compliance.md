@@ -4,7 +4,7 @@ References: https://github.com/FalconChristmas/fpp-data and https://github.com/F
 
 | Finding | Implementation | Verification / status |
 | --- | --- | --- |
-| FPP-001 License | Pending owner selection | Open |
+| FPP-001 License | GPL-2.0-only LICENSE added | Owner approved; official review pending |
 | FPP-002 Metadata | pluginInfo.json, actual repo URL/name | Official schema pending |
 | FPP-003 Privacy | Manifest and README | Official privacy review pending |
 | FPP-004 UI | assistant.php, status_menu.inc | Native UI, CSP, mobile and theme testing pending |
