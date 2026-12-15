@@ -52,3 +52,6 @@ Comprehensive diagnostic analysis remains important for beginners. Updated polic
 
 ## Comprehensive diagnostic visibility implementation
 Existing review and unknown findings now visible outside collapsed technical details for all local diagnostic paths, regardless of symptom. Selected common findings have plain-language explanations and safe next steps; other findings retain original wording with helper-review guidance. Informational observations are separately expandable; counts are findings, not passes. No new probes. Added browser regression for unrelated gateway finding during music troubleshooting. CI and actual FPP acceptance pending; symptom-specific ranking and remaining explanation coverage still open. No production access.
+
+## Native-first maintenance direction
+Owner emphasized leveraging existing FPP features and repositories to minimize ongoing maintenance. Added native-first architectural policy and stabilization acceptance criteria. Existing source reuse and duplication require review; no runtime changes or production access in this step.
