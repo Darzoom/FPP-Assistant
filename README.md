@@ -6,7 +6,7 @@ Target: FPP 10.4. Not tested on live FPP. No settings writes, service restarts, 
 On a spare FPP device, confirm the actual media plugins directory (commonly /home/fpp/media/plugins). Copy this entire folder there as `FPP-Assistant`, with permissions allowing FPP to read it. Do not overwrite an existing plugin. Refresh the FPP web interface and look under Status/Control, or open `/plugin.php?plugin=FPP-Assistant&page=assistant.php`. Remove only this folder to uninstall a manual copy. No restart should be necessary. Do not test during a live show.
 
 ## Publishing
-The manifest is a draft, not Plugin Manager ready. Repository: https://github.com/Darzoom/FPP-Assistant. Verify metadata against https://github.com/FalconChristmas/fpp-plugin-Template, and validate the manifest before installing through Plugin Manager. Public source is available; Plugin Manager registration and licensing are pending.
+The manifest is a draft, not Plugin Manager ready. Repository: https://github.com/Darzoom/FPP-Assistant. Verify metadata against https://github.com/FalconChristmas/fpp-plugin-Template, and validate the manifest before installing through Plugin Manager. Public source is available; Plugin Manager registration is pending.
 
 ## Acceptance tests
 - Open both workflows on Pi and Kulp/BeagleBone FPP 10.4.
@@ -18,4 +18,7 @@ The manifest is a draft, not Plugin Manager ready. Repository: https://github.co
 Next release: schema-aware daemon, network, storage and remote diagnostics; topology-specific rules; native FPP navigation links verified against the release.
 
 ## Version 0.2
-Use Discover my equipment to read local interface and remote inventory APIs. No active scans, external dependencies or settings writes. The remote schema is not verified on FPP 10.4; unsupported responses remain unknown. Metadata follows the official template privacy structure but publication URLs, license selection and official compliance validation remain pending. Run `node tests.js` locally for fixture checks.
+Use Discover my equipment to read local interface and remote inventory APIs. No active scans, external dependencies or settings writes. The remote schema is not verified on FPP 10.4; unsupported responses remain unknown. Metadata follows the official template privacy structure but publication URLs, official compliance validation remains pending. Run `node tests.js` locally for fixture checks.
+
+## License
+GPL-2.0-only, approved by the repository owner. See [LICENSE](LICENSE).
