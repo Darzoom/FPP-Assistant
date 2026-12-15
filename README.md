@@ -1,0 +1,21 @@
+# FPP Setup & Troubleshooting Assistant — 0.2.0 preview
+
+Target: FPP 10.4. Not tested on live FPP. No settings writes, service restarts, shell commands from UI, external requests or telemetry. Original troubleshooting API probes remain availability checks. Discovery additionally evaluates local IPv4 addresses, interface state, overlapping subnets and Wi-Fi signal. Remote inventory is best effort and not a live scan. Reports contain selected answers and summarized probe results only.
+
+## Local test installation
+On a spare FPP device, confirm the actual media plugins directory (commonly /home/fpp/media/plugins). Copy this entire folder there as `fpp-setup-assistant`, with permissions allowing FPP to read it. Do not overwrite an existing plugin. Refresh the FPP web interface and look under Status/Control, or open `/plugin.php?plugin=fpp-setup-assistant&page=assistant.php`. Remove only this folder to uninstall a manual copy. No restart should be necessary. Do not test during a live show.
+
+## Publishing
+The manifest is a draft, not Plugin Manager ready. Create a repository named fpp-setup-assistant, add the real srcURL and required metadata according to https://github.com/FalconChristmas/fpp-plugin-Template, and validate the manifest before installing through Plugin Manager. No repository has been published.
+
+## Acceptance tests
+- Open both workflows on Pi and Kulp/BeagleBone FPP 10.4.
+- Exercise all answer paths, back and restart, and all seven symptoms.
+- Verify endpoint paths and JSON schemas against the actual release; unavailable responses must not be treated as failures of hardware.
+- Verify report download and absence of raw settings, credentials or addresses.
+- Verify no configuration writes or show interruptions.
+
+Next release: schema-aware daemon, network, storage and remote diagnostics; topology-specific rules; native FPP navigation links verified against the release.
+
+## Version 0.2
+Use Discover my equipment to read local interface and remote inventory APIs. No active scans, external dependencies or settings writes. The remote schema is not verified on FPP 10.4; unsupported responses remain unknown. Metadata follows the official template privacy structure but publication URLs, license selection and official compliance validation remain pending. Run `node tests.js` locally for fixture checks.
