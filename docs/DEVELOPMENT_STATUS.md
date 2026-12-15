@@ -43,3 +43,6 @@ Owner clarified separate helper option alongside beginner workflow. Updated cont
 
 ## Stabilization inventory
 Reviewed current assistant.php, assistant.js and requirements; recorded feature disposition, observed UX gaps, caller/local evidence separation and proposed acceptance in docs/STABILIZATION_REVIEW.md. Documentation only. Next: implement audience entry points and progressive disclosure, preserving existing diagnostics. No production access.
+
+## Audience UI stabilization
+Added separate helper entry, verbal caller guidance using existing symptom rules without API requests, explicit caller-device path, and collapsed technical diagnostics/imports with visible next-step guidance and report button. Existing diagnostic engine unchanged. 112 assertions and 38 browser cases defined; CI pending. Setup question simplification, evidence-linked prioritization and discovery UX remain open. No production access.
