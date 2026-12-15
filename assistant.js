@@ -39,8 +39,22 @@ for(const row of ports){
 el('h4','Native FPP cape definitions');
 el('p','Inspect a locally available definition. Selection does not establish that the definition matches installed hardware or revision.');
 const capeArea=el('div','');
+let capeRun=0;
+button('Match configured cape',async()=>{
+ const token=++capeRun;capeArea.replaceChildren();
+ const r=await request('/api/cape/strings');if(run!==generation||token!==capeRun)return;
+ const match=AssistantDiscovery.configuredCape(r.data,selected.file);
+ if(!match){el('p','No exact configured cape revision found. Use manual definition selection.',capeArea);return;}
+ const response=await request('/api/cape/strings/'+encodeURIComponent(match.key));if(run!==generation||token!==capeRun)return;
+ const result=AssistantDiscovery.compareCape(match,response.data,hw);
+ el('p',result.matched?'Configured cape definition matched: '+match.name+' '+match.version:'Configured cape definition not verified.',capeArea);
+ el('p',result.hardwareMatch?'Detected cape ID is listed by this definition; physical board revision remains unverified.':'Detected hardware identity not confirmed by definition.',capeArea);
+ result.findings.forEach(v=>el('p',v,capeArea));
+ el('p','No pixel capacity or receiver compatibility conclusion. Results remain local.',capeArea);
+});
 button('List local cape definitions',async()=>{
- capeArea.replaceChildren();const r=await request('/api/cape/strings');if(run!==generation)return;
+ const tokenList=++capeRun;
+ capeArea.replaceChildren();const r=await request('/api/cape/strings');if(run!==generation||tokenList!==capeRun)return;
  const keys=AssistantDiscovery.capeKeys(r.data);
  if(!keys.length){el('p','No supported local cape definitions available.',capeArea);return;}
  const select=el('select','',capeArea);select.setAttribute('aria-label','Local cape definition');
