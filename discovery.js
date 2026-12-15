@@ -196,6 +196,13 @@ function comparePixels(row,expected){
  if(!row?.complete||!Number.isSafeInteger(expected)||expected<0)return null;
  return expected-row.pixels;
 }
+function capeKeys(data){
+ return Array.isArray(data)?[...new Set(data.filter(k=>typeof k==='string'&&/^[A-Za-z0-9_-][A-Za-z0-9_. -]{0,127}$/.test(k)&&!k.includes('..')))].slice(0,100):[];
+}
+function capeCapabilities(data){
+ if(!data||typeof data.name!=='string'||!Array.isArray(data.outputs)||!data.outputs.every(o=>o&&typeof o==='object'&&!Array.isArray(o)))return null;
+ return {name:data.name,version:typeof data.pinoutVersion==='string'?data.pinoutVersion:null,outputEntries:data.outputs.length,smartReceivers:typeof data.supportsSmartReceivers==='boolean'?data.supportsSmartReceivers:null,serial: Number.isSafeInteger(data.numSerial)&&data.numSerial>=0?data.numSerial:null};
+}
 function controllerGuidance(vendor,state){
  const v=typeof vendor==='string'?vendor.trim().toLowerCase():'';
  const st=typeof state==='string'?state.trim().toLowerCase():'';
@@ -245,5 +252,5 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
