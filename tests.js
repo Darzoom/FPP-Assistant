@@ -168,3 +168,10 @@ for(const [,path] of FPP_READS)assert.equal(normalizeResponse({data:{}},path).da
 assert.deepStrictEqual(normalizeResponse({data:[]},'/api/sequence').data,[]);
 assert.equal(normalizeResponse({data:{status:'Not Configured'}},'/api/network/dns').data.status,'Not Configured');
 assert.equal(normalizeResponse({data:{value:'0'}},'/api/settings/MultiSyncEnabled').data.value,'0');
+
+// Unknown enable state must not imply enabled MultiSync.
+for(const state of [null,{}, {value:'unsupported'}]){
+ const findings=targetChecks({value:'192.0.2.99'},state,snapshot.remotes);
+ assert(findings.some(x=>x.level==='Unknown'&&x.message.includes('enable state')));
+ assert(!findings.some(x=>x.level==='Review'));
+}
