@@ -5,13 +5,43 @@ const el=(tag,txt,parent=destination)=>{const n=document.createElement(tag);n.te
 const button=(txt,fn,parent=destination)=>{const n=el('button',txt,parent);n.type='button';n.className='btn btn-outline-primary me-2 mb-2';n.onclick=fn;return n;};
 const questions=[['What will this device do?',['Main show player','Remote playing local sequences','Receive live lighting data','Not sure']],['How is it connected?',['Ethernet','Wi-Fi','Both','Not sure']],['Where are your controllers?',['Home network','Separate show network','Direct pixel outputs only','Not sure']],['How is music played?',['On this device','On another player','No music','Not sure']]];
 const rules={
-'My lights do not work':['Check FPP status and sequence playback.','Verify channel outputs are enabled and match xLights.','Use the built-in display test only when the show is stopped.','Check controller power, data direction and pixel count.'],
-'Some controllers do not respond':['Verify controller power and link lights.','Compare controller addresses and subnets with FPP network settings.','Check unicast destination addresses or remote synchronization mode. A failed ping alone does not prove a controller is offline.'],
-'My remotes do not play':['Confirm Player and Remote roles.','Check that MultiSync is configured for the intended remotes.','Confirm matching FSEQ files exist on each remote; remote playback does not require continuous pixel UDP from the player.'],
-'Music is missing':['Check selected audio device and volume.','Confirm the playlist references the correct media file.','Check audio output after a sequence transition; review audio-related plugins without disabling them during a show.'],
-'Show stops or freezes':['Review FPP status, storage space and logs.','Check whether the problem follows a particular sequence.','If fppd is unavailable after an upgrade, review upgrade logs before reinstalling.'],
-'Cannot upload from xLights':['Confirm the computer and FPP can communicate.','Verify FPP Connect target address and credentials.','Check storage availability and file permissions using native FPP diagnostics.'],
-'Only part of a prop lights':['Compare physical pixel counts with configured port counts, including preceding props.','Check for swapped models, incorrect start channels and receiver settings.','With power off, inspect wiring; use a pixel tester to isolate the prop.']};
+ "My lights do not work": [
+  "Check FPP status and sequence playback. This separates a playback problem from a possible output problem; a running daemon alone does not prove lighting data is being sent.",
+  "Verify channel outputs are enabled and match xLights. A mismatch can prevent data reaching the intended pixels; compare before editing.",
+  "Use the built-in display test only when the show is stopped and it is safe to illuminate the props. If pixels respond, the tested output path works independently of sequence playback; if not, investigate that path.",
+  "Check controller power, data direction and pixel count. These establish whether the physical installation matches the configured output; disconnect power before handling wiring."
+ ],
+ "Some controllers do not respond": [
+  "Verify controller power and link lights where applicable. Missing indicators suggest a local power or connection issue; lit indicators do not establish data delivery.",
+  "Compare controller addresses and subnets with FPP network settings. This establishes whether direct communication or intentional routing is required; address changes may disconnect devices.",
+  "Check unicast destination addresses or remote synchronization mode as appropriate. Live data and local remote playback require different delivery paths. A failed ping alone does not prove a controller is offline."
+ ],
+ "My remotes do not play": [
+  "Confirm Player and Remote roles. The roles determine which device initiates playback and which follows synchronization; do not change modes until the intended architecture is known.",
+  "Check that MultiSync is configured for the intended remotes. This establishes whether synchronization is directed appropriately; inventory absence alone does not prove a remote is offline.",
+  "Confirm matching FSEQ files exist on each remote; remote playback does not require continuous pixel UDP from the player. Matching files are necessary for local playback but do not establish synchronization; verify coordinated playback when safe."
+ ],
+ "Music is missing": [
+  "Check selected audio device and volume on the device intended to play music. This distinguishes an output selection or volume issue from a missing media file; avoid changing a remote that is not intended to play audio.",
+  "Confirm the playlist references the correct media file. A missing or incorrect reference can prevent audio even while lights play; verify the file before replacing it.",
+  "Check audio output after a sequence transition; review audio-related plugins without disabling them during a show. If audio works initially but fails at transitions, focus on playlist and audio lifecycle evidence rather than assuming the speakers are faulty."
+ ],
+ "Show stops or freezes": [
+  "Review FPP status, storage space and logs. These can distinguish reported daemon failure, storage constraints and playback errors; an unavailable status response alone proves none of them.",
+  "Check whether the problem follows a particular sequence. A repeatable failure at the same sequence or transition narrows the investigation; test only outside scheduled playback.",
+  "If fppd is unavailable after an upgrade, review upgrade logs before reinstalling. An incomplete upgrade is one possible cause, not a confirmed diagnosis; preserve configuration and avoid reinstalling or restarting during a show."
+ ],
+ "Cannot upload from xLights": [
+  "Confirm the computer and FPP can communicate. Opening the intended native FPP page from the xLights computer helps distinguish basic connectivity from upload-specific failure.",
+  "Verify FPP Connect target address and credentials. This checks that xLights is addressing the intended device with authorized access; do not disable security to bypass an error.",
+  "Check storage availability and file permissions using native FPP diagnostics. Insufficient space or denied access can prevent uploads even when connectivity works; verify the actual error before deleting files or changing permissions."
+ ],
+ "Only part of a prop lights": [
+  "Compare physical pixel counts with configured port counts, including preceding props. A mismatch can shift or truncate data; verify physical model placement before changing the configured count.",
+  "Check for swapped models, incorrect start channels and receiver settings. These can direct data to the wrong physical pixels; compare against xLights and the actual wiring before editing.",
+  "With power off, inspect wiring; use a pixel tester to isolate the prop. Disconnect it from the controller before connecting a compatible tester and use the correct voltage. A successful isolated test narrows the problem to the installed path or configuration, but does not prove either is faulty."
+ ]
+};
 let generation=0, controller;
 function nextRun(){destination=root;controller?.abort();controller=new AbortController();return ++generation;}
 // Native FPP read contracts: keep the allowlist in one place.
