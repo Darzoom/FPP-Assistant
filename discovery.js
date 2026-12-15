@@ -199,6 +199,29 @@ function comparePixels(row,expected){
 function capeKeys(data){
  return Array.isArray(data)?[...new Set(data.filter(k=>typeof k==='string'&&/^[A-Za-z0-9_-][A-Za-z0-9_. -]{0,127}$/.test(k)&&!k.includes('..')))].slice(0,100):[];
 }
+function configuredCape(keys,file){
+ const groups=(Array.isArray(file?.channelOutputs)?file.channelOutputs:[]).filter(g=>g&&[1,'1',true].includes(g.enabled)&&['BBB48String','BBShiftString','DPIPixels','spixels','RPIWS281X'].includes(g.type));
+ if(groups.length!==1)return null;
+ const group=groups[0],name=group.subType,version=group.pinoutVersion;
+ if(typeof name!=='string'||!['1.x','2.x','3.x'].includes(version))return null;
+ const key=name+({'1.x':'','2.x':'-v2','3.x':'-v3'}[version]);
+ return capeKeys(keys).includes(key)?{key,name,version,group}:null;
+}
+function compareCape(match,definition,hardware){
+ const cap=capeCapabilities(definition);
+ if(!match||!cap||cap.name!==match.name||cap.version!==match.version)return {matched:false,hardwareMatch:false,findings:['Configured definition name or pinout revision could not be verified.']};
+ const id=hardware?.capeInfo?.id;
+ const hardwareMatch=typeof id==='string'&&id!==''&&!['Unsupported','Unknown','No Cape!'].includes(id)&&Array.isArray(definition.capes)&&definition.capes.includes(id);
+ const findings=[];
+ const g=match.group;
+ if(typeof definition.driver==='string'&&definition.driver!==g.type)findings.push('Review: configured driver differs from the definition; migration or alternate driver may be intentional.');
+ if(Array.isArray(g.outputs)){
+ const outside=g.outputs.filter(p=>p&&Number.isSafeInteger(p.portNumber)&&p.portNumber>=cap.outputEntries&&['virtualStrings','virtualStringsB','virtualStringsC','virtualStringsD','virtualStringsE','virtualStringsF'].some(k=>Array.isArray(p[k])&&p[k].some(v=>Number(v?.pixelCount)>0)));
+ if(outside.length)findings.push('Review: '+outside.length+' populated output indices exceed native definition rows; verify expansion mapping.');
+ }
+ if(!findings.length)findings.push('No discrepancies found by limited driver and output-index checks.');
+ return {matched:true,hardwareMatch,findings};
+}
 function capeCapabilities(data){
  if(!data||typeof data.name!=='string'||!Array.isArray(data.outputs)||!data.outputs.every(o=>o&&typeof o==='object'&&!Array.isArray(o)))return null;
  return {name:data.name,version:typeof data.pinoutVersion==='string'?data.pinoutVersion:null,outputEntries:data.outputs.length,smartReceivers:typeof data.supportsSmartReceivers==='boolean'?data.supportsSmartReceivers:null,serial: Number.isSafeInteger(data.numSerial)&&data.numSerial>=0?data.numSerial:null};
@@ -252,5 +275,5 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
