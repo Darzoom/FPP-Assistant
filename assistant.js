@@ -2,7 +2,7 @@
 const root=document.getElementById('as-work');
 let destination=root;
 const el=(tag,txt,parent=destination)=>{const n=document.createElement(tag);n.textContent=txt;parent.appendChild(n);return n;};
-const button=(txt,fn,parent=root)=>{const n=el('button',txt,parent);n.type='button';n.className='btn btn-outline-primary me-2 mb-2';n.onclick=fn;return n;};
+const button=(txt,fn,parent=destination)=>{const n=el('button',txt,parent);n.type='button';n.className='btn btn-outline-primary me-2 mb-2';n.onclick=fn;return n;};
 const questions=[['What will this device do?',['Main show player','Remote playing local sequences','Receive live lighting data','Not sure']],['How is it connected?',['Ethernet','Wi-Fi','Both','Not sure']],['Where are your controllers?',['Home network','Separate show network','Direct pixel outputs only','Not sure']],['How is music played?',['On this device','On another player','No music','Not sure']]];
 const rules={
 'My lights do not work':['Check FPP status and sequence playback.','Verify channel outputs are enabled and match xLights.','Use the built-in display test only when the show is stopped.','Check controller power, data direction and pixel count.'],
