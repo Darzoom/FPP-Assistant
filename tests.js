@@ -22,4 +22,15 @@ assert(diagnose({...snapshot,sequences:[]}).some(x=>x.message.includes('No local
 assert(diagnose({...snapshot,sequences:[{}]}).some(x=>x.message.includes('inventory unavailable')));
 assert(diagnose(snapshot).some(x=>x.message.includes('1 recognizable IPv4')));
 assert(diagnose({...snapshot,remotes:null}).some(x=>x.message.includes('MultiSync inventory unavailable')));
-console.log('22 fixture assertions passed');
+const {routing}=require('./discovery');
+const net=[iface('eth0','192.0.2.10')];
+const good={status:'OK',DNS1:'192.0.2.53'};
+assert(routing({GATEWAY:'192.0.2.1'},good,net).some(x=>x.message.includes('matches an active')));
+assert(routing({GATEWAY:'198.51.100.1'},good,net).some(x=>x.level==='Review'));
+assert(routing({GATEWAY:''},{status:'Not Configured'},net).every(x=>x.level==='Info'));
+assert(routing(null,null,net).every(x=>x.level==='Unknown'));
+assert(routing({GATEWAY:'invalid'},good,net).some(x=>x.message.includes('gateway is not')));
+assert(routing({GATEWAY:''},{status:'OK',DNS1:'bad'},net).some(x=>x.level==='Review'));
+assert(routing({GATEWAY:'192.0.2.1'},good,null).some(x=>x.level==='Unknown'));
+assert(routing({GATEWAY:''},good,net).some(x=>x.message.includes('resolution is not verified')));
+console.log('30 fixture assertions passed');
