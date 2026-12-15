@@ -196,6 +196,26 @@ function comparePixels(row,expected){
  if(!row?.complete||!Number.isSafeInteger(expected)||expected<0)return null;
  return expected-row.pixels;
 }
+function capabilityReview(resolved,rows,confirmed){
+ if(!confirmed)return {checked:0,findings:['Confirm the selected definition applies to this local controller before comparing.']};
+ const limit=k=>{const v=resolved?.fields?.[k];return typeof v==='string'&&/^[1-9][0-9]*$/.test(v)&&Number.isSafeInteger(Number(v))?Number(v):null;};
+ const maxPort=limit('MaxPixelPort'),maxChannels=limit('MaxPixelPortChannels');
+ const findings=[];let checked=0;
+ if(maxPort===null)findings.push('Unknown: maximum pixel ports not established.');
+ if(maxChannels===null)findings.push('Unknown: maximum channels per pixel port not established.');
+ if(!Array.isArray(rows)||!rows.length)return {checked,findings:[...findings,'No local pixel output rows available.']};
+ for(const row of rows){
+ if(!row||!row.complete||!Number.isSafeInteger(row.port)||row.port<1||!Array.isArray(row.strings)||rows.filter(r=>r?.port===row.port).length!==1){findings.push('Unknown: incomplete or duplicate output index; comparison skipped.');continue;}
+ if(!row.strings.length)continue;
+ const channels=row.strings.reduce((n,v)=>n+(v.end-v.start+1),0);
+ if(!Number.isSafeInteger(channels)||channels<1){findings.push('Unknown: invalid channel total.');continue;}
+ checked++;
+ if(maxPort!==null&&row.port>maxPort)findings.push('Review: port '+row.port+' exceeds declared maximum port '+maxPort+'; verify expansion mapping.');
+ if(maxChannels!==null&&channels>maxChannels)findings.push('Review: port '+row.port+' has '+channels+' summed sequence channels versus declared '+maxChannels+'; verify receiver mapping, grouping and limit semantics.');
+ }
+ if(!findings.length)findings.push(checked?'No discrepancies found by limited declared port and channel checks.':'No populated complete output rows to compare.');
+ return {checked,findings};
+}
 function resolveCapability(variant,bases){
  const fields=Object.create(null),seen=new Set();let node=variant;
  for(let depth=0;depth<32;depth++){
@@ -292,5 +312,5 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
