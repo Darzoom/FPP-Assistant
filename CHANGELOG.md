@@ -10,4 +10,7 @@
 
 - Add owner-approved GPL-2.0-only license.
 
+- Correct required manifest fields and use upstream menu.inc convention.
+- Add upstream schema validation and Bootstrap button classes.
+
 Release blocked on official schema and compliance checks, script executable modes, live API and menu validation, native UI and hardware testing. No installation on production equipment.
