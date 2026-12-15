@@ -322,5 +322,11 @@ function allowedRead(path){
  try{const key=decodeURIComponent(path.slice(prefix.length));return capeKeys([key]).includes(key)&&path===prefix+encodeURIComponent(key);}catch{return false;}
 }
 
-const api={FPP_READS,allowedRead,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+function normalizeResponse(r){
+ if(typeof r?.error==='string'&&r.error)return {data:null,result:'Unavailable: '+r.error};
+ const d=r?.data;
+ if(!d||typeof d!=='object'||d.error||d.Error||/^error/i.test(String(d.status??d.Status??'')))return {data:null,result:'Unrecognized or error response'};
+ return {data:d,result:'JSON response received; configuration not yet validated'};
+}
+const api={FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
