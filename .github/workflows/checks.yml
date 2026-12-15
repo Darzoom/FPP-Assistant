@@ -14,6 +14,7 @@ jobs:
       - run: php -l assistant.php && php -l menu.inc
       - run: python3 -m json.tool pluginInfo.json > /dev/null
       - run: bash -n scripts/fpp_install.sh && bash -n scripts/fpp_uninstall.sh
+      - run: bash qa/lifecycle.sh
       - name: Validate against upstream FPP schema
         run: |
           python3 -m pip install --user 'jsonschema[format]==4.23.0'
