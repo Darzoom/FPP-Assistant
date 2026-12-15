@@ -13,3 +13,6 @@ References: https://github.com/FalconChristmas/fpp-data and https://github.com/F
 | FPP-007 Documentation | README, changelog, this matrix | Review pending |
 
 Release gate: verify current stable and nightly FPP on spare Pi and BeagleBone hardware; confirm install/uninstall, script modes, no settings writes, no show interruption, report redaction, and official submission checks. Do not install on an active show controller. No official compliance claim.
+
+## Protected production constraint
+No access to FPPGarage for QA during show season. Use the isolated simulator in qa/ and CI. Browser tests are synthetic and do not certify live FPP API compatibility. Hardware acceptance remains deferred until the owner authorizes a safe test window.
