@@ -312,5 +312,15 @@ function diagnose(snapshot,expectedRole,connection){
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
-const api={analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const FPP_READS=[['FPP status','/api/system/status'],['Network interfaces','/api/network/interface'],['Remote configuration','/api/fppd/multiSyncSystems'],['Sequence listing','/api/sequence'],['Saved gateway','/api/network/gateway'],['Saved DNS','/api/network/dns'],['Network outputs','/api/channel/output/universeOutputs'],['MultiSync targets','/api/settings/MultiSyncRemotes'],['MultiSync enabled','/api/settings/MultiSyncEnabled'],['BeagleBone pixel outputs','/api/channel/output/co-bbbStrings'],['Pi pixel outputs','/api/channel/output/co-pixelStrings'],['Hardware information','/api/system/info?simple=1']];
+const allowedReads=new Set(FPP_READS.map(([,path])=>path));
+allowedReads.add('/api/cape/strings');
+function allowedRead(path){
+ if(allowedReads.has(path))return true;
+ const prefix='/api/cape/strings/';
+ if(typeof path!=='string'||!path.startsWith(prefix))return false;
+ try{const key=decodeURIComponent(path.slice(prefix.length));return capeKeys([key]).includes(key)&&path===prefix+encodeURIComponent(key);}catch{return false;}
+}
+
+const api={FPP_READS,allowedRead,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);
