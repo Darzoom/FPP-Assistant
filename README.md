@@ -1,12 +1,12 @@
 # FPP Setup & Troubleshooting Assistant — 0.2.1 development preview
 
-Target: FPP 10.4. Not tested on live FPP. No settings writes, service restarts, shell commands from UI, external requests or telemetry. Original troubleshooting API probes remain availability checks. Discovery additionally evaluates local IPv4 addresses, interface state, overlapping subnets and Wi-Fi signal. Remote inventory is best effort and not a live scan. Reports contain selected answers and summarized probe results only.
+Target: FPP 10.4. Not tested on live FPP. No settings writes, service restarts, shell commands from UI, external requests or telemetry. Troubleshooting validates native response envelopes and evaluates reported daemon, network, MultiSync, sequence and supported output configuration. Discovery evaluates local IPv4 addresses, interface state, overlapping subnets and reported Wi-Fi signal. Remote inventory is best effort and not a live scan. Reports contain selected answers and summarized probe results only.
 
 ## Local test installation
 On a spare FPP device, confirm the actual media plugins directory (commonly /home/fpp/media/plugins). Copy this entire folder there as `FPP-Assistant`, with permissions allowing FPP to read it. Do not overwrite an existing plugin. Refresh the FPP web interface and look under Status/Control, or open `/plugin.php?plugin=FPP-Assistant&page=assistant.php`. Remove only this folder to uninstall a manual copy. No restart should be necessary. Do not test during a live show.
 
 ## Publishing
-The manifest is a draft, not Plugin Manager ready. Repository: https://github.com/Darzoom/FPP-Assistant. Verify metadata against https://github.com/FalconChristmas/fpp-plugin-Template, and validate the manifest before installing through Plugin Manager. Public source is available; Plugin Manager registration is pending.
+The manifest has passed upstream metadata schema checks in CI; actual Plugin Manager lifecycle acceptance and publication remain pending. Repository: https://github.com/Darzoom/FPP-Assistant. Verify metadata against https://github.com/FalconChristmas/fpp-plugin-Template, and validate the manifest before installing through Plugin Manager. Public source is available; Plugin Manager registration is pending.
 
 ## Acceptance tests
 - Open both workflows on Pi and Kulp/BeagleBone FPP 10.4.
@@ -15,10 +15,10 @@ The manifest is a draft, not Plugin Manager ready. Repository: https://github.co
 - Verify report download and absence of raw settings, credentials or addresses.
 - Verify no configuration writes or show interruptions.
 
-Next release: schema-aware daemon, network, storage and remote diagnostics; topology-specific rules; native FPP navigation links verified against the release.
+Current focus: feature freeze, stabilization and isolated acceptance. Detailed topology, storage and audio diagnostics are not established; see docs/TRACEABILITY.md.
 
 ## Version 0.2
-Use Discover my equipment to read local interface and remote inventory APIs. No active scans, external dependencies or settings writes. The remote schema is not verified on FPP 10.4; unsupported responses remain unknown. Metadata follows the official template privacy structure but publication URLs, official compliance validation remains pending. Run `node tests.js` locally for fixture checks.
+Use Discover my equipment to read local interface and remote inventory APIs. No active scans, external dependencies or settings writes. The remote schema is not verified on FPP 10.4; unsupported responses remain unknown. Metadata follows the official template privacy structure; official review and native acceptance remain pending. Run `node tests.js` locally for fixture checks.
 
 ## License
 GPL-2.0-only, approved by the repository owner. See [LICENSE](LICENSE).
