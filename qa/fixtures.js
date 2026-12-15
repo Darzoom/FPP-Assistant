@@ -1,6 +1,8 @@
 'use strict';
 const iface=(ifname,local,prefixlen=24,level)=>({ifname,operstate:'UP',addr_info:[{family:'inet',local,prefixlen}],...(level===undefined?{}:{wifi:{level}})});
 const healthy={
+ '/api/cape/strings':['DemoCape'],
+ '/api/cape/strings/DemoCape':{name:'DemoCape',pinoutVersion:'1.x',outputs:[{pin:'demo'}],numSerial:0,supportsSmartReceivers:true},
  '/api/system/status':{fppd:'running',status:0,status_name:'idle',mode_name:'player'},
  '/api/network/interface':[iface('eth0','192.0.2.10'),iface('wlan0','198.51.100.10')],
  '/api/fppd/multiSyncSystems':{systems:[{hostname:'Simulated-Kulp',address:'192.0.2.20',typeId:1}]},
