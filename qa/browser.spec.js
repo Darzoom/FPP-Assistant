@@ -168,3 +168,32 @@ for(const data of [null,{schemaVersion:99,workflows:{}}]){
  await expect(page.getByRole('button',{name:'Music is missing',exact:true})).toHaveCount(0);
  });
 }
+
+test('dashboard does not read FPP until explicitly requested',async({page})=>{
+ const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push(r.url());});
+ await page.reload();
+ await expect(page.locator('#as-status-player')).toHaveText('Not checked');
+ await page.locator('#as-setup').click();
+ await expect(page.getByRole('progressbar',{name:'Setup progress'})).toBeVisible();
+ await page.locator('#as-overview').click();
+ await expect(page.locator('#as-home')).toBeVisible();
+ expect(requests).toHaveLength(0);
+});
+for(const [name,player] of [['healthy','Running'],['daemonStopped','Not running / unknown'],['daemonUnavailable','Unavailable']]){
+ test('dashboard evidence: '+name,async({page})=>{
+ await scenario(page,name);
+ await page.locator('#as-primary').click();
+ await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();
+ await page.locator('#as-overview').click();
+ await expect(page.locator('#as-status-player')).toHaveText(player);
+ await expect(page.locator('#as-summary')).toContainText('Not a full health verdict');
+ });
+}
+test('dashboard narrow viewport has no horizontal overflow',async({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await expect(page.locator('#as-home')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ await page.locator('#as-trouble').click();
+ await expect(page.getByRole('button',{name:'Music is missing',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
