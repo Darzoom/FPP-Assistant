@@ -1,49 +1,239 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FPP Assistant — Getting Started</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101c2d;color:#f1f5f9;font:16px/1.6 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:clamp(18px,5vw,48px)}header{border-bottom:1px solid #34465c;padding-bottom:18px}h1{margin:0;font-size:2rem}h2{line-height:1.3}p{color:#b8c9dc}.choices{display:grid;gap:12px}button{font:inherit;color:inherit;background:#1e3047;border:1px solid #405773;border-radius:10px;text-align:left;padding:16px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#294866;border-color:#93c5fd}button:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}button strong,button small{display:block}button small{color:#b8c9dc}section{margin-top:24px;padding:20px;background:#1e3047;border-radius:12px}a{color:#a5d4ff}footer{margin-top:24px;color:#b8c9dc;font-size:.85rem}
-</style></head><body><main><header><h1>FPP Assistant</h1><p>Install · Connect · Configure · Validate · Troubleshoot</p></header><h2>Where are you in your lightshow journey?</h2><p>Choose the situation that best describes you. No FPP installation is needed to start here.</p><div class="choices" id="choices"></div><section id="next" hidden aria-live="polite"><h2 id="heading"></h2><p id="guidance"></p><a href="https://github.com/FalconChristmas/fpp" rel="noopener noreferrer">Official FPP project resources</a></section><footer>Development prototype — initial guidance only. No network discovery, device access, configuration changes or data collection. Hardware-specific instructions are pending verification.</footer></main><script>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FPP Assistant — Getting Started</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101c2d;--panel:#192a40;--line:#344962;--muted:#b8c9dc;--accent:#93c5fd;--text:#f1f5f9}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:clamp(18px,4vw,44px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:20px}
+h1{font-size:clamp(1.6rem,4vw,2rem);margin:0;letter-spacing:-.035em}h2{font-size:clamp(1.35rem,3vw,1.8rem);line-height:1.25;margin:0 0 10px}h3{font-size:1.05rem;margin:18px 0 8px}p{color:var(--muted);margin:0 0 16px}a{color:#acd7ff;text-underline-offset:3px}
+header p{margin:3px 0 0;font-size:.9rem}button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+button:disabled{opacity:.45;cursor:not-allowed}button strong,button small{display:block}button small{color:var(--muted);font-size:.88rem;margin-top:4px}
+.progress{display:grid;grid-template-columns:repeat(5,1fr);margin:24px 0 28px;gap:6px}
+.progress span{font-size:.8rem;color:var(--muted);border-top:3px solid var(--line);padding-top:8px}
+.progress span[aria-current=step]{color:#c4e3ff;border-color:var(--accent);font-weight:700}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,255px);gap:20px;align-items:start}
+.workspace.home{grid-template-columns:1fr}.home aside{display:none}
+.panel,aside{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px)}
+aside{padding:18px}aside h3{margin:0 0 12px}dl{margin:0}dt{color:var(--muted);font-size:.78rem;margin-top:12px}dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.choices{display:grid;gap:10px}.home .choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.choice{background:#20364f;border:1px solid #46617c;border-radius:10px;text-align:left;padding:15px 16px;min-height:55px;transition:background .15s,border-color .15s}
+.choice:hover{background:#294866;border-color:var(--accent)}.choice strong{font-weight:650}
+.primary,.secondary{border:1px solid #537396;border-radius:8px;padding:11px 16px;background:#243e5a;font-weight:650}
+.primary{background:#a9d4ff;color:#102036;border-color:#a9d4ff}.primary:hover:not(:disabled){background:#d0e7ff}.secondary:hover{background:#315370}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.callout{margin:16px 0;border:1px solid #4c7396;background:#203a52;border-radius:9px;padding:14px 16px}
+.callout p:last-child,.warning p:last-child{margin:0}.warning{margin:16px 0;padding:14px 16px;border:1px solid #b68c50;border-left:4px solid #f4c570;background:#382d24;border-radius:8px}.warning p{color:#f8e4c2}
+.steps{padding-left:22px;color:var(--muted)}.steps li{margin:12px 0;padding-left:3px}.steps strong{color:var(--text)}
+.checks{display:grid;gap:9px;margin:16px 0}.checks label{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:8px;background:#17273b;cursor:pointer}.checks input{width:19px;height:19px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.sources{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;font-size:.84rem;color:var(--muted)}.sources a{display:block;margin:4px 0}
+footer{margin-top:24px;color:var(--muted);font-size:.82rem}
+@media(max-width:700px){.workspace{grid-template-columns:1fr}.home .choices{grid-template-columns:1fr}aside{order:2}.progress span{font-size:.7rem}header{align-items:flex-start}header .secondary{font-size:.82rem;padding:8px 10px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>FPP Assistant</h1><p>From your first device to a running lightshow</p></div><button class="secondary" id="restart" type="button" hidden>Start over</button></header>
+<nav class="progress" aria-label="Setup stages" id="progress"></nav>
+<div class="workspace home" id="workspace"><section class="panel" id="screen" aria-labelledby="title"></section><aside id="summary" aria-label="Your setup"></aside></div>
+<footer>Development preview · Browser-based guidance only. No automatic device detection, flashing, settings changes, telemetry or connection to FPP. Your selections stay in this page until you reload or start over.</footer>
+</main>
+<script>
 'use strict';
+const SOURCES={
+ project:['Official FPP project','https://github.com/FalconChristmas/fpp'],
+ hardware:['FPP hardware requirements','https://manual.falconplayer.com/004-hardware/'],
+ quick:['FPP installation and first boot','https://manual.falconplayer.com/006-quickstart/'],
+ releases:['Official FPP releases and image files','https://github.com/FalconChristmas/fpp/releases'],
+ imager:['Raspberry Pi Imager download','https://www.raspberrypi.com/software/'],
+ imagerHelp:['Raspberry Pi Imager instructions','https://www.raspberrypi.com/documentation/computers/imager.html'],
+ kulp:['Kulp controller manual','https://kulplights.com/manuals/getting-started/quick-start/']
+};
+// Reviewed against the official FPP v10 manual and release listings on 2026-12-16.
+// Families, not fixed release versions. Never infer a host from the controller brand.
+const MODELS={
+ pi:[
+ ['pi64','Pi 3, Pi 4, Pi 5, Zero 2 W, Compute Module 4 or 5','Pi64','Check the exact model on your board. Compute Modules may use internal storage; use the manufacturer’s instructions if there is no removable microSD slot.'],
+ ['pi32','Original Pi Zero / Zero W, Pi 1 or Pi 2','Pi','The FPP manual specifies Pi for these variants. Verify the exact board/revision against the release notes before imaging.']
+ ],
+ beagle:[
+ ['bbb','BeagleBone Black, Green, or original PocketBeagle','BBB','The FPP release filename uses BBB for this image family; the manual may refer to it as BB. BeagleBone Green Wireless is not suitable for capes.'],
+ ['bb64','PocketBeagle 2','BB64','The PocketBeagle 2 requires its own image family, not the original PocketBeagle image.'],
+ ['pb2industrial','PocketBeagle 2 Industrial','BB64','This board may be supplied with FPP on internal eMMC; check for an existing installation before considering imaging.']
+ ]
+};
 const routes=[
-['I am completely new to FPP','Understand the equipment and software you need.','Identify your equipment','FPP runs on supported dedicated hardware. Start by identifying the exact device you own or intend to use. Do not select an image until hardware compatibility is established.'],
-['I have equipment but have not installed FPP','Prepare storage and install FPP.','Prepare your installation','Identify your exact hardware and storage media. Raspberry Pi Imager is the preferred path where the appropriate FPP image is supported. Imaging erases the selected storage device. Verify the official instructions before writing anything.'],
-['FPP is installed but I cannot connect','Find and access your FPP device.','Establish connectivity','Identify whether your device uses Ethernet or Wi-Fi. Check power and the intended network connection. This browser page cannot reliably discover local devices automatically.'],
-['FPP is running and I need to configure it','Continue into the local FPP environment.','Configure your show','Open your known local FPP address. The installed Assistant will guide configuration and read-only validation once installed through the native plugin manager.'],
-['I have a problem with my show','Start troubleshooting.','Identify the symptom','Describe what is not working before changing settings. If your local FPP interface is accessible, use the installed Assistant for read-only diagnostics.'],
-['I am helping another hobbyist','Guide a caller through the lifecycle.','Establish the caller’s starting point','Ask whether the caller has installed FPP and can open its interface. Select the matching situation above. Do not assume their equipment or configuration matches yours.']
+ ['new','I am completely new to FPP','Understand the equipment and software you need.'],
+ ['equipment','I have equipment but have not installed FPP','Identify your hardware, prepare storage and install FPP.'],
+ ['connect','FPP is installed but I cannot connect','Find and access your FPP device.'],
+ ['configure','FPP is running and I need to configure it','Continue into the local FPP environment.'],
+ ['solve','I have a problem with my show','Start with the symptom, not a configuration change.'],
+ ['helper','I am helping another hobbyist','Establish the caller’s starting point.']
 ];
-const choices=document.getElementById('choices');
-for(const [label,description,heading,guidance] of routes){const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');const strong=document.createElement('strong');strong.textContent=label;const small=document.createElement('small');small.textContent=description;b.append(strong,small);b.addEventListener('click',()=>{for(const other of choices.children)other.setAttribute('aria-pressed',String(other===b));document.getElementById('heading').textContent=heading;document.getElementById('guidance').textContent=guidance;document.getElementById('next').hidden=false;});choices.append(b);}
-
-const hardware=document.createElement('section');hardware.hidden=true;
-const hwTitle=document.createElement('h2');hwTitle.textContent='What device will you be running FPP on?';hardware.append(hwTitle);
-const hwIntro=document.createElement('p');hwIntro.textContent='Select your equipment. If you are unsure, we will help you identify it.';hardware.append(hwIntro);
-const hwChoices=document.createElement('div');hwChoices.className='choices';hardware.append(hwChoices);
-const hwResult=document.createElement('p');hwResult.setAttribute('aria-live','polite');hardware.append(hwResult);
-const devices=[
-['Raspberry Pi','Look for the exact Raspberry Pi model printed on the board or packaging. Record the model before selecting an FPP image.'],
-['BeagleBone','Identify the exact BeagleBone board and any attached controller or cape. Board and storage requirements must be verified before imaging.'],
-['Kulp Controller','Locate the controller model and revision on the board or packaging. Identify the installed FPP host using the manufacturer documentation; do not assume every Kulp uses the same host.'],
-['Other FPP-compatible hardware','Record the manufacturer, model and revision. Check official FPP support before selecting an image.'],
-['I have not purchased my equipment','Start with your intended show size, controller arrangement and playback needs. Review supported FPP hardware before purchasing.'],
-['I am not sure','With power disconnected, inspect accessible labels or consult your purchase receipt and manufacturer documentation. Ask a helper if you cannot identify the exact model. Do not flash an unidentified device.']
-];
-for(const [label,help] of devices){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>{for(const other of hwChoices.children)other.setAttribute('aria-pressed',String(other===b));hwResult.textContent=help+' Hardware-specific image and installation guidance is pending verification.';});hwChoices.append(b);}
-document.getElementById('next').after(hardware);
-for(const [index,b] of Array.from(choices.children).entries()){b.addEventListener('click',()=>{hardware.hidden=index!==0&&index!==1;hwResult.textContent='';for(const other of hwChoices.children)other.setAttribute('aria-pressed','false');});}
-
-const education=document.createElement('section');education.hidden=true;
-const edTitle=document.createElement('h2');edTitle.textContent='How familiar are you with lightshow equipment?';education.append(edTitle);
-const edChoices=document.createElement('div');edChoices.className='choices';education.append(edChoices);
-const lesson=document.createElement('div');lesson.hidden=true;lesson.setAttribute('aria-live','polite');education.append(lesson);
-const continueButton=document.createElement('button');continueButton.type='button';continueButton.textContent='Continue to hardware identification';continueButton.hidden=true;education.append(continueButton);
 const familiarity=[
-['I am completely new to lightshows','xLights creates sequences. FPP can schedule and play them. A pixel controller converts lighting instructions into signals for pixels. These functions may be on separate devices or combined in one hardware assembly.'],
-['I have equipment but do not understand how it works together','Identify what each device does before choosing an image. A computer running xLights creates the show; an FPP host can run it; a pixel controller drives the pixels. Some controllers incorporate an FPP host.'],
-['I understand pixel controllers but not FPP','FPP can play sequences and manage schedules. It can send live lighting data or synchronize remote FPP devices that play local sequence files. A remote is not simply another name for a pixel controller.'],
-['I understand FPP and am ready to install it','']
+ ['new','I am completely new to lightshows','xLights creates your sequences; FPP plays them on a schedule; a pixel controller turns the lighting data into signals for the lights. The player and controller can be physically separate or combined.'],
+ ['gear','I have equipment but do not understand how it works together','Identify each device by its job. Your xLights computer creates the show, an FPP host runs it, and a pixel controller drives the lights. Some controllers contain the board that runs FPP.'],
+ ['controller','I understand pixel controllers but not FPP','FPP can play sequences, schedule shows, send lighting data, and synchronize remote FPP devices that play local sequence files. A remote FPP device is not simply another name for a pixel controller.'],
+ ['ready','I understand FPP and am ready to install it','']
 ];
-for(const [label,explanation] of familiarity){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>{for(const other of edChoices.children)other.setAttribute('aria-pressed',String(other===b));hardware.hidden=true;hwResult.textContent='';for(const other of hwChoices.children)other.setAttribute('aria-pressed','false');lesson.replaceChildren();if(explanation){const h=document.createElement('h3');h.textContent='How the show works';const p=document.createElement('p');p.textContent=explanation;lesson.append(h,p);lesson.hidden=false;continueButton.hidden=false;}else{lesson.hidden=true;continueButton.hidden=true;hardware.hidden=false;hwTitle.tabIndex=-1;hwTitle.focus();}});edChoices.append(b);}
-continueButton.addEventListener('click',()=>{hardware.hidden=false;hwTitle.tabIndex=-1;hwTitle.focus();});
-hardware.before(education);
-for(const [index,b] of Array.from(choices.children).entries()){b.addEventListener('click',()=>{education.hidden=index!==0&&index!==1;hardware.hidden=true;lesson.hidden=true;lesson.replaceChildren();continueButton.hidden=true;for(const other of edChoices.children)other.setAttribute('aria-pressed','false');});}
-</script></body></html>
+const $=id=>document.getElementById(id);
+const el=(tag,content,cls)=>{const n=document.createElement(tag);if(content!==undefined)n.textContent=content;if(cls)n.className=cls;return n};
+let state={}, history=[], current='home';
+const screens={};
+function go(next,patch={}){history.push({screen:current,state:{...state}});state={...state,...patch};current=next;render()}
+function back(){const prior=history.pop();if(prior){state=prior.state;current=prior.screen;render()}}
+function restart(){state={};history=[];current='home';render()}
+function button(label,fn,cls='primary'){const b=el('button',label,cls);b.type='button';b.addEventListener('click',fn);return b}
+function title(label,desc){const h=el('h2',label);h.id='title';h.tabIndex=-1;$('screen').append(h);if(desc)$('screen').append(el('p',desc))}
+function para(s){$('screen').append(el('p',s))}
+function choices(items){const g=el('div',undefined,'choices');for(const [label,desc,fn] of items){const b=button('',fn,'choice');b.append(el('strong',label));if(desc)b.append(el('small',desc));g.append(b)}$('screen').append(g)}
+function callout(heading,copy,warning=false){const d=el('div',undefined,warning?'warning':'callout');d.append(el('strong',heading),el('p',copy));$('screen').append(d)}
+function actions(...buttons){const row=el('div',undefined,'actions');row.append(...buttons);$('screen').append(row)}
+function sources(...keys){const s=el('div',undefined,'sources');s.append(el('strong','Official guidance'));for(const k of keys){const [name,url]=SOURCES[k];const a=el('a',name);a.href=url;a.target='_blank';a.rel='noopener noreferrer';s.append(a)}$('screen').append(s)}
+function steps(items){const ol=el('ol',undefined,'steps');for(const [heading,detail] of items){const li=el('li');li.append(el('strong',heading),document.createTextNode(' — '+detail));ol.append(li)}$('screen').append(ol)}
+function gatedChecks(labels,label,next){const group=el('div',undefined,'checks');const boxes=labels.map(text=>{const l=el('label'),i=el('input');i.type='checkbox';l.append(i,document.createTextNode(text));group.append(l);return i});const advance=button(label,next);advance.disabled=true;for(const i of boxes)i.addEventListener('change',()=>{advance.disabled=!boxes.every(b=>b.checked)});$('screen').append(group);actions(advance)}
+function stop(heading,desc,body,keys){title(heading,desc);callout('Pause here',body,true);sources(...keys)}
+function render(){
+ const stage=({connect:1,boot:1,configure:2,solve:4})[current]??0;
+ $('progress').replaceChildren(...['Install','Connect','Configure','Validate','Troubleshoot'].map((s,i)=>{const n=el('span',s);if(current!=='home'&&i===stage)n.setAttribute('aria-current','step');return n}));
+ $('workspace').classList.toggle('home',current==='home');$('restart').hidden=current==='home';$('screen').replaceChildren();
+ if(history.length){const b=button('← Back',back,'secondary');b.style.marginBottom='18px';$('screen').append(b)}
+ screens[current]();
+ const summary=$('summary');summary.replaceChildren(el('h3','Your setup'));
+ const rows=[['Starting point',routes.find(r=>r[0]===state.route)?.[1]],['Equipment',state.equipment],['Host board',state.board],['Image family',state.image],['Storage',state.storage],['Install status',state.status]];
+ const dl=el('dl');for(const [k,v] of rows){if(v)dl.append(el('dt',k),el('dd',v))}if(dl.children.length)summary.append(dl);else summary.append(el('p','Your choices will appear here.'));
+ $('title').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
+}
+screens.home=()=>{
+ title('Where are you in your lightshow journey?','Choose the situation that best describes you. You do not need FPP installed to start.');
+ choices(routes.map(([id,label,desc])=>[label,desc,()=>go(id==='new'||id==='equipment'?'familiarity':id,{route:id})]));
+};
+screens.familiarity=()=>{
+ title('How familiar are you with lightshow equipment?','We will explain only the concepts needed for your next decision.');
+ choices(familiarity.map(([id,label,explanation])=>[label,'',()=>go(id==='ready'?'hardware':'lesson',{explanation})]));
+};
+screens.lesson=()=>{
+ title('How the show works',state.explanation);
+ callout('Why this matters','FPP image selection depends on the computer board running FPP, not how many pixel ports the controller has.');
+ actions(button('Continue to hardware identification',()=>go('hardware')));
+};
+screens.hardware=()=>{
+ title('What device will run FPP?','Choose the equipment you actually have or intend to use.');
+ choices([
+ ['Raspberry Pi','A separate Raspberry Pi or a Pi-based installation.',()=>go('model',{equipment:'Raspberry Pi',family:'pi'})],
+ ['BeagleBone / PocketBeagle','A BeagleBone or PocketBeagle host.',()=>go('model',{equipment:'BeagleBone / PocketBeagle',family:'beagle'})],
+ ['Kulp controller','A controller with an attached or integrated FPP host.',()=>go('kulpHost',{equipment:'Kulp controller'})],
+ ['Other hardware','I know the manufacturer, but not whether it can run FPP.',()=>go('other')],
+ ['I have not purchased equipment','I need to understand what to buy first.',()=>go('purchase')],
+ ['I am not sure','Help me identify the board without guessing.',()=>go('unknown')]
+ ]);
+};
+screens.kulpHost=()=>{
+ title('Identify the host inside your Kulp controller','The controller model alone is not proof of which FPP image you need.');
+ callout('Where to look','With power off, check accessible board labels, your purchase description, and the exact controller revision in the Kulp manual. Do not remove any boards just to identify them.');
+ choices([
+ ['Raspberry Pi','The attached host is a Raspberry Pi.',()=>go('model',{family:'pi'})],
+ ['BeagleBone / PocketBeagle','The attached host is a BeagleBone, PocketBeagle or PocketBeagle 2.',()=>go('model',{family:'beagle'})],
+ ['I cannot identify the host','I need help before choosing an image.',()=>go('unknown')]
+ ]);sources('kulp');
+};
+screens.model=()=>{
+ title('Which host board do you have?', 'Confirm the exact model from the label or manufacturer documentation; do not select a similar-looking board.');
+ choices([...MODELS[state.family].map(([id,board,image,note])=>[board,note,()=>go('existing',{board,image,model:id,note})]),['Another model / I am unsure','Stop until the model and supported image are confirmed.',()=>go('unknown')]]);
+ sources('hardware','quick','releases');
+};
+screens.other=()=>stop('Verify hardware support','FPP is not firmware for every pixel controller.','Check whether your device actually has a supported Raspberry Pi or Beagle-based host. Standalone network pixel controllers may receive lighting data from a separate FPP player without running FPP themselves. If you cannot confirm support, ask the manufacturer or a helper; do not flash anything.', ['project','hardware']);
+screens.unknown=()=>stop('Identify the exact hardware first','No image or storage write is recommended yet.','Power down the hardware. Check accessible labels, order details or the manufacturer’s manual for the host board and its revision. If still unclear, share the model/revision with a helper. Return here only when the host is identified.',state.equipment==='Kulp controller'?['kulp','hardware','quick']:['hardware','quick']);
+screens.purchase=()=>{title('Choose hardware before buying','Start with the job it must do: a dedicated show player, a player integrated with a pixel controller, or a remote device.');para('Review the supported board list and check the correct power supply, networking method, and storage for that board. A controller without an FPP-compatible host cannot be turned into one merely by installing an FPP image.');callout('Next step','Once you know the exact model, return to hardware identification. This assistant does not recommend a specific purchase without your show requirements.');sources('hardware','project')};
+screens.existing=()=>{
+ title('Is FPP already on this device?','Check any pre-imaged microSD card or factory-installed storage before wiping it.');
+ if(state.model==='pb2industrial')callout('Internal storage may already contain FPP','For Kulp PocketBeagle 2 Industrial installations, the manufacturer describes FPP as pre-installed on eMMC. Check the supplied documentation; do not flash the internal storage as a first step.');
+ choices([
+ ['Yes, or I have a card supplied with FPP','No need to overwrite a working or pre-imaged installation.',()=>go('boot',{status:'Pre-installed or pre-imaged; not verified'})],
+ ['No, I need a fresh installation','Prepare a removable microSD card.',()=>go('storage')],
+ ['I do not know','Check first instead of risking the existing installation.',()=>go('checkExisting')]
+ ]);
+ sources('quick',...(state.equipment==='Kulp controller'?['kulp']:[]));
+};
+screens.checkExisting=()=>{
+ title('Check before imaging','An existing installation may already contain configuration, media or show files.');
+ para('Look at the order details or manufacturer instructions. If the card is supplied with FPP, follow the board’s first-start instructions and try to reach the FPP interface. If this was previously used for a show, preserve the original storage and obtain a backup first.');
+ actions(button('Continue to connection guidance (without imaging)',()=>go('boot',{status:'Existing install not confirmed'})),button('Return to hardware details',back,'secondary'));sources('quick');
+};
+screens.storage=()=>{
+ title('Prepare your storage','For this guided path, use a compatible removable microSD card and verify it has enough space for FPP and your future show files.');
+ callout('Recommended starting point','The FPP manual recommends 16 GB or more and Class 10 or better. A quality 32 GB card is a practical starting choice if your board supports it; larger show media may require more space. Confirm the current image’s unpacked size and board requirements.');
+ choices([
+ ['New or empty removable card (16 GB or larger)','I have confirmed the card is suitable for the board and has enough capacity.',()=>go('image',{storage:'Removable microSD (16 GB or larger)'})],
+ ['Previously used removable microSD card','Even if you think the card is empty, protect any data first.',()=>go('backup')],
+ ['The card is under 16 GB / capacity is unknown','Verify image size and available capacity before proceeding.',()=>go('smallCard')],
+ ['Internal eMMC, SSD, NVMe or other storage','Different boot media require board-specific installation guidance.',()=>go('internal')],
+ ['I do not have a card yet','Check the recommended card requirements before buying.',()=>go('smallCard')]
+ ]);sources('hardware','quick');
+};
+screens.backup=()=>{
+ title('Protect the existing card','Imaging destroys existing partitions, files, configurations and sequences on the selected device.');
+ callout('Do not overwrite your only working copy','If this card was used for a show, preserve it and use a separate new card when possible. Verify an independent backup and confirm that it includes everything you need before reusing a card.',true);
+ gatedChecks(['I have preserved any required data on separate storage, or confirmed there is no data to keep.','The removable card is compatible with my board, is at least 16 GB and has sufficient space for the selected image and my show.'],'Continue to image selection',()=>go('image',{storage:'Previously used microSD; backup confirmed'}));sources('hardware','quick');
+};
+screens.smallCard=()=>stop('Check card capacity and availability','A download’s compressed size is not the required card capacity.','Use a suitable Class 10 or better removable card of at least 16 GB as recommended by the FPP manual; check the current image’s expanded size and allow space for sequences/media. Once you have suitable media, return to the storage selection.',['hardware','releases']);
+screens.internal=()=>stop('Use board-specific storage guidance','Internal flash and alternative boot media are outside this guided microSD path.','Do not erase built-in eMMC, an SSD or NVMe drive based on generic instructions. Check the board manufacturer’s supported boot process and the FPP documentation. If FPP is already installed, use the existing installation instead.',['hardware','quick',...(state.equipment==='Kulp controller'?['kulp']:[])]);
+screens.image=()=>{
+ title('Select the correct FPP image','Your selected host determines the image family. The Assistant does not download or write the image.');
+ callout('Image family: '+state.image,state.note);
+ para('Raspberry Pi Imager is the preferred route for this workflow, including supported Beagle-based images. Choose a current stable image matching the family shown above. The Imager catalog may lag the official release page; compare the two. Avoid nightly builds, source-code downloads and images intended for another board.');
+ choices([
+ ['Use Raspberry Pi Imager','Choose the matching FPP OS image inside Imager, if offered.',()=>go('safety',{method:'catalog'})],
+ ['The matching image is not listed in Imager','Download the official matching .img.zip and use Imager’s custom-image option.',()=>go('safety',{method:'custom'})],
+ ['I have no way to image a card','Consider a board-compatible pre-imaged card or help from another hobbyist.',()=>go('preimaged')]
+ ]);sources('quick','releases','imager','imagerHelp');
+};
+screens.preimaged=()=>{
+ title('Use a compatible pre-imaged card','You do not have to install a separate FPP Assistant application or run a local server.');
+ para('If you cannot use an imaging program, obtain an FPP card specifically prepared for your confirmed host board, or have a helper write and verify the matching image for you. Do not insert an image prepared for a different device.');
+ actions(button('I have a compatible pre-imaged card',()=>go('boot',{status:'Pre-imaged card reported'})));sources('quick');
+};
+screens.safety=()=>{
+ title('Before you write the image','This is the only destructive action in the guided installation. The Assistant itself never writes storage.');
+ callout('Writing an image erases the destination','Disconnect other removable drives where practical. Keep Imager’s system-drive exclusion enabled. If you cannot confidently identify the destination card, stop.',true);
+ gatedChecks(['I have confirmed that my exact board matches '+state.image+' and checked the official release information.','I have protected the existing data and selected the intended removable microSD card, not a computer disk.'],'Show imaging instructions',()=>go('flash'));sources('quick','imagerHelp','releases');
+};
+screens.flash=()=>{
+ title('Write and verify the FPP image','Follow the instructions in Raspberry Pi Imager; menus can differ by version.');
+ steps([
+ ['Open Raspberry Pi Imager','Use the official download if it is not already available. You do not need to install FPP Assistant itself.'],
+ ...(state.method==='catalog'?[['Find FPP OS','In the OS list, look under other specific-purpose operating systems for FPP. If a device filter hides the FPP entry, clear or skip that filter where available. Select the current stable '+state.image+' family; if unavailable, go back and choose the official download path.']]:[['Select the official image','Find the most recent stable release that includes the '+state.image+' .img.zip image; read its release notes, download the image, and choose Use custom in Imager. Do not choose a source code archive.']]),
+ ['Choose the destination','Select only the microSD card you confirmed. Review its capacity and drive identity; keep system drives excluded.'],
+ ['Write the image','Review the image family and destination before approving the erasure. Do not assume Raspberry Pi OS-specific customization applies to FPP.'],
+ ['Complete verification','Wait for a successful write and verification, then safely eject the card. If Windows or macOS asks to format the written card, decline.']
+ ]);
+ choices([
+ ['Write and verification succeeded','I saw successful completion in Imager.',()=>go('boot',{status:'Image write and verification reported successful'})],
+ ['Write/verification failed or was interrupted','Do not try to boot a card that may contain an incomplete image.',()=>go('flashFailed')],
+ ['I cannot find the correct image or identify the card','Stop before writing anything.',()=>go('imageBlocked')]
+ ]);sources('quick','imagerHelp','releases','imager');
+};
+screens.imageBlocked=()=>stop('Resolve image or destination uncertainty','Do not choose the closest matching image or another drive.','Recheck the host model and stable release notes, and verify the removable card using its capacity and identity in your operating system. If the image catalog does not offer the family, use the official release download only when the board and image match. Ask a helper if the uncertainty remains.',['quick','releases','imagerHelp']);
+screens.flashFailed=()=>{
+ title('Recover from an imaging failure','Do not proceed to first boot until the write and verification have both completed successfully.');
+ steps([['Record the failure','Keep the exact Imager message. This distinguishes a download failure from a write or verification problem.'],['Check the basics','Confirm the correct official image, card capacity and card reader connection. For a download error, use the official source again on a reliable connection.'],['Retry only after resolving the issue','Use the same confirmed destination or a known-good compatible spare card. If verification keeps failing, stop and seek assistance; do not repeatedly overwrite other drives.']]);
+ actions(button('Return to image selection',()=>go('image',{status:'Imaging unsuccessful; not verified'})),button('Review safety checks for a retry',()=>go('safety')));sources('quick','imagerHelp');
+};
+screens.boot=()=>{
+ title('Start FPP and establish a connection','The installation is not yet proven operational. The next milestone is opening its web interface.');
+ steps([['Prepare the device','Follow the manufacturer’s power and boot instructions. With power disconnected, insert the verified or supplied compatible card if the device uses one.'],['Connect to your network','If supported, connect Ethernet to the same local network as your computer before powering up. If your device uses only Wi-Fi, follow its FPP first-boot network setup instructions.'],['Allow first boot to finish','FPP may need several minutes to prepare storage. Check device status using the manufacturer’s indicators.'],['Open FPP','From your browser on the same network, try the known device IP address or fpp.local if supported; a hostname may fail or refer to another FPP device. Verify that the interface belongs to the intended device.']]);
+ choices([['I can open the correct FPP interface','Continue to the local configuration stage.',()=>go('configure',{status:'FPP interface reached (user reported)'})],['I cannot connect','Continue with connectivity guidance, not another re-image.',()=>go('connect')]]);sources('quick',...(state.equipment==='Kulp controller'?['kulp']:[]));
+};
+screens.connect=()=>{title('Establish connectivity','Identify whether your device uses Ethernet or Wi-Fi. Check power and the intended network connection.');para('This browser page cannot reliably discover local devices automatically. Check your device’s IP address using its display, router’s device list, or board-specific FPP setup instructions. Do not assume a failed browser connection means a failed image.');actions(button('I can open the correct FPP interface',()=>go('configure',{status:'FPP interface reached (user reported)'})));sources('quick')};
+screens.configure=()=>{title('Configure your show','You have reached the handoff to configuration.');para('Open the known local FPP interface in your browser. Use its setup instructions, or the locally installed FPP Assistant if available.');callout('What comes next','Confirm network settings, Player versus Remote mode and your equipment before configuring outputs. Detailed interactive configuration and validation in the standalone Do track are future work.');sources('quick','project')};
+screens.solve=()=>{title('Identify the symptom','Describe what is not working before changing settings.');para('If your local FPP interface is accessible, use the installed Assistant for read-only diagnostics. The existing seven troubleshooting workflows remain in the native Assistant.');sources('project')};
+screens.helper=()=>{title('Establish the caller’s starting point','Ask whether the caller has installed FPP and can open its interface. Do not assume their hardware or configuration matches yours.');actions(button('Choose the caller’s starting point',restart));sources('project')};
+$('restart').addEventListener('click',restart);render();
+</script>
+</body>
+</html>
