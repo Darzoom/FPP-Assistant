@@ -197,3 +197,10 @@ test('dashboard narrow viewport has no horizontal overflow',async({page})=>{
  await expect(page.getByRole('button',{name:'Music is missing',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+
+test('simulator renders approved dashboard CSS',async({page})=>{
+ const bg=await page.locator('#fpp-assistant').evaluate(el=>getComputedStyle(el).backgroundColor);
+ expect(bg).toBe('rgb(16, 28, 45)');
+ const padding=await page.locator('#fpp-assistant').evaluate(el=>getComputedStyle(el).paddingTop);
+ expect(parseInt(padding,10)).toBeGreaterThan(0);
+});
