@@ -10,13 +10,15 @@ const validKnowledge=knowledge?.schemaVersion===1&&knowledge.workflows&&Object.k
 const rules=validKnowledge?knowledge.workflows:{};
 function knowledgeUnavailable(){el('p','Troubleshooting knowledge is missing or invalid. Contact the plugin maintainer or restore an approved plugin release. No settings have been changed.');}
 let generation=0, controller;
+const home=document.getElementById('as-home');
+function view(id){home.hidden=id!=='as-overview';root.hidden=id==='as-overview';for(const key of ['as-overview','as-setup','as-trouble','as-helper'])document.getElementById(key).setAttribute('aria-pressed',String(key===id));}
 function nextRun(){destination=root;controller?.abort();controller=new AbortController();return ++generation;}
 // Native FPP read contracts: keep the allowlist in one place.
 const {FPP_READS,allowedRead,normalizeResponse}=AssistantDiscovery;
 async function request(path){if(!allowedRead(path))return {error:'Unsupported read endpoint'};const parent=controller.signal;const local=new AbortController();const abort=()=>local.abort();parent.addEventListener('abort',abort,{once:true});if(parent.aborted)abort();const timer=setTimeout(abort,5000);try{const r=await fetch(path,{method:'GET',credentials:'same-origin',cache:'no-store',signal:local.signal,redirect:'error'});if(!r.ok)return {error:'HTTP '+r.status};return {data:await r.json()};}catch{return {error:parent.aborted?'Cancelled':'Timeout, network or JSON error'};}finally{clearTimeout(timer);parent.removeEventListener('abort',abort);}}
-function setup(){nextRun();let i=0,answers=[];function draw(){root.replaceChildren();if(i===questions.length){el('h3','Recommended setup');questions.forEach((q,j)=>el('p',q[0]+' '+answers[j]));el('p',answers[0]==='Main show player'?'Use Player mode.':answers[0]==='Remote playing local sequences'?'Use Remote mode and upload matching sequences.':'Verify the appropriate operating mode in FPP settings.');el('p',answers[2]==='Separate show network'?'Use distinct subnets; normally only the internet-facing interface should have a default gateway. Review proxy or routing requirements.':'For a shared home network, start with DHCP or router reservations. Direct outputs do not need network destinations.');el('p','Verify audio output and controller configuration in the native FPP pages.');button('Run read-only checks',()=>diagnose('Setup review',answers));button('Start over',setup);return;}el('h3',`Step ${i+1} of ${questions.length}: ${questions[i][0]}`);questions[i][1].forEach(v=>{const p=el('p','');button(v,()=>{answers[i++]=v;draw();},p);});if(i)button('Back',()=>{i--;draw();});}draw();}
-function trouble(){nextRun();root.replaceChildren();el('h3','What problem are you experiencing?');if(!validKnowledge){knowledgeUnavailable();return;}Object.keys(rules).forEach(s=>{const p=el('p','');button(s,()=>diagnose(s),p);});}
-async function diagnose(symptom,answers=[]){const run=nextRun();root.replaceChildren();el('h3',symptom);const list=el('ul','');(rules[symptom]||['Review the recommended setup against the existing configuration.']).forEach(s=>el('li',s,list));const progress=el('p','Checking this device. No settings will be changed.');
+function setup(){view('as-setup');nextRun();let i=0,answers=[];function draw(){root.replaceChildren();if(i===questions.length){el('h3','Recommended setup');questions.forEach((q,j)=>el('p',q[0]+' '+answers[j]));el('p',answers[0]==='Main show player'?'Use Player mode.':answers[0]==='Remote playing local sequences'?'Use Remote mode and upload matching sequences.':'Verify the appropriate operating mode in FPP settings.');el('p',answers[2]==='Separate show network'?'Use distinct subnets; normally only the internet-facing interface should have a default gateway. Review proxy or routing requirements.':'For a shared home network, start with DHCP or router reservations. Direct outputs do not need network destinations.');el('p','Verify audio output and controller configuration in the native FPP pages.');button('Run read-only checks',()=>diagnose('Setup review',answers));button('Start over',setup);return;}el('h3',`Step ${i+1} of ${questions.length}: ${questions[i][0]}`);questions[i][1].forEach(v=>{const p=el('p','');button(v,()=>{answers[i++]=v;draw();},p);});if(i)button('Back',()=>{i--;draw();});}draw();}
+function trouble(){view('as-trouble');nextRun();root.replaceChildren();el('h3','What problem are you experiencing?');if(!validKnowledge){knowledgeUnavailable();return;}Object.keys(rules).forEach(s=>{const p=el('p','');button(s,()=>diagnose(s),p);});}
+async function diagnose(symptom,answers=[]){const dashboard=symptom==='Configuration review';if(dashboard)view('as-trouble');const run=nextRun();root.replaceChildren();el('h3',symptom);const list=el('ul','');(rules[symptom]||['Review the recommended setup against the existing configuration.']).forEach(s=>el('li',s,list));const progress=el('p','Checking this device. No settings will be changed.');
 const technical=el('details','');el('summary','Show technical details',technical);destination=technical;
 el('h4','Read-only API availability checks');const started=performance.now();const endpoints=FPP_READS;const rows=endpoints.map(([name])=>el('p',name+': checking…'));const results=new Array(endpoints.length);
 async function check(i){const began=performance.now();const [name,path]=endpoints[i];const {result,data}=normalizeResponse(await request(path),path);if(run===generation)rows[i].textContent=name+': '+result;results[i]={name,result,data,elapsedMs:Math.round(performance.now()-began)};}
@@ -28,6 +30,19 @@ for(const i of [9,10]){const name=endpoints[i][0];results[i]={name,result:'Not c
 await Promise.all([initial,platform?check(platform==='BeagleBone'?9:10):Promise.resolve()]);
 if(run!==generation)return;const elapsedMs=Math.round(performance.now()-started);const expected=answers[0]==='Main show player'?'player':answers[0]==='Remote playing local sequences'?'remote':null;
 const findings=AssistantDiscovery.diagnose({status:results[0].data,network:results[1].data,remotes:results[2].data,sequences:results[3].data,gateway:results[4].data,dns:results[5].data,outputs:results[6].data,targets:results[7].data,syncEnabled:results[8].data,bbbPixels:results[9].data,piPixels:results[10].data,hardware:results[11].data},expected,answers[1],answers[0]);
+if(dashboard){
+ const put=(id,value)=>document.getElementById(id).textContent=value;
+ const status=results[0].data;
+ put('as-status-player',status?(status.fppd==='running'?'Running':'Not running / unknown'):'Unavailable');
+ put('as-status-network',results[1].data?AssistantDiscovery.analyze(results[1].data).interfaces.length+' interfaces':'Unavailable');
+ const devices=AssistantDiscovery.devices(results[2].data);
+ put('as-status-devices',devices===null?'Unavailable':String(devices.length));
+ const review=findings.filter(f=>f.level==='Review'),unknown=findings.filter(f=>f.level==='Unknown');
+ put('as-status-config',review.length+' to review');
+ const summary=document.getElementById('as-summary');summary.replaceChildren();
+ el('p',review.length+' review findings; '+unknown.length+' could not be verified. Last checked '+new Date().toLocaleTimeString()+'. Not a full health verdict.',summary);
+ for(const f of [...review,...unknown]){const p=el('p',f.level+': '+f.message,summary);p.className='as-finding';}
+}
 const unavailable=results.filter(r=>r.data===null&&!r.result.startsWith('Not checked:'));
 progress.textContent='Checks complete. These results are from this device only; they do not establish a root cause.';
 const overview=el('div','',root);root.insertBefore(overview,technical);
@@ -84,7 +99,7 @@ const explanations=[
  [/direct pixel configuration records are invalid or unsupported/i,'Some saved pixel output records could not be included in the totals.','Review the affected configuration in native FPP Channel Outputs and compare with xLights.','Confirm supported pixel records and physical counts match xLights; test affected props when safe.']
 ];
 for(const f of reviews){
- const section=el('div','',overview);
+ const section=el('div','',overview);section.className='as-finding';
  const match=explanations.find(([pattern])=>pattern.test(f.message));
  el('p',match?match[1]:f.message,section);
  el('p','Next step: '+(match?match[2]:'Review this finding with a helper before changing settings.'),section);
@@ -281,9 +296,9 @@ layout.onchange=compareLayout;controller.onchange=compareLayout;
 el('p','Model inventory is local only. Multi-string port allocation, receiver mapping and non-custom node counts are not resolved.');
 el('p','Findings are based on reported data, not confirmed root causes. No raw configuration is included in the report.');destination=root;button('Download support report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),symptom,answers,elapsedMs,checks:results.map(({name,result,elapsedMs})=>({name,result,elapsedMs:elapsedMs??null})),findings,recommendations:rules[symptom]||[],limitations:'Limited reported-data checks; no root cause confirmed.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
 async function read(path){const r=await request(path);return normalizeResponse(r,path).data;}
-async function discover(){const run=nextRun();root.replaceChildren();el('h3','Equipment and network discovery');el('p','Reading existing FPP information; no active network scan.');const [net,remotes]=await Promise.all([read('/api/network/interface'),read('/api/fppd/multiSyncSystems')]);if(run!==generation)return;const result=AssistantDiscovery.analyze(net), devices=AssistantDiscovery.devices(remotes);el('h4','Local network interfaces');result.interfaces.forEach(x=>el('p',x.name+' — '+x.state+' — '+(x.addresses.map(a=>a.ip+'/'+a.prefix).join(', ')||'No IPv4 address')+(x.signal===null?'':' — '+x.signal+' dBm')));el('h4','Network findings');result.findings.forEach(x=>el('p',x.level+': '+x.message));el('h4','Devices reported by FPP');if(!devices||!devices.length)el('p','No recognizable remote records. This does not establish that devices are missing or offline.');else devices.forEach(x=>el('p',x.name+' — '+x.address+' — '+x.type));el('p','Reported devices may be configured or cached, not currently reachable. Confirm your expected equipment. Physical topology and third-party controllers are not automatically verified.');button('Guide my setup',setup);button('Troubleshoot my show',trouble);button('Download redacted discovery report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),interfaces:result.interfaces.map(x=>({state:['UP','DOWN','UNKNOWN'].includes(x.state)?x.state:'Unknown',addressCount:x.addresses.length,signal:x.signal})),findings:result.findings,reportedDeviceCount:devices===null?null:devices.length,limitations:'Passive inventory only; no reachability or routing validation.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-discovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
+async function discover(){view('as-discover');const run=nextRun();root.replaceChildren();el('h3','Equipment and network discovery');el('p','Reading existing FPP information; no active network scan.');const [net,remotes]=await Promise.all([read('/api/network/interface'),read('/api/fppd/multiSyncSystems')]);if(run!==generation)return;const result=AssistantDiscovery.analyze(net), devices=AssistantDiscovery.devices(remotes);el('h4','Local network interfaces');result.interfaces.forEach(x=>el('p',x.name+' — '+x.state+' — '+(x.addresses.map(a=>a.ip+'/'+a.prefix).join(', ')||'No IPv4 address')+(x.signal===null?'':' — '+x.signal+' dBm')));el('h4','Network findings');result.findings.forEach(x=>el('p',x.level+': '+x.message));el('h4','Devices reported by FPP');if(!devices||!devices.length)el('p','No recognizable remote records. This does not establish that devices are missing or offline.');else devices.forEach(x=>el('p',x.name+' — '+x.address+' — '+x.type));el('p','Reported devices may be configured or cached, not currently reachable. Confirm your expected equipment. Physical topology and third-party controllers are not automatically verified.');button('Guide my setup',setup);button('Troubleshoot my show',trouble);button('Download redacted discovery report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),interfaces:result.interfaces.map(x=>({state:['UP','DOWN','UNKNOWN'].includes(x.state)?x.state:'Unknown',addressCount:x.addresses.length,signal:x.signal})),findings:result.findings,reportedDeviceCount:devices===null?null:devices.length,limitations:'Passive inventory only; no reachability or routing validation.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-discovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
 function helper(){
- nextRun();root.replaceChildren();el('h3','Zoom Room Helper');
+ view('as-helper');nextRun();root.replaceChildren();el('h3','Zoom Room Helper');
  el('p','Are you using the caller’s FPP page, or guiding them from your own computer?');
  button('Guide a caller verbally',()=>{
  nextRun();root.replaceChildren();el('h3','Guide a caller');el('p','Caller-reported information only. No local FPP checks will run.');
@@ -291,12 +306,17 @@ function helper(){
  Object.keys(rules).forEach(s=>button(s,()=>{
  nextRun();root.replaceChildren();el('h3',s);el('p','Ask the caller to perform each check and describe the result. No root cause is assumed.');
  let i=0;const steps=rules[s];const panel=el('div','');
- function draw(){panel.replaceChildren();el('p','Step '+(i+1)+' of '+steps.length,panel);el('p',steps[i],panel);if(i>0)button('Previous',()=>{i--;draw();},panel);if(i<steps.length-1)button('Next check',()=>{i++;draw();},panel);else el('p','Verify whether the original symptom is resolved. If not, review the evidence with the caller.',panel);}
+ function draw(){panel.replaceChildren();el('p','Step '+(i+1)+' of '+steps.length,panel).className='as-step';el('p',steps[i],panel);if(i>0)button('Previous',()=>{i--;draw();},panel);if(i<steps.length-1)button('Next check',()=>{i++;draw();},panel);else el('p','Verify whether the original symptom is resolved. If not, review the evidence with the caller.',panel);}
  draw();button('Choose another problem',helper);
  }));
  });
  button('I am on the caller’s FPP page',()=>{nextRun();root.replaceChildren();el('h3','Caller device checks');el('p','Only continue if this page belongs to the caller’s FPP device.');button('Troubleshoot this device',trouble);});
 }
+document.getElementById('as-overview').onclick=()=>{nextRun();root.replaceChildren();view('as-overview');};
+document.getElementById('as-primary').onclick=()=>diagnose('Configuration review');
+document.getElementById('as-home-setup').onclick=setup;
+document.getElementById('as-home-helper').onclick=helper;
+view('as-overview');
 document.getElementById('as-helper').onclick=helper;
 document.getElementById('as-discover').onclick=discover;
 document.getElementById('as-setup').onclick=setup;document.getElementById('as-trouble').onclick=trouble;
