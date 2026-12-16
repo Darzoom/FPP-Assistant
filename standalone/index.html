@@ -59,7 +59,14 @@ const SOURCES={
  netTrouble:['FPP troubleshooting','https://manual.falconplayer.com/134-troubleshooting/'],
  netOverview:['FPP network layout overview','https://manual.falconplayer.com/108-networking-overview/'],
  netHome:['FPP home-network layout','https://manual.falconplayer.com/112-home-network/'],
- netSeparate:['FPP separate-network layout','https://manual.falconplayer.com/114-separate-network/']
+ netSeparate:['FPP separate-network layout','https://manual.falconplayer.com/114-separate-network/'],
+ overview:['FPP modes and navigation','https://manual.falconplayer.com/008-overview-navigation/'],
+ multisync:['FPP MultiSync','https://manual.falconplayer.com/018-multisync/'],
+ settings:['FPP settings, time and audio','https://manual.falconplayer.com/020-fpp-settings/'],
+ backup:['FPP backup and restore','https://manual.falconplayer.com/022-backup-restore/'],
+ capeHelp:['FPP Help and Cape Info','https://manual.falconplayer.com/064-help-troubleshooting/'],
+ channelOut:['FPP channel outputs','https://manual.falconplayer.com/054-channel-outputs/'],
+ kulpDocs:['Kulp controller documentation','https://kulplights.com/manuals/']
 };
 // Reviewed against the official FPP v10 manual and release listings on 2026-12-16.
 // Families, not fixed release versions. Never infer a host from the controller brand.
@@ -106,13 +113,13 @@ function steps(items){const ol=el('ol',undefined,'steps');for(const [heading,det
 function gatedChecks(labels,label,next){const group=el('div',undefined,'checks');const boxes=labels.map(text=>{const l=el('label'),i=el('input');i.type='checkbox';l.append(i,document.createTextNode(text));group.append(l);return i});const advance=button(label,next);advance.disabled=true;for(const i of boxes)i.addEventListener('change',()=>{advance.disabled=!boxes.every(b=>b.checked)});$('screen').append(group);actions(advance)}
 function stop(heading,desc,body,keys){title(heading,desc);callout('Pause here',body,true);sources(...keys)}
 function render(){
- const stage=NETWORK_SCREENS.has(current)?1:({configure:2,solve:4})[current]??0;
+ const stage=NETWORK_SCREENS.has(current)?1:CONFIG_SCREENS.has(current)?(state.cfgReturn==='wifi'?1:2):current==='solve'?4:0;
  $('progress').replaceChildren(...['Install','Connect','Configure','Validate','Troubleshoot'].map((s,i)=>{const n=el('span',s);if(current!=='home'&&i===stage)n.setAttribute('aria-current','step');return n}));
  $('workspace').classList.toggle('home',current==='home');$('restart').hidden=current==='home';$('screen').replaceChildren();
  if(history.length){const b=button('← Back',back,'secondary');b.style.marginBottom='18px';$('screen').append(b)}
  screens[current]();
  const summary=$('summary');summary.replaceChildren(el('h3','Your setup'));
- const rows=[['Starting point',routes.find(r=>r[0]===state.route)?.[1]],['Equipment',state.equipment],['Host board',state.board],['Image family',state.image],['Storage',state.storage],['Install status',state.status],['Network plan',state.networkTarget],['FPP connection',state.networkPath],['Access method',state.accessMethod],['Address being checked',state.netAddress],['Connection result',state.networkResult]];
+ const rows=[['Starting point',routes.find(r=>r[0]===state.route)?.[1]],['Equipment',state.equipment],['Host board',state.board],['Image family',state.image],['Storage',state.storage],['Install status',state.status],['Network plan',state.networkTarget],['FPP connection',state.networkPath],['Access method',state.accessMethod],['Address '+(CONFIG_SCREENS.has(current)?'(last network check)':'being checked'),state.netAddress],['Connection result',state.networkResult],['Intended FPP mode',ROLES[state.cfgRole]?.mode],['Playback role',ROLES[state.cfgRole]?.label],['Planned hostname',state.cfgName],['Time source',TIME_PLANS[state.cfgTime]?.[0]],['Local output hardware',state.cfgHardware==='none'?'No cape/HAT expected':state.cfgCape||state.cfgHardware],['Local audio',state.cfgAudio==='local'?(AUDIO_DEVICES[state.cfgAudioDevice]?.[0]||'This FPP'):state.cfgAudio==='elsewhere'?'Handled elsewhere':state.cfgAudio==='none'?'Not required':undefined],['Device configuration result',state.cfgResult]];
  const dl=el('dl');for(const [k,v] of rows){if(v)dl.append(el('dt',k),el('dd',v))}if(dl.children.length)summary.append(dl);else summary.append(el('p','Your choices will appear here.'));
  $('title').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
 }
@@ -374,8 +381,9 @@ screens.netWifiSafety=()=>{
 screens.netWifiSetup=()=>{
  title('Configure FPP to join your home Wi-Fi','You have temporary access, not a verified home-network connection. Use the native FPP interface on the separate browser tab.');
  callout('Before changing network settings','On an existing show, record its current network settings and make an FPP backup first. Proceed only when it is safe to interrupt access and you have a recovery path. Never share or enter your Wi-Fi password in this Assistant.',true);
- steps([['Complete FPP’s Initial Setup if prompted','Follow the native wizard and the official manual. For an existing device already set up, do not reset it.'],['Open Status/Control → Network','Choose the wireless interface (typically wlan0) and confirm the Wi-Fi regulatory domain matches your country. If the interface is missing, check adapter support.'],['Enter the home Wi-Fi details in FPP','Choose the correct home SSID and enter its password there. Many adapters support only 2.4 GHz; use a compatible network, not an isolated guest network.'],['Use DHCP for a simple home LAN','For a fresh setup choose DHCP; the router assigns the address. Do not invent an IP, netmask, DNS, gateway or enable FPP’s DHCP server. Preserve known existing settings unless a change is necessary.'],['Save and apply','Use Update Interface and follow the FPP version’s instructions. For v10, review global network settings and reboot when safe if required. Keep Wi-Fi tethering available for recovery; automatic fallback, rather than forced Enabled, allows FPP to join home Wi-Fi. If switching from a temporary wire, disconnect that cable at the planned transition so two active interfaces do not share the same subnet.']]);
+ steps([['Complete FPP’s Initial Setup if prompted','If the native wizard is still visible, use the guided initial setup choice on this page before configuring Wi-Fi. For an existing device already set up, do not reset it.'],['Open Status/Control → Network','Choose the wireless interface (typically wlan0) and confirm the Wi-Fi regulatory domain matches your country. If the interface is missing, check adapter support.'],['Enter the home Wi-Fi details in FPP','Choose the correct home SSID and enter its password there. Many adapters support only 2.4 GHz; use a compatible network, not an isolated guest network.'],['Use DHCP for a simple home LAN','For a fresh setup choose DHCP; the router assigns the address. Do not invent an IP, netmask, DNS, gateway or enable FPP’s DHCP server. Preserve known existing settings unless a change is necessary.'],['Save and apply','Use Update Interface and follow the FPP version’s instructions. For v10, review global network settings and reboot when safe if required. Keep Wi-Fi tethering available for recovery; automatic fallback, rather than forced Enabled, allows FPP to join home Wi-Fi. If switching from a temporary wire, disconnect that cable at the planned transition so two active interfaces do not share the same subnet.']]);
  choices([
+ ['The FPP Initial Setup wizard is still visible','Plan the location, Player/Remote role and device identity before completing the native wizard.',()=>configStart('wizard','wifi')],
  ['I saved the intended Wi-Fi settings and applied them safely','Now reconnect through the home LAN and check the new address.',()=>observe('netReconnect',{accessPurpose:'lan',accessMethod:'Wi-Fi',networkResult:'Wi-Fi settings reported applied; not yet verified'})],
  ['I cannot locate the wireless interface or cannot safely make the change','Preserve the existing configuration.',()=>observe('netManual')],
  ['I lost my temporary access before finishing','Recover access before making more changes.',()=>observe('netRecovery',{issue:'changed'})]
@@ -427,7 +435,255 @@ screens.netComplete=()=>{
  para('If the address changes, find the current device address again. Once your network design is settled, preserve the current settings before further configuration.');
  actions(button('Continue to FPP configuration',()=>go('configure')));netSources();
 };
-screens.configure=()=>{title('Configure your show','You have reached the handoff to configuration.');para('Open the known local FPP interface in your browser. Use its setup instructions, or the locally installed FPP Assistant if available.');if(state.networkResult)callout('Connection handoff',state.networkResult+'. '+(state.networkScope==='staging'||state.networkScope==='localOnly'?'The intended show network has not been established; do not deploy based on this limited connection.':'Controller communication and show operation are not yet validated.'));callout('What comes next','Confirm network settings, Player versus Remote mode and your equipment before configuring outputs. Detailed interactive configuration and validation in the standalone Do track are future work.');sources('quick','project')};
+// Foundational configuration guidance reviewed against the FPP v10 manual
+// and Kulp first-boot documentation on 2026-12-16. The app never writes settings.
+const CONFIG_SCREENS=new Set(['configure','cfgSafety','cfgResume','cfgRole','cfgRoleExplain','cfgRolePlan','cfgName','cfgTime','cfgHardware','cfgCape','cfgAudio','cfgAudioDevice','cfgWizardPlan','cfgApply','cfgCheck','cfgComplete','cfgIssue']);
+const ROLES={
+ solo:{mode:'Player',label:'Independent show player',reason:'This FPP owns playback and schedules. It can drive attached hardware or send channel data to network controllers; having a controller attached does not make FPP a Remote.'},
+ stream:{mode:'Player',label:'Player sending live channel data',reason:'This FPP plays the sequence and transmits live lighting values to network controller inputs using a supported protocol such as DDP or E1.31. The network controllers do not become FPP Remotes merely by receiving that data.'},
+ sync:{mode:'Player',label:'Player coordinating FPP Remotes',reason:'This FPP owns the playlist/schedule and will send MultiSync timing information to FPP Remotes. Each MultiSync Remote needs the matching local FSEQ files. MultiSync timing does not contain the full pixel data.'},
+ mixed:{mode:'Player',label:'Player with streamed outputs and FPP Remotes',reason:'This FPP schedules the show, sends MultiSync to the FPP Remotes and sends live channel data only to controllers intentionally designed to receive it. Keep those two jobs separate.'},
+ remote:{mode:'Remote',label:'MultiSync Remote (local sequence playback)',reason:'Another FPP Player schedules and starts the show. This device plays matching FSEQ files from its own storage in step with timing packets. It still needs the correct local output configuration.'},
+ input:{mode:'Remote',label:'FPP receiving live channel data',reason:'This device is intentionally configured to receive streamed channel data from xLights or a player, instead of playing its own matching FSEQ in response to MultiSync. The receiving inputs and local outputs must be deliberately mapped later.'}
+};
+const TIME_PLANS={
+ ntp:['Network time (NTP)','Confirm the scheduling player actually reports the correct local date, time and time zone. Internet or an intentional reachable time server is required; reaching FPP in a browser does not prove time synchronization.'],
+ rtc:['Supported real-time clock (RTC)','An RTC preserves time while the device is powered off if the actual hardware supports it and its backup source works. Select only the documented RTC if it is not already correctly detected, and verify time retention when safe.'],
+ manual:['Manual time; persistence unverified','Manual setting can be used for a limited offline test, but time may reset after a restart without a working RTC or reachable time source. Do not rely on scheduled playback until clock persistence is established.']
+};
+const AUDIO_DEVICES={
+ analog:['Built-in / cape analog audio','Use the actual documented analog output (for example a cape line output connected to speakers, an amplifier or a transmitter input). Not all board revisions provide analog audio.'],
+ usb:['USB sound device','Use a supported USB sound device and select the corresponding detected device in FPP. Physical insertion alone does not prove FPP selected that device.'],
+ hdmi:['HDMI audio','Only if this hardware and display/receiver support it; select the detected HDMI audio device that corresponds to the real connection.'],
+ integrated:['Manufacturer’s integrated audio','Use the controller manufacturer’s documented audio output and confirm the associated sound device. Some Kulp boards expose CapeAudio; do not assume all models do.']
+};
+const CONFIG_FIELDS={cfgIntent:undefined,cfgReturn:undefined,cfgDeferred:undefined,cfgWizardDone:undefined,cfgRole:undefined,cfgName:undefined,cfgTime:undefined,cfgHardware:undefined,cfgCape:undefined,cfgAudio:undefined,cfgAudioDevice:undefined,cfgResult:undefined,cfgIssue:undefined};
+function configStart(intent,returnTo){
+ go('cfgSafety',{...CONFIG_FIELDS,cfgIntent:intent,cfgReturn:returnTo});
+}
+function configSources(...extra){sources('quick','overview','settings','backup',...extra,...(state.equipment==='Kulp controller'?['kulpBoot']:[]))}
+function configProblem(type){go('cfgIssue',{cfgIssue:type,cfgResult:undefined})}
+function validHostname(value){return typeof value==='string'&&value.length>=1&&value.length<=63&&/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(value)}
+function textField(id,label,placeholder,max,initial=''){
+ const l=el('label',label,'field-label');l.htmlFor=id;
+ const i=el('input',undefined,'address-input');i.id=id;i.type='text';i.autocomplete='off';i.spellcheck=false;i.maxLength=max;i.placeholder=placeholder;i.value=initial;
+ const feedback=el('p','','field-help');feedback.id=id+'-help';feedback.setAttribute('aria-live','polite');i.setAttribute('aria-describedby',feedback.id);
+ $('screen').append(l,i,feedback);return {i,feedback};
+}
+function cfgAfterHardware(patch){
+ go(state.cfgReturn==='wifi'?'cfgWizardPlan':'cfgAudio',patch);
+}
+function plannedRole(id){go('cfgRolePlan',{cfgRole:id})}
+function hasSyncRole(){return ['sync','mixed','remote'].includes(state.cfgRole)}
+function configRole(){return ROLES[state.cfgRole]}
+function cfgPlanList(includeAudio=true){
+ const r=configRole();
+ const rows=[['FPP mode',r.mode+' — '+r.label],['Device name',state.cfgName],['Time source',TIME_PLANS[state.cfgTime][0]],['Local hardware',state.cfgHardware==='none'?'No local cape/hat expected':state.cfgCape+' ('+state.cfgHardware+')']];
+ if(includeAudio)rows.push(['Audio',state.cfgAudio==='local'?AUDIO_DEVICES[state.cfgAudioDevice][0]:state.cfgAudio==='elsewhere'?'Audio produced on another device':'No local audio required']);
+ const d=el('dl',undefined,'callout');for(const [k,v] of rows)d.append(el('dt',k),el('dd',v));$('screen').append(d);
+}
+function wizardSteps(){
+ return [
+ ['Location','In the native FPP Initial Setup wizard set the actual display location/time zone and the country’s Wi-Fi regulatory domain and privacy jurisdiction where requested. Choose the holiday list only for applicable scheduling. Verify coordinates if you want sunrise/sunset scheduling. No coordinates or credentials need to be entered into this Assistant.'],
+ ['Device','Choose the planned '+configRole().mode+' mode and hostname '+state.cfgName+'. Check the exact installed cape/hat, if any, using the manufacturer’s documented model. Do not guess a virtual EEPROM or alter a detected cape. Keep Basic UI level for a new simple setup.'],
+ ['Privacy and security','Make your own informed selections in FPP’s native wizard. Read the purpose of each setting, keep the device on a trusted private network, and do not expose FPP to the internet. Follow current official device security guidance; do not enter passwords, keys or privacy choices in this Assistant.'],
+ ['Finish Setup','Complete the native wizard. Review any restart/reboot or network-change notice before proceeding. If you renamed the host, the old hostname may not work; use the current known device IP and verify the identity again. Do not restore a backup or reset hardware merely to complete the wizard.']
+ ];
+}
+screens.configure=()=>{
+ title('Configure your show','Establish the device’s role, identity, time, hardware and audio before configuring lighting outputs.');
+ if(state.networkResult)callout('Connection handoff',state.networkResult+'. '+(state.networkScope==='staging'||state.networkScope==='localOnly'?'The intended show network has not been established; do not deploy based on this limited connection.':'Controller communication and show operation are not yet validated.'));
+ para('Keep the native FPP interface open in a separate tab. Guidance targets FPP 10.x; menus vary by version, hardware and UI level. If a setting differs, stop and check your actual version’s instructions, not the closest-looking option.');
+ choices([
+ ...(state.cfgDeferred&&state.cfgRole&&state.cfgName?[['Resume my earlier first-time device plan','You planned the initial wizard while connected temporarily. Review audio and confirm the foundational settings now.',()=>go('cfgResume')]]:[]),
+ ['I see the FPP Initial Setup wizard','Plan the settings, then complete the native wizard in the right order.',()=>configStart('wizard')],
+ ['FPP is already on the Status page; I need to configure it','Review the intended role and settings before changing anything.',()=>configStart('setup')],
+ ['Review an existing configuration without changes','Compare recorded intentions with the current FPP values; preserve all settings.',()=>configStart('review')],
+ ['I cannot reach the correct FPP device','Return to connection guidance first.',()=>netChoose('connect')]
+ ]);configSources();
+};
+screens.cfgResume=()=>{
+ title('Resume the same device plan','Continue only if the FPP device verified on the network is the same physical unit for which you completed the initial wizard.');
+ cfgPlanList(false);
+ gatedChecks(['I have confirmed that this is the same intended FPP device running FPP 10.x.','It is still safe to configure the device; I have preserved any existing configuration and show files if applicable.'],'Continue to audio',()=>go('cfgAudio',{cfgDeferred:false,cfgResult:undefined}));
+ actions(button('Start a new device plan instead',()=>go('configure',{...CONFIG_FIELDS}),'secondary'));configSources();
+};
+screens.cfgSafety=()=>{
+ const review=state.cfgIntent==='review';
+ title(review?'Before reviewing FPP':'Before configuring FPP','First verify the target device and the version shown in FPP.');
+ if(review){
+  callout('Read-only review','Do not change settings, start playback, restart the daemon, or reboot during this review. If anything disagrees with the intended plan, report the mismatch instead of making an unplanned fix.');
+  gatedChecks(['I am looking at the intended physical FPP device.','The device is running FPP 10.x; I will use its native interface for read-only checks.'],'Continue to device role',()=>go('cfgRole'));
+ }else{
+  callout('Protect a working show','For a previously configured device, use Status/Control → FPP Backup to download the configuration before changes; preserve sequences/audio separately. Backups may contain passwords and tokens in plain text. Keep them private; do not upload them to this Assistant. It must be safe to interrupt the device if the native UI requires a restart.',true);
+  gatedChecks(['I have confirmed the intended device and that it is running FPP 10.x.','This is a new unused installation, or I have saved the existing configuration and required show files.','It is safe to change this device now, and I know how to recover access if its name or network connection changes.'],'Continue to device role',()=>go('cfgRole'));
+ }
+ actions(button('I cannot confirm the version or these prerequisites',()=>configProblem('safety'),'secondary'));configSources();
+};
+screens.cfgRole=()=>{
+ title('What job will THIS FPP device perform?','Choose based on who controls playback, not the controller brand or number of pixel ports.');
+ callout('Player versus Remote','A Player owns show timing, playlists and scheduling. A MultiSync Remote follows the Player’s timing and reads its matching sequence from local storage. A controller that receives only live channel values uses a different data path.');
+ choices([
+ ['Run my own show or schedule on this device','A single or independent show player, with or without local pixel outputs.',()=>plannedRole('solo')],
+ ['Run the show and send live pixel data to network controllers','This device plays sequences and sends the actual channel values to other controllers.',()=>plannedRole('stream')],
+ ['Run the show and synchronize other FPP devices','Other FPP devices have local sequences and follow MultiSync timing.',()=>plannedRole('sync')],
+ ['Run the show using both live data and synchronized FPP Remotes','A deliberate mixed playback layout.',()=>plannedRole('mixed')],
+ ['Follow another FPP Player using my local sequences','This FPP receives timing and plays its own matching FSEQ files.',()=>plannedRole('remote')],
+ ['Receive live channel data instead of playing local sequences','This is a deliberate FPP input/bridge arrangement; not MultiSync playback.',()=>plannedRole('input')],
+ ['I am not sure which describes my device','Understand what is actually being sent before choosing.',()=>go('cfgRoleExplain')]
+ ]);sources('overview','multisync','netOverview');
+};
+screens.cfgRoleExplain=()=>{
+ title('What actually travels between the devices?','There are two different ways to drive lights across a network.');
+ steps([['Live channel data','The sender transmits the values for each lighting frame. The receiver uses those values; it does not need to act as a MultiSync sequence player.'],['MultiSync timing','The main FPP tells another FPP when and what to play. Each Remote must already have the appropriate matching FSEQ data. Timing packets are not the pixel values.'],['Direct attached outputs','An FPP device with a cape or hat can send signals through its own ports. That FPP can still be either the Player or a Remote, depending on who owns playback.']]);
+ callout('A useful question for a helper','Which device starts the playlists, and where are the FSEQ files that actually drive each set of lights? If you cannot answer yet, preserve the current mode.');
+ actions(button('Return to the role choices',back),button('I still cannot establish the role',()=>configProblem('role'),'secondary'));sources('overview','multisync');
+};
+screens.cfgRolePlan=()=>{
+ const r=configRole();
+ title('Recommended mode: '+r.mode,'Based on the job you selected: '+r.label+'.');
+ callout('Why this mode fits',r.reason);
+ if(hasSyncRole())para('When configuring outputs later, use the Player’s MultiSync sending options for the intended Remotes, not redundant network pixel outputs to devices that already play local files. Specific sync targets, files and communication still need testing.');
+ if(state.cfgRole==='input')callout('Additional configuration required','Streamed channel inputs and output mapping are a separate design and validation step. Choosing Remote mode alone does not enable a working data receiver.',true);
+ para(state.cfgIntent==='review'?'Compare the intended mode to the native FPP mode. Do not change it during review.':'Record this recommendation now; later you will set or confirm this mode in the native FPP wizard or FPP mode control. The Assistant has not changed it.');
+ actions(button('Continue to device name',()=>go('cfgName')));sources('overview','multisync','channelOut');
+};
+screens.cfgName=()=>{
+ title('Give the device a unique name','The hostname helps identify the FPP device in your browser, in MultiSync, and in xLights FPP Connect.');
+ const example=configRole().mode==='Player'?'ShowPlayer':'FrontYardRemote';
+ callout('Why uniqueness matters','Several devices named FPP can lead you or a helper to the wrong interface. Use a descriptive short hostname unique on your network; do not add .local to the saved hostname. Changing a hostname can invalidate an old browser address.');
+ const {i,feedback}=textField('cfg-hostname',state.cfgIntent==='review'?'Current intended hostname':'Planned hostname','Example: '+example,63,state.cfgName||'');
+ const check=el('input');check.type='checkbox';const label=el('label');label.append(check,document.createTextNode('I checked the known FPP/controller names and this hostname uniquely identifies the intended device.'));
+ const group=el('div',undefined,'checks');group.append(label);$('screen').append(group);
+ const next=button('Continue to time and location',()=>{if(validHostname(i.value.trim())&&check.checked)go('cfgTime',{cfgName:i.value.trim()})});
+ const update=()=>{const value=i.value.trim(),valid=validHostname(value);next.disabled=!valid||!check.checked;i.setAttribute('aria-invalid',String(value.length>0&&!valid));feedback.textContent=valid?'Valid hostname format. Only your network check establishes uniqueness.':value?'Use 1–63 letters, numbers and hyphens only; no leading/trailing hyphen, spaces, dots or .local.':'Enter a meaningful short name, then confirm uniqueness.'};
+ i.addEventListener('input',update);check.addEventListener('change',update);update();
+ actions(next,button('I cannot identify a unique name',()=>configProblem('name'),'secondary'));sources('network','overview');
+};
+screens.cfgTime=()=>{
+ title('How will FPP keep accurate time?','Set the time zone for the actual show location. The scheduling Player is responsible for starting shows at the right local time; accurate clocks are also useful on other devices.');
+ para('In FPP’s Location wizard or Status/Control → FPP Settings → Localization, check date, local time and time zone. The holiday list affects holiday scheduling; accurate latitude/longitude is only needed for location-based sunrise/sunset schedules. Choose those in FPP itself, not here.');
+ choices([
+ ['Network time (NTP)','FPP can use a reachable time server; correct time still needs confirmation.',()=>go('cfgHardware',{cfgTime:'ntp'})],
+ ['The device has a supported real-time clock (RTC)','Useful where there is no reachable network time source.',()=>go('cfgHardware',{cfgTime:'rtc'})],
+ ['Offline with no confirmed automatic time source','Use manual time for limited setup; do not claim schedule reliability.',()=>go('cfgHardware',{cfgTime:'manual'})],
+ ['I cannot determine the time source yet','Stop or establish a reliable time source without guessing.',()=>configProblem('time')]
+ ]);
+ sources('settings','quick');
+};
+screens.cfgHardware=()=>{
+ title('What output hardware is attached to this FPP?','A cape or HAT is hardware connected directly to the computer board. A standalone controller reached over the network is not a local cape.');
+ choices([
+ ['Pixel controller cape/HAT, including integrated FPP controllers','Example: a Kulp board with its FPP host or a supported Raspberry Pi pixel HAT.',()=>go('cfgCape',{cfgHardware:'Pixel controller cape/HAT'})],
+ ['Local LED panel or other supported output board','A physical panel interface or other installed local output hardware.',()=>go('cfgCape',{cfgHardware:'Panel / supported local output board'})],
+ ['No local cape/HAT','A bare Player or network-output-only device; no cape recognition is expected.',()=>state.equipment==='Kulp controller'?configProblem('cape'):cfgAfterHardware({cfgHardware:'none',cfgCape:undefined})],
+ ['I cannot identify the actual hardware','Do not select an approximate cape or hardware driver.',()=>configProblem('cape')]
+ ]);
+ sources('hardware','capeHelp','channelOut',...(state.equipment==='Kulp controller'?['kulpBoot']:[]));
+};
+screens.cfgCape=()=>{
+ title('Identify the exact attached board','FPP uses a board identity (EEPROM or supported virtual definition) to understand applicable outputs. A mismatched definition can create incorrect port mappings.');
+ if(state.cfgIntent==='wizard')para('During the native Initial Setup wizard, review Installed Cape/Hat against the documented model. On a completed device, inspect Help → Cape Info (if present).');
+ else para('In the native interface, inspect Help → Cape Info if present. Compare the reported name/revision with the real board or manufacturer documentation. This page may be absent if no cape is detected.');
+ callout('Do not guess the hardware definition','If a supported board has no programmed EEPROM, follow its exact manufacturer-approved virtual EEPROM instructions. Missing or mismatched hardware recognition is not a reason to pick a similar model, flash EEPROM, reset FPP or buy a licence.',true);
+ const {i,feedback}=textField('cfg-cape-model','Exact expected cape / HAT model and revision','Example: model printed on the board',80,state.cfgCape||'');
+ const check=el('input');check.type='checkbox';const label=el('label');label.append(check,document.createTextNode('I confirmed this model and revision using the physical label or reliable manufacturer documentation.'));
+ const group=el('div',undefined,'checks');group.append(label);$('screen').append(group);
+ const next=button(state.cfgReturn==='wifi'?'Continue to initial wizard plan':'Continue to audio',()=>{const v=i.value.trim();if(v&&v.length<=80&&check.checked)cfgAfterHardware({cfgCape:v})});
+ const update=()=>{const v=i.value.trim();next.disabled=!v||v.length>80||!check.checked;feedback.textContent='Record the expected hardware identity here, not serial numbers, license codes or credentials.'};
+ i.addEventListener('input',update);check.addEventListener('change',update);update();
+ actions(next,button('I cannot verify the exact board',()=>configProblem('cape'),'secondary'));sources('capeHelp','channelOut','hardware',...(state.equipment==='Kulp controller'?['kulpBoot']:[]));
+};
+screens.cfgWizardPlan=()=>{
+ title('Complete the initial wizard using your plan','You are still connected temporarily. Finish the initial wizard so you can configure Wi-Fi; audio and final settings checks follow after network access.');
+ cfgPlanList(false);steps(wizardSteps());
+ callout('Next reconnect to the same device','Return to the intended FPP tab using its current address. This does not confirm home Wi-Fi or the final device configuration.');
+ gatedChecks(['I completed the native Initial Setup wizard using the intended device plan.','I can still reach the intended FPP interface through the temporary setup connection.'],'Return to Wi-Fi setup',()=>go('netWifiSetup',{cfgReturn:undefined,cfgDeferred:true,cfgWizardDone:true,cfgResult:'Initial wizard reported completed; settings not yet checked'}));
+ actions(button('I lost temporary access or the wizard has a mismatch',()=>configProblem('wizard'),'secondary'));configSources('capeHelp');
+};
+screens.cfgAudio=()=>{
+ title('Where will the show audio come from?','Identify the actual device responsible for playing sound before changing FPP audio settings. Lights can work even when sound is routed incorrectly.');
+ choices([
+ ['This FPP will play audio through its own local output','Speakers, amplifier, connected transmitter or supported HDMI/USB output.',()=>state.cfgRole==='input'?configProblem('streamAudio'):go('cfgAudioDevice',{cfgAudio:'local'})],
+ ['Audio is handled by another device','This FPP does not need to output local audio for the planned show.',()=>go('cfgApply',{cfgAudio:'elsewhere',cfgAudioDevice:undefined})],
+ ['This show or device does not require audio','Keep audio routing unchanged unless you have a reason to alter it.',()=>go('cfgApply',{cfgAudio:'none',cfgAudioDevice:undefined})],
+ ['I need network audio, advanced routing or I am unsure','Establish the real signal path first rather than changing backend or offsets.',()=>configProblem('audio')]
+ ]);
+ if(state.cfgRole==='remote')callout('Audio on a MultiSync Remote is a separate choice','Timing packets do not carry the music itself. If this Remote is responsible for sound, the required matching media must also be available locally and the playback/sync plan confirmed later.');
+ sources('settings','overview','multisync');
+};
+screens.cfgAudioDevice=()=>{
+ title('How will sound leave this device?','Choose the actual documented connection. A connected FM transmitter or speaker is the destination; the FPP audio output setting identifies the sound device feeding it.');
+ choices(Object.entries(AUDIO_DEVICES).map(([id,[label,detail]])=>[label,detail,()=>go('cfgApply',{cfgAudioDevice:id})]).concat([['I cannot identify the sound device','Do not change to a random sound card or advanced backend.',()=>configProblem('audio')]]));
+ sources('settings',...(state.equipment==='Kulp controller'?['kulpDocs']:[]));
+};
+screens.cfgApply=()=>{
+ const review=state.cfgIntent==='review',wizard=state.cfgIntent==='wizard'&&!state.cfgWizardDone;
+ title(review?'Review your intended settings':'Review your configuration plan','These are recommendations and user selections, not settings read from or written to your FPP device.');
+ cfgPlanList();
+ if(review){
+  callout('Compare only','Use the native FPP mode display, Network host settings, Localization, Cape Info, and Audio/Video settings as appropriate. If anything differs, record it; do not change it during this review.');
+ }else{
+  if(wizard)steps(wizardSteps());
+  else steps([['Confirm FPP mode','In the native interface use the FPP Mode control if a change is needed. Choose '+configRole().mode+' only after confirming the job; keep known correct settings.'],['Check device name','Status/Control → Network → Global Network Settings. Set the unique planned hostname if needed, review pending actions and reconnect to the intended device if its old hostname stops resolving.']]);
+  steps([['Localization',TIME_PLANS[state.cfgTime][1]+' Use FPP Settings → Localization as needed.'],['Local hardware',state.cfgHardware==='none'?'No local cape identity is expected. Do not install a virtual EEPROM merely to make a network-only device show a cape.':'Compare the reported cape/board model against '+state.cfgCape+'. For a known supported board without physical EEPROM, use only its documented definition; if it differs or remains missing, pause instead of flashing or guessing.'],['Audio output',state.cfgAudio==='local'?'Open Status/Control → FPP Settings → Audio/Video and select or confirm the detected Audio Output Device corresponding to '+AUDIO_DEVICES[state.cfgAudioDevice][0]+'. On a new basic setup preserve FPP’s recommended/default simple backend; on existing systems preserve any intentional advanced routing. Do not change sample rate, backend or audio offset to guess at a problem.':'No local audio configuration change is required solely to satisfy this plan. Check that audio responsibility is understood.'],['Apply safely','Follow the native UI’s indications for saving, restart or reboot only if needed and safe. Reopen the intended FPP Status page at its current address and re-check fields.']]);
+ }
+ if(hasSyncRole())callout('MultiSync and outputs are the next step','The mode choice does not configure or prove synchronization. Later confirm the Player sends sync to intended Remotes, matching FSEQ files exist, and only the required network channel outputs are enabled.');
+ if(state.cfgRole==='input')callout('Streamed input remains unconfigured','The planned FPP mode does not validate channel input, output or playback mapping. Do not deploy until those settings are designed and tested.');
+ actions(button(review?'Check the existing values':'Check the native settings after setup',()=>go('cfgCheck',{cfgResult:undefined})));configSources('capeHelp','multisync','channelOut');
+};
+screens.cfgCheck=()=>{
+ title('Verify the foundational settings','Confirm each observation in the intended FPP device’s native interface. Do not tick a box based only on the plan.');
+ const hardware=state.cfgHardware==='none'?'No local cape/HAT is expected, and I have not selected an unnecessary hardware definition.':'The expected '+state.cfgCape+' board is positively identified in FPP or its exact documented supported definition is confirmed; no unresolved mismatch or missing board.';
+ const audio=state.cfgAudio==='local'?'FPP shows the intended detected audio output device for '+AUDIO_DEVICES[state.cfgAudioDevice][0]+'. Sound playback itself will be tested later.':'I confirmed local audio is not required for this device’s role; audio elsewhere, if required, has not yet been tested.';
+ gatedChecks([
+ 'I can reach the correct FPP Status page after any required native changes, and no setup/restart notice prevents verification.',
+ 'FPP displays the intended '+configRole().mode+' mode.',
+ 'The actual hostname matches '+state.cfgName+' and I confirmed the identity/uniqueness.',
+ 'The correct time zone and current local date/time are shown; '+(state.cfgTime==='manual'?'I understand that manual time has not established scheduling reliability.':'the intended time source is configured correctly (or I will stop and report any uncertainty).'),
+ hardware,audio
+ ],'Confirm foundational settings',()=>go('cfgComplete',{cfgResult:state.cfgTime==='manual'?'Foundational settings reported checked; time persistence unresolved':state.cfgIntent==='review'?'Foundational settings reported consistent (read-only review)':'Foundational settings reported consistent; playback not tested'}));
+ choices([
+ ['The FPP mode does not match the plan','Record the discrepancy; do not flip mode blindly.',()=>configProblem('modeMismatch')],
+ ['Hostname or access is wrong','Recover the intended device first.',()=>configProblem('name')],
+ ['Date, time or time source is wrong','Establish clock reliability before trusting schedules.',()=>configProblem('time')],
+ ['The expected cape/HAT is missing or different','Do not select or flash a substitute.',()=>configProblem('cape')],
+ ['The intended audio device is missing or wrong','Check the actual hardware/connection before changing backends.',()=>configProblem('audio')],
+ ['Other setting or version mismatch','Pause and collect the exact difference.',()=>configProblem('safety')]
+ ]);configSources('capeHelp');
+};
+screens.cfgComplete=()=>{
+ const limited=state.cfgTime==='manual'||state.networkScope==='staging'||state.networkScope==='localOnly'||!state.networkResult;
+ title(state.cfgIntent==='review'?'Foundational review complete':'Foundational configuration checked','The checklist reflects your reported observations. The Assistant did not query FPP or perform automatic configuration validation.');
+ callout('Configuration result',state.cfgResult+'. '+(limited?'Some prerequisites remain unresolved; this does not establish that a show actually plays or is ready for deployment.':'This does not establish that a show actually plays.'));
+ if(state.cfgTime==='rtc')para('RTC configuration was checked, but retention after a power interruption is not proven unless separately observed during a safe test.');
+ if(state.cfgTime==='ntp')para('Stored time configuration and displayed time were reviewed; long-term time synchronization and schedule execution still need validation.');
+ if(state.cfgTime==='manual')callout('Scheduling not ready','Manual time does not establish reliable scheduling after power loss or restart. Resolve time persistence before depending on scheduled playback.',true);
+ if(state.networkScope==='staging'||state.networkScope==='localOnly')callout('Network scope is limited','Only temporary access to FPP was reported. The intended show network has not been established.',true);
+ else if(!state.networkResult)para('You began with a reachable FPP interface; the earlier guided network workflow was not performed in this session. Network design and controller communication remain unverified.');
+ if(hasSyncRole())para('Synchronization, matching sequence files and appropriate data destinations still need to be configured and tested.');
+ if(state.cfgRole==='input')para('Streamed channel inputs have not been configured or tested.');
+ para('Next milestone: match controller types, output routes and channel mappings to xLights, then validate actual lighting, audio and playback. Do not enable outputs simply to see whether something happens.');
+ actions(button('Return to start',restart,'secondary'));configSources('channelOut','multisync');
+};
+const CFG_ISSUES={
+ safety:['Confirm the prerequisites','Identify the FPP release and target device. For existing settings make a private backup and preserve show files. If the UI differs, consult the correct manual. Do not make changes on a running show.'],
+ role:['Resolve the playback role','Identify which device owns the schedules, where sequences are stored, and whether the intended FPP receives timing packets or live channel values. Confirm the design with the show owner or a helper.'],
+ modeMismatch:['The FPP mode does not match','Record the actual mode and the intended job. Compare the role and data path with the show owner. An unexpected mode is not proof it is safe to switch it; preserve the working show until confirmed.'],
+ name:['Verify device identity','Use the current IP address, display and known device list to identify the correct unit. If the hostname changed, a previous .local bookmark may now be wrong. Avoid duplicate names. Return to connection guidance if access is lost.'],
+ time:['Establish reliable clock settings','Check actual local date, time zone and the time source in FPP. Network access is not proof of NTP sync, and a fitted RTC needs supported hardware and a working backup source. Do not assume schedules will run after reboot.'],
+ cape:['Resolve board identification','Compare the actual board model/revision and the reported Cape Info or documented supported definition. If you identified a Kulp controller earlier, its attached cape/HAT is expected; return to hardware identification if the actual host is now bare. For hardware without EEPROM, check its manufacturer instructions. Do not guess a virtual cape, flash EEPROM, enable all hardware options or buy licences to resolve an unidentified board.'],
+ audio:['Identify the audio signal path','Determine the device playing the media, physical audio connection and the corresponding detected FPP output. Confirm the actual model supports that connection. Do not change the PipeWire backend, offsets or sample rate blindly. Test actual sound later at a safe volume.'],
+ streamAudio:['Streamed channel data is not audio','DDP, E1.31 and ArtNet lighting data do not carry music. If this stream-receiving FPP must also play local sound, plan a separate supported audio playback/sync path before selecting local audio.'],
+ wizard:['Recover the temporary FPP connection','Keep the device configuration; do not re-image or reset because the name/connection changed. Confirm its current address or use the prior documented temporary access method when safe. Revisit the native wizard after recovering identity.']
+};
+screens.cfgIssue=()=>{
+ const [label,detail]=CFG_ISSUES[state.cfgIssue]||CFG_ISSUES.safety;
+ title(label,'A required observation is unresolved. The Assistant will not mark this configuration complete.');
+ callout('Next safe check',detail,true);
+ para('If escalating, record the board model/revision, FPP version, intended role, actual observed setting/error, and changes already tried. Do not include passwords, keys, serials or private backup files.');
+ actions(button('Return to the previous decision',back),...(state.cfgIssue==='name'||state.cfgIssue==='wizard'?[button('Return to connectivity guidance',()=>netChoose('connect'),'secondary')]:[]));configSources('capeHelp','multisync');
+};
 screens.solve=()=>{title('Identify the symptom','Describe what is not working before changing settings.');para('If your local FPP interface is accessible, use the installed Assistant for read-only diagnostics. The existing seven troubleshooting workflows remain in the native Assistant.');sources('project')};
 screens.helper=()=>{title('Establish the caller’s starting point','Ask whether the caller has installed FPP and can open its interface. Do not assume their hardware or configuration matches yours.');actions(button('Choose the caller’s starting point',restart));sources('project')};
 $('restart').addEventListener('click',restart);render();
