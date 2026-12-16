@@ -16,8 +16,8 @@ function nextRun(){destination=root;controller?.abort();controller=new AbortCont
 // Native FPP read contracts: keep the allowlist in one place.
 const {FPP_READS,allowedRead,normalizeResponse}=AssistantDiscovery;
 async function request(path){if(!allowedRead(path))return {error:'Unsupported read endpoint'};const parent=controller.signal;const local=new AbortController();const abort=()=>local.abort();parent.addEventListener('abort',abort,{once:true});if(parent.aborted)abort();const timer=setTimeout(abort,5000);try{const r=await fetch(path,{method:'GET',credentials:'same-origin',cache:'no-store',signal:local.signal,redirect:'error'});if(!r.ok)return {error:'HTTP '+r.status};return {data:await r.json()};}catch{return {error:parent.aborted?'Cancelled':'Timeout, network or JSON error'};}finally{clearTimeout(timer);parent.removeEventListener('abort',abort);}}
-function setup(){view('as-setup');nextRun();let i=0,answers=[];function draw(){root.replaceChildren();if(i===questions.length){el('h3','Recommended setup');questions.forEach((q,j)=>el('p',q[0]+' '+answers[j]));el('p',answers[0]==='Main show player'?'Use Player mode.':answers[0]==='Remote playing local sequences'?'Use Remote mode and upload matching sequences.':'Verify the appropriate operating mode in FPP settings.');el('p',answers[2]==='Separate show network'?'Use distinct subnets; normally only the internet-facing interface should have a default gateway. Review proxy or routing requirements.':'For a shared home network, start with DHCP or router reservations. Direct outputs do not need network destinations.');el('p','Verify audio output and controller configuration in the native FPP pages.');button('Run read-only checks',()=>diagnose('Setup review',answers));button('Start over',setup);return;}el('h3',`Step ${i+1} of ${questions.length}: ${questions[i][0]}`);questions[i][1].forEach(v=>{const p=el('p','');button(v,()=>{answers[i++]=v;draw();},p);});if(i)button('Back',()=>{i--;draw();});}draw();}
-function trouble(){view('as-trouble');nextRun();root.replaceChildren();el('h3','What problem are you experiencing?');if(!validKnowledge){knowledgeUnavailable();return;}Object.keys(rules).forEach(s=>{const p=el('p','');button(s,()=>diagnose(s),p);});}
+function setup(){view('as-setup');nextRun();let i=0,answers=[];function draw(){root.replaceChildren();if(i===questions.length){el('h3','Recommended setup');questions.forEach((q,j)=>el('p',q[0]+' '+answers[j]));el('p',answers[0]==='Main show player'?'Use Player mode.':answers[0]==='Remote playing local sequences'?'Use Remote mode and upload matching sequences.':'Verify the appropriate operating mode in FPP settings.');el('p',answers[2]==='Separate show network'?'Use distinct subnets; normally only the internet-facing interface should have a default gateway. Review proxy or routing requirements.':'For a shared home network, start with DHCP or router reservations. Direct outputs do not need network destinations.');el('p','Verify audio output and controller configuration in the native FPP pages.');button('Run read-only checks',()=>diagnose('Setup review',answers));button('Start over',setup);return;}const step=el('div','');step.className='as-step';el('p','Guided setup • '+Math.round(i/questions.length*100)+'% complete',step);const meter=el('progress','',step);meter.max=questions.length;meter.value=i;meter.setAttribute('aria-label','Setup progress');el('h3',`Step ${i+1} of ${questions.length}: ${questions[i][0]}`);const choices=el('div','');choices.className='as-choices';questions[i][1].forEach(v=>button(v,()=>{answers[i++]=v;draw();},choices));if(i)button('Back',()=>{i--;draw();});}draw();}
+function trouble(){view('as-trouble');nextRun();root.replaceChildren();el('h3','What problem are you experiencing?');if(!validKnowledge){knowledgeUnavailable();return;}el('p','Choose the symptom that best describes the problem. Checks also review other available configuration evidence.');const choices=el('div','');choices.className='as-choices';Object.keys(rules).forEach(s=>button(s,()=>diagnose(s),choices));}
 async function diagnose(symptom,answers=[]){const dashboard=symptom==='Configuration review';if(dashboard)view('as-trouble');const run=nextRun();root.replaceChildren();el('h3',symptom);const list=el('ul','');(rules[symptom]||['Review the recommended setup against the existing configuration.']).forEach(s=>el('li',s,list));const progress=el('p','Checking this device. No settings will be changed.');
 const technical=el('details','');el('summary','Show technical details',technical);destination=technical;
 el('h4','Read-only API availability checks');const started=performance.now();const endpoints=FPP_READS;const rows=endpoints.map(([name])=>el('p',name+': checking…'));const results=new Array(endpoints.length);
@@ -45,7 +45,7 @@ if(dashboard){
 }
 const unavailable=results.filter(r=>r.data===null&&!r.result.startsWith('Not checked:'));
 progress.textContent='Checks complete. These results are from this device only; they do not establish a root cause.';
-const overview=el('div','',root);root.insertBefore(overview,technical);
+const overview=el('div','',root);overview.className='as-results';root.insertBefore(overview,technical);
 if(unavailable.length){
  el('h4','Some information could not be read',overview);
  el('p',unavailable.length+' requested checks did not return supported data. Available findings are still shown below. An unavailable check does not prove a configuration fault.',overview);
@@ -107,7 +107,7 @@ for(const f of reviews){
 }
 el('h5','Could not verify',overview);
 if(!unknown.length)el('p','No unavailable findings reported by these checks.',overview);
-unknown.forEach(f=>el('p',f.message,overview));
+unknown.forEach(f=>{el('p',f.message,overview).className='as-unknown';});
 const observations=el('details','',overview);el('summary','Other observations ('+information.length+')',observations);
 information.forEach(f=>el('p',f.message,observations));
 el('p','Open technical details for the original findings and configuration evidence.',overview);
@@ -305,7 +305,7 @@ function helper(){
  if(!validKnowledge){knowledgeUnavailable();return;}
  Object.keys(rules).forEach(s=>button(s,()=>{
  nextRun();root.replaceChildren();el('h3',s);el('p','Ask the caller to perform each check and describe the result. No root cause is assumed.');
- let i=0;const steps=rules[s];const panel=el('div','');
+ let i=0;const steps=rules[s];const panel=el('div','');panel.className='as-panel';
  function draw(){panel.replaceChildren();el('p','Step '+(i+1)+' of '+steps.length,panel).className='as-step';el('p',steps[i],panel);if(i>0)button('Previous',()=>{i--;draw();},panel);if(i<steps.length-1)button('Next check',()=>{i++;draw();},panel);else el('p','Verify whether the original symptom is resolved. If not, review the evidence with the caller.',panel);}
  draw();button('Choose another problem',helper);
  }));
