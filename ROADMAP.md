@@ -51,3 +51,6 @@ xLights integration is a future opportunity, not a prerequisite or dependency fo
 
 ### Beginner installation guidance — 2026-12-16
 Owner identifies Raspberry Pi Imager as the currently recommended imaging utility with FPP image selection. Prefer this existing utility for supported hardware; verify current official FPP guidance, image availability and hardware compatibility before publishing instructions. Guide equipment identification, storage selection, image selection, destructive-write warning, write/verification, first boot and connectivity. Provide official alternative paths where needed. Do not build a competing imaging utility. Owner preference is no additional desktop software installation for the Assistant itself; standalone distribution decision remains open.
+
+### Standalone delivery decision — 2026-12-16
+Proceed with browser-based standalone Assistant, intended for GitHub Pages managed static hosting, with optional downloadable offline HTML. No dedicated server, accounts, backend or additional desktop runtime. Develop and test before publication. Initial milestone: beginner entry point and guided lifecycle routing; verify hardware-specific instructions against official sources before release. Native plugin remains the local diagnostic component.
