@@ -31,6 +31,7 @@ aside{padding:18px}aside h3{margin:0 0 12px}dl{margin:0}dt{color:var(--muted);fo
 .callout p:last-child,.warning p:last-child{margin:0}.warning{margin:16px 0;padding:14px 16px;border:1px solid #b68c50;border-left:4px solid #f4c570;background:#382d24;border-radius:8px}.warning p{color:#f8e4c2}
 .steps{padding-left:22px;color:var(--muted)}.steps li{margin:12px 0;padding-left:3px}.steps strong{color:var(--text)}
 .checks{display:grid;gap:9px;margin:16px 0}.checks label{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:8px;background:#17273b;cursor:pointer}.checks input{width:19px;height:19px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.field-label{display:block;font-weight:650;margin:16px 0 6px}.address-input{width:100%;max-width:340px;padding:12px;border:1px solid #537396;background:#15263a;color:var(--text);font:inherit;border-radius:8px}.address-input[aria-invalid=true]{border-color:#f4c570}.field-help{margin-top:8px;font-size:.85rem}.open-link{display:inline-block;margin:8px 0;padding:11px 15px;background:#203a52;border:1px solid #537396;border-radius:8px;font-weight:650;overflow-wrap:anywhere}
 .sources{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;font-size:.84rem;color:var(--muted)}.sources a{display:block;margin:4px 0}
 footer{margin-top:24px;color:var(--muted);font-size:.82rem}
 @media(max-width:700px){.workspace{grid-template-columns:1fr}.home .choices{grid-template-columns:1fr}aside{order:2}.progress span{font-size:.7rem}header{align-items:flex-start}header .secondary{font-size:.82rem;padding:8px 10px}}
@@ -41,7 +42,7 @@ footer{margin-top:24px;color:var(--muted);font-size:.82rem}
 <header><div><h1>FPP Assistant</h1><p>From your first device to a running lightshow</p></div><button class="secondary" id="restart" type="button" hidden>Start over</button></header>
 <nav class="progress" aria-label="Setup stages" id="progress"></nav>
 <div class="workspace home" id="workspace"><section class="panel" id="screen" aria-labelledby="title"></section><aside id="summary" aria-label="Your setup"></aside></div>
-<footer>Development preview · Browser-based guidance only. No automatic device detection, flashing, settings changes, telemetry or connection to FPP. Your selections stay in this page until you reload or start over.</footer>
+<footer>Development preview · Browser-based guidance only. No automatic device detection, flashing, settings changes, telemetry or FPP requests; device links open in a separate tab. Your selections stay in this page until you reload or start over.</footer>
 </main>
 <script>
 'use strict';
@@ -52,7 +53,13 @@ const SOURCES={
  releases:['Official FPP releases and image files','https://github.com/FalconChristmas/fpp/releases'],
  imager:['Raspberry Pi Imager download','https://www.raspberrypi.com/software/'],
  imagerHelp:['Raspberry Pi Imager instructions','https://www.raspberrypi.com/documentation/computers/imager.html'],
- kulp:['Kulp controller manual','https://kulplights.com/manuals/getting-started/quick-start/']
+ kulp:['Kulp controller manual','https://kulplights.com/manuals/getting-started/quick-start/'],
+ kulpBoot:['Kulp first boot and setup','https://kulplights.com/manuals/software/first-boot/'],
+ network:['FPP Network settings','https://manual.falconplayer.com/016-network/'],
+ netTrouble:['FPP troubleshooting','https://manual.falconplayer.com/134-troubleshooting/'],
+ netOverview:['FPP network layout overview','https://manual.falconplayer.com/108-networking-overview/'],
+ netHome:['FPP home-network layout','https://manual.falconplayer.com/112-home-network/'],
+ netSeparate:['FPP separate-network layout','https://manual.falconplayer.com/114-separate-network/']
 };
 // Reviewed against the official FPP v10 manual and release listings on 2026-12-16.
 // Families, not fixed release versions. Never infer a host from the controller brand.
@@ -99,13 +106,13 @@ function steps(items){const ol=el('ol',undefined,'steps');for(const [heading,det
 function gatedChecks(labels,label,next){const group=el('div',undefined,'checks');const boxes=labels.map(text=>{const l=el('label'),i=el('input');i.type='checkbox';l.append(i,document.createTextNode(text));group.append(l);return i});const advance=button(label,next);advance.disabled=true;for(const i of boxes)i.addEventListener('change',()=>{advance.disabled=!boxes.every(b=>b.checked)});$('screen').append(group);actions(advance)}
 function stop(heading,desc,body,keys){title(heading,desc);callout('Pause here',body,true);sources(...keys)}
 function render(){
- const stage=({connect:1,boot:1,configure:2,solve:4})[current]??0;
+ const stage=NETWORK_SCREENS.has(current)?1:({configure:2,solve:4})[current]??0;
  $('progress').replaceChildren(...['Install','Connect','Configure','Validate','Troubleshoot'].map((s,i)=>{const n=el('span',s);if(current!=='home'&&i===stage)n.setAttribute('aria-current','step');return n}));
  $('workspace').classList.toggle('home',current==='home');$('restart').hidden=current==='home';$('screen').replaceChildren();
  if(history.length){const b=button('← Back',back,'secondary');b.style.marginBottom='18px';$('screen').append(b)}
  screens[current]();
  const summary=$('summary');summary.replaceChildren(el('h3','Your setup'));
- const rows=[['Starting point',routes.find(r=>r[0]===state.route)?.[1]],['Equipment',state.equipment],['Host board',state.board],['Image family',state.image],['Storage',state.storage],['Install status',state.status]];
+ const rows=[['Starting point',routes.find(r=>r[0]===state.route)?.[1]],['Equipment',state.equipment],['Host board',state.board],['Image family',state.image],['Storage',state.storage],['Install status',state.status],['Network plan',state.networkTarget],['FPP connection',state.networkPath],['Access method',state.accessMethod],['Address being checked',state.netAddress],['Connection result',state.networkResult]];
  const dl=el('dl');for(const [k,v] of rows){if(v)dl.append(el('dt',k),el('dd',v))}if(dl.children.length)summary.append(dl);else summary.append(el('p','Your choices will appear here.'));
  $('title').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
 }
@@ -224,13 +231,203 @@ screens.flashFailed=()=>{
  steps([['Record the failure','Keep the exact Imager message. This distinguishes a download failure from a write or verification problem.'],['Check the basics','Confirm the correct official image, card capacity and card reader connection. For a download error, use the official source again on a reliable connection.'],['Retry only after resolving the issue','Use the same confirmed destination or a known-good compatible spare card. If verification keeps failing, stop and seek assistance; do not repeatedly overwrite other drives.']]);
  actions(button('Return to image selection',()=>go('image',{status:'Imaging unsuccessful; not verified'})),button('Review safety checks for a retry',()=>go('safety')));sources('quick','imagerHelp');
 };
+// Connection guidance reviewed against FPP v10 Quick Start, Network and Troubleshooting
+// and the Kulp first-boot manual on 2026-12-16. No probing or automatic settings writes.
+// Scope: initial access on trusted home LAN; separate networks are staged, not configured.
+const NETWORK_SCREENS=new Set(['boot','connect','netExplain','netMixed','netAdvanced','netEthernet','netWifi','netHotspot','netFind','netAddress','netVerify','netWifiSafety','netWifiSetup','netReconnect','netRecovery','netComplete','netManual']);
+const NET_SOURCES=['quick','network','netTrouble'];
+function netSources(...extra){sources(...NET_SOURCES,...extra,...(state.equipment==='Kulp controller'?['kulpBoot']:[]))}
+function netChoose(next,patch={}){
+ go(next,{networkTarget:undefined,networkPath:undefined,networkScope:undefined,accessPurpose:undefined,accessMethod:undefined,netAddress:undefined,networkResult:undefined,issue:undefined,...patch});
+}
+function observe(next,patch={}){go(next,{netAddress:undefined,networkResult:undefined,issue:undefined,...patch})}
+function isPrivateIPv4(value){
+ if(typeof value!=='string'||! /^(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}$/.test(value))return false;
+ const [a,b,c,d]=value.split('.').map(Number);
+ return [a,b,c,d].every(n=>n<=255)&&(a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168));
+}
+function externalLink(label,url){
+ const a=el('a',label,'open-link');a.href=url;a.target='_blank';a.rel='noopener noreferrer';$('screen').append(a);
+}
+function connectionGoal(){
+ return state.accessPurpose==='wifiSetup'?'Temporary access to configure Wi-Fi':state.networkScope==='staging'?'Temporary home-network staging':state.networkScope==='localOnly'?'Local setup only (no home LAN claimed)':'Access on the selected home network';
+}
+function lanChoices(){
+ choices([
+ ['I know the IP address shown by the intended FPP device','Use its display or the router’s device list.',()=>observe('netAddress')],
+ ['I do not know its address','Find it before changing the network settings.',()=>observe('netFind')],
+ ['The network is not connecting','Identify the symptom before changing anything.',()=>observe('netRecovery')]
+ ]);
+}
 screens.boot=()=>{
- title('Start FPP and establish a connection','The installation is not yet proven operational. The next milestone is opening its web interface.');
- steps([['Prepare the device','Follow the manufacturer’s power and boot instructions. With power disconnected, insert the verified or supplied compatible card if the device uses one.'],['Connect to your network','If supported, connect Ethernet to the same local network as your computer before powering up. If your device uses only Wi-Fi, follow its FPP first-boot network setup instructions.'],['Allow first boot to finish','FPP may need several minutes to prepare storage. Check device status using the manufacturer’s indicators.'],['Open FPP','From your browser on the same network, try the known device IP address or fpp.local if supported; a hostname may fail or refer to another FPP device. Verify that the interface belongs to the intended device.']]);
- choices([['I can open the correct FPP interface','Continue to the local configuration stage.',()=>go('configure',{status:'FPP interface reached (user reported)'})],['I cannot connect','Continue with connectivity guidance, not another re-image.',()=>go('connect')]]);sources('quick',...(state.equipment==='Kulp controller'?['kulp']:[]));
+ title('Start FPP and establish a connection','Confirm first boot without assuming an image problem if the browser cannot connect.');
+ steps([['Prepare the device','Use the verified or supplied compatible card if needed, with power disconnected. Follow the manufacturer’s instructions for powering the exact board.'],['Choose the network method','Use the next screen to select Ethernet or Wi-Fi and fit supported adapters before first power-up where practical. If FPP is already running, do not restart it unnecessarily.'],['Allow first boot to finish','Once powered, preparing storage may take several minutes. Check the board’s documented power/status indicators; no local monitor is required to run FPP.']]);
+ actions(button('Continue to network setup',()=>netChoose('connect')));netSources();
 };
-screens.connect=()=>{title('Establish connectivity','Identify whether your device uses Ethernet or Wi-Fi. Check power and the intended network connection.');para('This browser page cannot reliably discover local devices automatically. Check your device’s IP address using its display, router’s device list, or board-specific FPP setup instructions. Do not assume a failed browser connection means a failed image.');actions(button('I can open the correct FPP interface',()=>go('configure',{status:'FPP interface reached (user reported)'})));sources('quick')};
-screens.configure=()=>{title('Configure your show','You have reached the handoff to configuration.');para('Open the known local FPP interface in your browser. Use its setup instructions, or the locally installed FPP Assistant if available.');callout('What comes next','Confirm network settings, Player versus Remote mode and your equipment before configuring outputs. Detailed interactive configuration and validation in the standalone Do track are future work.');sources('quick','project')};
+screens.connect=()=>{
+ title('How will FPP connect to your network?','Choose the simplest arrangement that fits your equipment. If restoring access to an existing show, choose its current connection before considering any change.');
+ callout('Start with one network connection','A computer on Wi-Fi can usually reach FPP connected by Ethernet to the same trusted home LAN. You do not need a second interface, static routes or a proxy just because one device is wired and the other is wireless.');
+ choices([
+ ['Wired Ethernet on my home network','Connect the FPP host to a LAN port on your router or a connected switch.',()=>netChoose('netEthernet',{networkTarget:'Wired Ethernet / home LAN',networkPath:'Ethernet',networkScope:'home',accessPurpose:'lan',accessMethod:'Ethernet'})],
+ ['Wi-Fi on my home network','FPP will join the same trusted home LAN as my computer.',()=>netChoose('netWifi',{networkTarget:'Wi-Fi / home LAN',networkPath:'Wi-Fi',networkScope:'home',accessPurpose:'lan',accessMethod:'Wi-Fi'})],
+ ['Mixed wired and wireless on the same network','Some devices use cables and others use Wi-Fi.',()=>netChoose('netMixed')],
+ ['Dedicated show network or two networks','A separate show switch/router, isolated controllers, or two active FPP interfaces.',()=>netChoose('netAdvanced',{networkTarget:'Dedicated / dual network (not configured)'})],
+ ['Standalone or no home network','FPP is directly connected to lights and I only need local setup access.',()=>netChoose('netAdvanced',{networkTarget:'Standalone / local setup (not a home LAN)'})],
+ ['I am not sure','Learn what each connection does before choosing.',()=>netChoose('netExplain')]
+ ]);sources('netOverview','netHome','quick');
+};
+screens.netExplain=()=>{
+ title('Which connection do you actually need?','Think about the link from your computer to the device running FPP, not the wires that power the lights.');
+ steps([['Ethernet','A data cable connects the FPP host to your home router or its LAN switch. Wired is normally the most straightforward initial connection when the host supports it.'],['Wi-Fi','FPP joins the router’s wireless network. The board needs built-in Wi-Fi or a compatible adapter.'],['Mixed home network','A wired FPP and a wireless computer can share the same LAN; this is not a dual-network FPP setup.'],['Separate show network','A separate isolated controller network adds routing decisions. Keep that design separate from first access.']]);
+ actions(button('Choose my connection',()=>netChoose('connect')));sources('netOverview','netHome');
+};
+screens.netMixed=()=>{
+ title('How is the FPP host itself connected?','A mixture of wired and wireless devices can use the same home LAN. Do not enable both FPP interfaces on that LAN just to reach your computer.');
+ choices([
+ ['FPP uses Ethernet; my computer or other devices use Wi-Fi','Use one wired FPP connection.',()=>netChoose('netEthernet',{networkTarget:'Mixed devices / home LAN',networkPath:'FPP Ethernet',networkScope:'home',accessPurpose:'lan',accessMethod:'Ethernet'})],
+ ['FPP uses Wi-Fi; some other devices use Ethernet','Use one wireless FPP connection.',()=>netChoose('netWifi',{networkTarget:'Mixed devices / home LAN',networkPath:'FPP Wi-Fi',networkScope:'home',accessPurpose:'lan',accessMethod:'Wi-Fi'})],
+ ['FPP needs two active interfaces or an isolated show network','This requires a deliberate network design.',()=>netChoose('netAdvanced',{networkTarget:'Dedicated / dual network (not configured)'})]
+ ]);sources('network','netHome');
+};
+screens.netAdvanced=()=>{
+ title('Keep the network design separate','First establish access to FPP. This guided release does not configure isolated show networks, routing, proxies or a second active interface.');
+ if(state.networkTarget?.startsWith('Standalone')){
+  callout('Standalone is a valid layout','If your FPP host drives the lights directly, it may only need local access for configuration. Temporary tethering does not prove internet access or show-network connectivity.');
+ }else{
+  callout('Why not configure both interfaces now?','Separate networks need distinct, non-overlapping IP ranges and a deliberate gateway choice. An extra DHCP server on an existing LAN can disrupt other devices. We will not enable those settings or change a live show.',true);
+ }
+ choices([
+ ['Use a temporary wired home connection','Only if supported and safe: begin on the home LAN before deploying the final show network.',()=>observe('netEthernet',{networkScope:'staging',networkPath:'Staging via Ethernet',accessPurpose:'lan',accessMethod:'Ethernet'})],
+ ['Use a temporary wireless home connection','If a compatible Wi-Fi interface is available, stage FPP on the home LAN.',()=>observe('netWifi',{networkScope:'staging',networkPath:'Staging via Wi-Fi',accessPurpose:'lan',accessMethod:'Wi-Fi'})],
+ ['Use an existing FPP setup hotspot only','If the target supports Wi-Fi tethering, establish local access without claiming home-LAN connectivity.',()=>observe('netHotspot',{networkScope:'localOnly',networkPath:'Local Wi-Fi tether',accessPurpose:'localOnly',accessMethod:'FPP hotspot'})],
+ ['I cannot use any of these methods safely','Keep the current configuration and obtain board-specific or network-design guidance.',()=>observe('netManual')]
+ ]);sources('netOverview','netSeparate','network','quick');
+};
+screens.netEthernet=()=>{
+ title('Connect FPP using Ethernet','Use the actual Ethernet interface on the host board.');
+ steps([['Identify the Ethernet port','Check the board documentation. Some controller RJ45 jacks are for differential receivers or DMX, not Ethernet; do not plug a network cable into those jacks.'],['Connect the LAN','Use the router’s LAN port or a switch connected to that LAN, not the router’s internet/WAN jack. For a new unit, connect the cable before powering up when practical. Your computer may be wired or on the same trusted Wi-Fi network.'],['Confirm power and link','Follow documented power/connection indicators. A lit link indicator, if present, confirms a physical link only, not an IP address.'],['Allow address assignment','On a new device, use automatic addressing (DHCP) from the home router. DHCP is how the router leases an address; do not invent a static IP or turn on an FPP DHCP server. If this device has existing settings, preserve them.']]);
+ lanChoices();netSources();
+};
+screens.netWifi=()=>{
+ title('Does FPP already have your Wi-Fi settings?','Wi-Fi requires a compatible network interface on FPP. A wireless computer alone does not make an FPP device wireless.');
+ callout('Why prefer a known setup connection?','A new FPP device may not know the router’s network name or password. You need a temporary connection to FPP to enter them in its own interface.');
+ choices([
+ ['FPP is already configured for my Wi-Fi','Look up its current address on that network without changing settings.',()=>observe('netFind',{accessPurpose:'lan',accessMethod:'Wi-Fi'})],
+ ['I can temporarily connect FPP by Ethernet','Reach FPP by a cable before configuring its wireless interface.',()=>observe('netEthernet',{accessPurpose:'wifiSetup',accessMethod:'Temporary Ethernet'})],
+ ['FPP has a supported Wi-Fi setup hotspot','Use it for temporary setup access instead of your home network.',()=>observe('netHotspot',{accessPurpose:'wifiSetup',accessMethod:'FPP hotspot'})],
+ ['No Ethernet or confirmed hotspot support','Check the board and wireless adapter before trying other options.',()=>observe('netManual')]
+ ]);netSources();
+};
+screens.netHotspot=()=>{
+ title('Connect to FPP’s temporary setup hotspot','Use only if the exact board and wireless adapter support access-point mode and the intended unit is broadcasting.');
+ callout('Different networks, different jobs','The FPP hotspot is for local setup. It is not your home Wi-Fi. Your computer may temporarily lose internet access; this Assistant can stay open offline.');
+ steps([['Check the intended device','On a new unit, allow first boot to finish. Automatic tethering normally starts when other network links are absent; not all USB Wi-Fi adapters support it. Do not disconnect working equipment or force tethering during a show.'],['Join the correct FPP Wi-Fi network','In your computer’s Wi-Fi menu, select the target device’s hotspot. The documented factory name is FPP and the documented default password is Christmas. Existing devices may have different credentials. Enter them only in the computer’s Wi-Fi dialog.'],['Open the tethering address','If using the documented default hotspot, browse to http://192.168.8.1 after joining it. Do not use this address while still on home Wi-Fi. If the home LAN overlaps that range or there are multiple FPP hotspots, confirm the device or consult the manual first.']]);
+ choices([
+ ['I joined the intended FPP hotspot','Open its setup interface and identify the device.',()=>observe('netVerify',{netAddress:'192.168.8.1',accessMethod:'FPP hotspot'})],
+ ['No hotspot appears or I cannot join it','Check support and connection state rather than re-imaging.',()=>observe('netRecovery',{issue:'hotspot'})]
+ ]);netSources();
+};
+screens.netFind=()=>{
+ title('Find the address of your FPP device','An IP address is the network address assigned to a device. Your computer needs the address of the intended FPP host, not the router or another controller.');
+ steps([['Check the device display if available','For example, a Kulp OLED may show a hostname and one or more IP addresses. Record the address for the intended interface (wired or wireless).'],['Check your router’s device list','Use its connected-devices or DHCP leases page on the trusted local network. Identify FPP using the known hostname, physical device/MAC label when available, or other corroboration. An old lease does not prove the device is online.'],['If needed, use the default name','A fresh FPP installation may respond to fpp.local. With multiple FPP devices or a renamed host, use the known address instead.']]);
+ choices([
+ ['I found the target’s IP address','Enter it and verify the interface in a separate browser tab.',()=>observe('netAddress')],
+ ['This is a new FPP device with a confirmed default hostname','Try fpp.local; do not assume any FPP page is the correct one.',()=>observe('netVerify',{netAddress:'fpp.local'})],
+ ['I still cannot identify a current address','Use the observed symptom to choose the next check.',()=>observe('netRecovery',{issue:'address'})]
+ ]);netSources();
+};
+screens.netAddress=()=>{
+ title('Enter the FPP device’s IP address','Use the current address from the intended device or its router entry. Example only: 192.168.1.42. Do not copy the example.');
+ const label=el('label','Device IPv4 address','field-label');label.htmlFor='device-ip';
+ const input=el('input',undefined,'address-input');input.id='device-ip';input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;input.placeholder='e.g. 192.168.1.42';input.value=state.netAddress&&isPrivateIPv4(state.netAddress)?state.netAddress:'';
+ const feedback=el('p','Only a standard private IPv4 address is accepted for this guided LAN link.','field-help');feedback.id='address-feedback';feedback.setAttribute('aria-live','polite');input.setAttribute('aria-describedby','address-feedback');
+ const next=button('Continue to verification',()=>{const value=input.value.trim();if(isPrivateIPv4(value))go('netVerify',{netAddress:value,networkResult:undefined})});
+ const update=()=>{const value=input.value.trim(),valid=isPrivateIPv4(value);next.disabled=!valid;input.setAttribute('aria-invalid',String(value.length>0&&!valid));feedback.textContent=valid?'The format is valid. This does not prove the device is reachable.':value?'Check the four numbers and the private address range. A link-local (169.254.x.x) or public address needs further guidance.':'Only a standard private IPv4 address is accepted for this guided LAN link.'};
+ input.addEventListener('input',update);$('screen').append(label,input,feedback);update();
+ actions(next,button('I do not have a suitable private IPv4 address',()=>observe('netRecovery',{issue:'address'}),'secondary'));netSources();
+};
+screens.netVerify=()=>{
+ title('Verify the correct FPP interface',connectionGoal()+'. You are opening the device yourself; the Assistant cannot test it automatically.');
+ const address=state.netAddress;
+ if(address==='fpp.local'||isPrivateIPv4(address)){
+  externalLink('Open http://'+address+' in a new tab','http://'+address+'/');
+ }
+ callout('Check the device, not just the page','Look for the FPP Status page or Initial Setup wizard. Confirm the hostname and current interface address against the device or router information. If another device opens or you cannot establish identity, stop. A loading page alone is not enough.');
+ const temporary=state.accessPurpose==='wifiSetup'||state.accessPurpose==='localOnly';
+ const labels=['I can see the FPP Status page or Initial Setup wizard.','I have confirmed the page belongs to the intended physical FPP device.'];
+ if(!temporary)labels.push('I reached it through the selected home-LAN connection, not through a temporary setup hotspot.');
+ gatedChecks(labels,temporary?'Confirm temporary FPP access':'Confirm network access',()=>{
+  if(state.accessPurpose==='wifiSetup')go('netWifiSafety',{networkResult:'Temporary access reported; home Wi-Fi not verified'});
+  else go('netComplete',{networkResult:state.accessPurpose==='localOnly'?'Local tether access reported; no LAN verified':state.networkScope==='staging'?'Staging LAN access reported; final network not configured':'Selected LAN access reported by user'});
+ });
+ choices([
+ ['The page did not open','Investigate the observed symptom.',()=>observe('netRecovery',{issue:'unreachable'})],
+ ['The page is not FPP or is a different FPP device','Do not make changes on that device.',()=>observe('netRecovery',{issue:'wrongDevice'})]
+ ]);netSources();
+};
+screens.netWifiSafety=()=>{
+ title('Prepare to change Wi-Fi settings','You have reached FPP temporarily. Before editing settings, establish a safe recovery path.');
+ callout('Protect existing settings','If this is an existing FPP installation, make a native FPP backup and record current network settings without recording passwords here. If the show is active, defer network changes. A fresh unused device does not require backing up a nonexistent show.',true);
+ gatedChecks(['This is a fresh install, or I have made a backup and recorded the current settings.','It is safe to interrupt access now, and I know how to return through a confirmed supported connection if needed.'],'Show Wi-Fi configuration instructions',()=>go('netWifiSetup'));
+ actions(button('Not safe to change settings now',()=>observe('netManual'),'secondary'));netSources();
+};
+screens.netWifiSetup=()=>{
+ title('Configure FPP to join your home Wi-Fi','You have temporary access, not a verified home-network connection. Use the native FPP interface on the separate browser tab.');
+ callout('Before changing network settings','On an existing show, record its current network settings and make an FPP backup first. Proceed only when it is safe to interrupt access and you have a recovery path. Never share or enter your Wi-Fi password in this Assistant.',true);
+ steps([['Complete FPP’s Initial Setup if prompted','Follow the native wizard and the official manual. For an existing device already set up, do not reset it.'],['Open Status/Control → Network','Choose the wireless interface (typically wlan0) and confirm the Wi-Fi regulatory domain matches your country. If the interface is missing, check adapter support.'],['Enter the home Wi-Fi details in FPP','Choose the correct home SSID and enter its password there. Many adapters support only 2.4 GHz; use a compatible network, not an isolated guest network.'],['Use DHCP for a simple home LAN','For a fresh setup choose DHCP; the router assigns the address. Do not invent an IP, netmask, DNS, gateway or enable FPP’s DHCP server. Preserve known existing settings unless a change is necessary.'],['Save and apply','Use Update Interface and follow the FPP version’s instructions. For v10, review global network settings and reboot when safe if required. Keep Wi-Fi tethering available for recovery; automatic fallback, rather than forced Enabled, allows FPP to join home Wi-Fi. If switching from a temporary wire, disconnect that cable at the planned transition so two active interfaces do not share the same subnet.']]);
+ choices([
+ ['I saved the intended Wi-Fi settings and applied them safely','Now reconnect through the home LAN and check the new address.',()=>observe('netReconnect',{accessPurpose:'lan',accessMethod:'Wi-Fi',networkResult:'Wi-Fi settings reported applied; not yet verified'})],
+ ['I cannot locate the wireless interface or cannot safely make the change','Preserve the existing configuration.',()=>observe('netManual')],
+ ['I lost my temporary access before finishing','Recover access before making more changes.',()=>observe('netRecovery',{issue:'changed'})]
+ ]);netSources();
+};
+screens.netReconnect=()=>{
+ title('Reconnect through your home network','Changing FPP’s network can invalidate the previous address and browser tab.');
+ steps([['Reconnect your computer','Leave the temporary FPP hotspot if used and join the same trusted home LAN. Stay on this Assistant page.'],['Find FPP’s current Wi-Fi address','Wait for the device to reconnect. Check its display or the router’s device list for the new wireless address; the old tether or Ethernet address may no longer work.'],['Verify again','Open the newly identified address and confirm that it is the intended FPP device. Do not assume that an address assignment proves browser access.']]);
+ choices([
+ ['I found FPP’s new Wi-Fi IP address','Verify access over the intended home LAN.',()=>observe('netAddress')],
+ ['I need help finding its new address','Check the target device and router list.',()=>observe('netFind')],
+ ['FPP did not reconnect to the home network','Recover temporary access and investigate the specific problem.',()=>observe('netRecovery',{issue:'changed'})]
+ ]);netSources();
+};
+const RECOVERY=[
+ ['power','No power or boot indication','Check the manufacturer’s power supply/boot indicators, seating of the correct card with power off, and allow first boot to finish. A blank display is not conclusive. If power or boot is still unconfirmed, stop and use board-specific support.'],
+ ['link','Ethernet has no physical link','Confirm the port is genuine Ethernet, the router port is LAN, and the cable is seated. Try one known-good Ethernet cable or known-good LAN port, one change at a time, only if safe. Link lights alone do not establish an IP address.'],
+ ['address','No suitable/current IP address','Check the intended interface, device display and router’s current lease list. A 169.254 address may indicate no DHCP lease; a stale router entry is not proof of connectivity. Do not assign a random static address, change the router or enable FPP DHCP.'],
+ ['unreachable','Address found but browser cannot connect','Confirm the computer is on the same trusted LAN and the IP belongs to the intended interface. Use http:// and the verified IP rather than a stale bookmark. Guest-network isolation, a VPN or a separate subnet may block access; do not disable protection or alter the router blindly. A failed browser request does not prove the card is bad.'],
+ ['wrongDevice','Wrong device or duplicate hostname','Stop before changing anything. Identify the physical target from its display, router information and confirmed hostname/MAC details. Use its unique current address; names such as fpp.local may resolve to another player.'],
+ ['hotspot','Wi-Fi hotspot missing or unable to join','Confirm the board/adapter supports access-point mode and the device has booted. Automatic tethering may not start if another link exists. Use board-specific instructions if there is a conflict or changed hotspot password; do not force tethering on a working show. A temporary Ethernet connection may be an alternative.'],
+ ['changed','Lost access after changing network settings','The previous address may no longer be valid. Check the new interface address, then reconnect your computer to the intended network. If Wi-Fi did not join, recover using the prior verified method or the board’s supported hotspot when safe; compare saved settings, SSID and password in FPP. Do not reset or re-image solely because the address changed.']
+];
+screens.netRecovery=()=>{
+ title('What did you observe?','Select the actual symptom, not a suspected root cause. Change one thing at a time and repeat the same verification.');
+ const picked=RECOVERY.find(r=>r[0]===state.issue);
+ if(picked){
+  callout(picked[1],picked[2],true);
+  const hotspot=state.accessMethod==='FPP hotspot';
+  choices([
+   ...(hotspot?[['I can retry the supported FPP hotspot','Return to the hotspot instructions and verify identity again.',()=>observe('netHotspot')]]:[['I found a current address / corrected the connection','Go back to finding and verifying the intended FPP address.',()=>observe('netFind')]]),
+   ...(state.networkPath?.includes('Wi-Fi')||hotspot?[['I need to recover via a temporary connection','Try a supported Ethernet or hotspot setup route; do not mark home Wi-Fi as connected.',()=>state.networkScope==='localOnly'?observe('netAdvanced'):observe('netWifi',{accessPurpose:'lan',accessMethod:'Wi-Fi'})]]:[]),
+   ['A different symptom is present','Choose the new observed condition.',()=>observe('netRecovery',{issue:undefined})],
+   ['Still unresolved','Preserve configuration and collect evidence for a helper.',()=>observe('netManual')]
+  ]);
+ }else choices(RECOVERY.map(([id,label,detail])=>[label,'',()=>observe('netRecovery',{issue:id})]));
+ netSources();
+};
+screens.netManual=()=>{
+ title('Pause and collect the evidence','The next safe action depends on the exact board, adapter or network topology.');
+ para('Record the FPP host model/revision, intended connection method, documented power/boot indicators, actual interface address if known, router or display observations, and exact browser error. Note prior changes and their outcome. Do not include passwords or other credentials.');
+ callout('Preserve the working configuration','If the device is on a live show or an unfamiliar isolated network, do not change addressing, enable routing/DHCP, disconnect existing links, reset settings or re-image it without an agreed plan. For USB tethering, consult the exact board and FPP-release documentation first; support and wiring requirements vary.',true);
+ actions(button('Review connection methods',()=>netChoose('connect')));netSources('netOverview', 'netSeparate');
+};
+screens.netComplete=()=>{
+ const staged=state.networkScope==='staging',local=state.accessPurpose==='localOnly';
+ title(local?'Local FPP access confirmed':staged?'Temporary network access confirmed':'FPP network access confirmed','Based on the checks you reported, the intended FPP interface opened.');
+ callout('Connection result',local?'The local tether worked. Home LAN, internet access and any future show network have not been verified.':staged?'The staging LAN worked. The final dedicated or dual-interface network has not been configured or verified.':'The selected home-LAN connection worked. Internet access, DNS, show traffic and controller communication are separate checks for later.');
+ para('If the address changes, find the current device address again. Once your network design is settled, preserve the current settings before further configuration.');
+ actions(button('Continue to FPP configuration',()=>go('configure')));netSources();
+};
+screens.configure=()=>{title('Configure your show','You have reached the handoff to configuration.');para('Open the known local FPP interface in your browser. Use its setup instructions, or the locally installed FPP Assistant if available.');if(state.networkResult)callout('Connection handoff',state.networkResult+'. '+(state.networkScope==='staging'||state.networkScope==='localOnly'?'The intended show network has not been established; do not deploy based on this limited connection.':'Controller communication and show operation are not yet validated.'));callout('What comes next','Confirm network settings, Player versus Remote mode and your equipment before configuring outputs. Detailed interactive configuration and validation in the standalone Do track are future work.');sources('quick','project')};
 screens.solve=()=>{title('Identify the symptom','Describe what is not working before changing settings.');para('If your local FPP interface is accessible, use the installed Assistant for read-only diagnostics. The existing seven troubleshooting workflows remain in the native Assistant.');sources('project')};
 screens.helper=()=>{title('Establish the caller’s starting point','Ask whether the caller has installed FPP and can open its interface. Do not assume their hardware or configuration matches yours.');actions(button('Choose the caller’s starting point',restart));sources('project')};
 $('restart').addEventListener('click',restart);render();
