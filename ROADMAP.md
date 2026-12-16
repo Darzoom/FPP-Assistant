@@ -54,3 +54,6 @@ Owner identifies Raspberry Pi Imager as the currently recommended imaging utilit
 
 ### Standalone delivery decision — 2026-12-16
 Proceed with browser-based standalone Assistant, intended for GitHub Pages managed static hosting, with optional downloadable offline HTML. No dedicated server, accounts, backend or additional desktop runtime. Develop and test before publication. Initial milestone: beginner entry point and guided lifecycle routing; verify hardware-specific instructions against official sources before release. Native plugin remains the local diagnostic component.
+
+### Integrated education — owner approved 2026-12-16
+Teach concepts before decisions that depend on them. Establish familiarity before hardware identification; explain xLights sequencing, FPP playback, pixel control, separate and combined hosts. Introduce Player/Remote, addressing, protocols, channels and audio at relevant decisions. Allow experienced users to bypass explanations. Keep guidance contextual, beginner-friendly and evidence-led. Initial familiarity routing is implemented; detailed lessons, helper parity and acceptance testing remain pending.
