@@ -29,6 +29,12 @@
 #fpp-assistant .as-footer{border-top:1px solid #334155;margin-top:24px;padding-top:12px;font-size:13px;color:#a9bdd3}
 #fpp-assistant [hidden]{display:none!important}
 @media(max-width:600px){#fpp-assistant{padding:16px;margin:8px auto}#fpp-assistant .as-status{grid-template-columns:repeat(2,minmax(0,1fr))}#fpp-assistant .as-status article{padding:12px}#fpp-assistant .as-status strong{font-size:19px}}
+#fpp-assistant .as-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0}
+#fpp-assistant .as-choices button{text-align:left;min-height:60px;margin:0!important}
+#fpp-assistant progress{width:100%;height:10px;accent-color:#60a5fa}
+#fpp-assistant .as-results{margin-top:20px}
+#fpp-assistant .as-unknown{border-left:3px solid #94a3b8;background:#1e3047;padding:12px;border-radius:4px}
+#fpp-assistant .as-finding p:first-child{font-weight:600}
 </style>
 <div id="fpp-assistant">
 <header class="as-brand"><span class="as-logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></span><div><strong>FPP Assistant</strong><small>Show configuration &amp; diagnostics</small></div><small class="as-version">v0.3 preview</small></header>
