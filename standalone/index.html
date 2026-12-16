@@ -13,4 +13,21 @@ const routes=[
 ];
 const choices=document.getElementById('choices');
 for(const [label,description,heading,guidance] of routes){const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');const strong=document.createElement('strong');strong.textContent=label;const small=document.createElement('small');small.textContent=description;b.append(strong,small);b.addEventListener('click',()=>{for(const other of choices.children)other.setAttribute('aria-pressed',String(other===b));document.getElementById('heading').textContent=heading;document.getElementById('guidance').textContent=guidance;document.getElementById('next').hidden=false;});choices.append(b);}
+
+const hardware=document.createElement('section');hardware.hidden=true;
+const hwTitle=document.createElement('h2');hwTitle.textContent='What device will you be running FPP on?';hardware.append(hwTitle);
+const hwIntro=document.createElement('p');hwIntro.textContent='Select your equipment. If you are unsure, we will help you identify it.';hardware.append(hwIntro);
+const hwChoices=document.createElement('div');hwChoices.className='choices';hardware.append(hwChoices);
+const hwResult=document.createElement('p');hwResult.setAttribute('aria-live','polite');hardware.append(hwResult);
+const devices=[
+['Raspberry Pi','Look for the exact Raspberry Pi model printed on the board or packaging. Record the model before selecting an FPP image.'],
+['BeagleBone','Identify the exact BeagleBone board and any attached controller or cape. Board and storage requirements must be verified before imaging.'],
+['Kulp Controller','Locate the controller model and revision on the board or packaging. Identify the installed FPP host using the manufacturer documentation; do not assume every Kulp uses the same host.'],
+['Other FPP-compatible hardware','Record the manufacturer, model and revision. Check official FPP support before selecting an image.'],
+['I have not purchased my equipment','Start with your intended show size, controller arrangement and playback needs. Review supported FPP hardware before purchasing.'],
+['I am not sure','With power disconnected, inspect accessible labels or consult your purchase receipt and manufacturer documentation. Ask a helper if you cannot identify the exact model. Do not flash an unidentified device.']
+];
+for(const [label,help] of devices){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>{for(const other of hwChoices.children)other.setAttribute('aria-pressed',String(other===b));hwResult.textContent=help+' Hardware-specific image and installation guidance is pending verification.';});hwChoices.append(b);}
+document.getElementById('next').after(hardware);
+for(const [index,b] of Array.from(choices.children).entries()){b.addEventListener('click',()=>{hardware.hidden=index!==0&&index!==1;hwResult.textContent='';for(const other of hwChoices.children)other.setAttribute('aria-pressed','false');});}
 </script></body></html>
