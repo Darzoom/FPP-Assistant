@@ -76,6 +76,13 @@ const SOURCES={
  channelIn:['FPP channel inputs','https://manual.falconplayer.com/052-channel-inputs/'],
  kulpOutput:['Kulp output configuration','https://kulplights.com/manuals/software/outputs/'],
  artnetSpec:['Art-Net protocol specification','https://art-net.org.uk/downloads/art-net.pdf'],
+ status:['FPP Status page','https://manual.falconplayer.com/012-status/'],
+ testing:['FPP Display Testing','https://manual.falconplayer.com/030-testing/'],
+ health:['FPP Help and troubleshooting','https://manual.falconplayer.com/064-help-troubleshooting/'],
+ fileManager:['FPP File Manager','https://manual.falconplayer.com/034-file-manager/'],
+ playlists:['FPP Playlists','https://manual.falconplayer.com/036-playlists/'],
+ scheduler:['FPP Scheduler','https://manual.falconplayer.com/038-scheduler/'],
+ kulpPower:['Kulp hardware and power guidance','https://kulplights.com/manuals/hardware/power/'],
  sacnLimits:['sACN universe addressing reference','https://www.etcconnect.com/WebDocs/Controls/EosFamilyOnlineHelp/en/Content/06_Patch/Patch_Protocols.htm']
 };
 // Reviewed against the official FPP v10 manual and release listings on 2026-12-16.
@@ -123,13 +130,14 @@ function steps(items){const ol=el('ol',undefined,'steps');for(const [heading,det
 function gatedChecks(labels,label,next){const group=el('div',undefined,'checks');const boxes=labels.map(text=>{const l=el('label'),i=el('input');i.type='checkbox';l.append(i,document.createTextNode(text));group.append(l);return i});const advance=button(label,next);advance.disabled=true;for(const i of boxes)i.addEventListener('change',()=>{advance.disabled=!boxes.every(b=>b.checked)});$('screen').append(group);actions(advance)}
 function stop(heading,desc,body,keys){title(heading,desc);callout('Pause here',body,true);sources(...keys)}
 function render(){
- const stage=NETWORK_SCREENS.has(current)?1:CONFIG_SCREENS.has(current)?(state.cfgReturn==='wifi'?1:2):OUTPUT_SCREENS.has(current)?2:current==='solve'?4:0;
+ const stage=NETWORK_SCREENS.has(current)?1:CONFIG_SCREENS.has(current)?(state.cfgReturn==='wifi'?1:2):OUTPUT_SCREENS.has(current)?2:VALIDATION_SCREENS.has(current)?3:current==='solve'?4:0;
  $('progress').replaceChildren(...['Install','Connect','Configure','Validate','Troubleshoot'].map((s,i)=>{const n=el('span',s);if(current!=='home'&&i===stage)n.setAttribute('aria-current','step');return n}));
- $('workspace').classList.toggle('home',current==='home');$('restart').hidden=current==='home';$('screen').replaceChildren();
- if(history.length){const b=button('← Back',back,'secondary');b.style.marginBottom='18px';$('screen').append(b)}
+ const activeRun=VAL_RUNS.has(current)||(current==='valIssue'&&state.valIssue?.active);
+ $('workspace').classList.toggle('home',current==='home');$('restart').hidden=current==='home'||activeRun;$('screen').replaceChildren();
+ if(history.length&&!activeRun){const b=button('← Back',back,'secondary');b.style.marginBottom='18px';$('screen').append(b)}
  screens[current]();
  const summary=$('summary');summary.replaceChildren(el('h3','Your setup'));
- const rows=[['Starting point',routes.find(r=>r[0]===state.route)?.[1]],['Equipment',state.equipment],['Host board',state.board],['Image family',state.image],['Storage',state.storage],['Install status',state.status],['Network plan',state.networkTarget],['FPP connection',state.networkPath],['Access method',state.accessMethod],['Address '+(CONFIG_SCREENS.has(current)?'(last network check)':'being checked'),state.netAddress],['Connection result',state.networkResult],['Intended FPP mode',ROLES[state.cfgRole]?.mode],['Playback role',ROLES[state.cfgRole]?.label],['Planned hostname',state.cfgName],['Time source',TIME_PLANS[state.cfgTime]?.[0]],['Local output hardware',state.cfgHardware==='none'?'No cape/HAT expected':state.cfgCape||state.cfgHardware],['Local audio',state.cfgAudio==='local'?(AUDIO_DEVICES[state.cfgAudioDevice]?.[0]||'This FPP'):state.cfgAudio==='elsewhere'?'Handled elsewhere':state.cfgAudio==='none'?'Not required':undefined],['Device configuration result',state.cfgResult],['Output review device',state.outName],['Output review role',ROLES[state.outRole]?.label],['Output review routes',state.outRoutes?.map(k=>ROUTE_LABELS[k]).join('; ')],['Checked mapping entries',state.outAudits?.length?String(state.outAudits.length):undefined],['Controller mapping result',state.outResult]];
+ const rows=[['Starting point',routes.find(r=>r[0]===state.route)?.[1]],['Equipment',state.equipment],['Host board',state.board],['Image family',state.image],['Storage',state.storage],['Install status',state.status],['Network plan',state.networkTarget],['FPP connection',state.networkPath],['Access method',state.accessMethod],['Address '+(CONFIG_SCREENS.has(current)?'(last network check)':'being checked'),state.netAddress],['Connection result',state.networkResult],['Intended FPP mode',ROLES[state.cfgRole]?.mode],['Playback role',ROLES[state.cfgRole]?.label],['Planned hostname',state.cfgName],['Time source',TIME_PLANS[state.cfgTime]?.[0]],['Local output hardware',state.cfgHardware==='none'?'No cape/HAT expected':state.cfgCape||state.cfgHardware],['Local audio',state.cfgAudio==='local'?(AUDIO_DEVICES[state.cfgAudioDevice]?.[0]||'This FPP'):state.cfgAudio==='elsewhere'?'Handled elsewhere':state.cfgAudio==='none'?'Not required':undefined],['Device configuration result',state.cfgResult],['Output review device',state.outName],['Output review role',ROLES[state.outRole]?.label],['Output review routes',state.outRoutes?.map(k=>ROUTE_LABELS[k]).join('; ')],['Checked mapping entries',state.outAudits?.length?String(state.outAudits.length):undefined],['Controller mapping result',state.outResult],['Validation device',state.valName],['Validation role',ROLES[state.valRole]?.label],['Validation environment',state.valEnvironment],['Validation scope',state.valScope],['Observed output samples',state.valSamples?.length?String(state.valSamples.length):undefined],['Validation result',state.valResult]];
  const dl=el('dl');for(const [k,v] of rows){if(v)dl.append(el('dt',k),el('dd',v))}if(dl.children.length)summary.append(dl);else summary.append(el('p','Your choices will appear here.'));
  $('title').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});
 }
@@ -510,6 +518,7 @@ screens.configure=()=>{
  ['FPP is already on the Status page; I need to configure it','Review the intended role and settings before changing anything.',()=>configStart('setup')],
  ['Review an existing configuration without changes','Compare recorded intentions with the current FPP values; preserve all settings.',()=>configStart('review')],
  ['Review controller and FPP Connect settings','Go directly to the read-only controller/output mapping review if this device’s foundational settings are already known.',()=>startOutputs('review',false)],
+ ['Validate a running FPP setup','Run scoped, observed health, output, playback, synchronization and scheduler checks once the intended configuration is known.',()=>valStart(false)],
  ['I cannot reach the correct FPP device','Return to connection guidance first.',()=>netChoose('connect')]
  ]);configSources();
 };
@@ -1010,8 +1019,8 @@ screens.outFinal=()=>{
  if(limited)callout('Unresolved routes remain',(state.outDeferred||[]).map(k=>ROUTE_LABELS[k]).join('; ')+'. Complete board-specific or network-design verification before deployment.',true);
  if(state.networkScope==='staging'||state.networkScope==='localOnly'||!state.networkResult)para('The intended controller network was not verified by an end-to-end connection test in this session.');
  if(state.cfgTime==='manual')para('Clock reliability also remains unresolved. Do not rely on scheduled playback.');
- callout('Still required before calling the show operational','Verify actual data/port output with a safe test, verify sequence and media files, check synchronization where used, and test a controlled playlist/schedule. This release does not automatically enable tests, upload files, start playback or verify lights.');
- actions(button('Review another FPP device',()=>startOutputs(state.outIntent,false)),button('Return to start',restart,'secondary'));outSources('multisync');
+ callout('Still required before calling the show operational','Verify actual data/port output with a safe test, verify sequence and media files, check synchronization where used, and test a controlled playlist/schedule. The Assistant guides the checks but does not enable tests, upload files, start playback or verify lights automatically.');
+ actions(...(limited?[]:[button('Continue to operational validation',()=>valStart(true))]),button('Review another FPP device',()=>startOutputs(state.outIntent,false),'secondary'),button('Return to start',restart,'secondary'));outSources('multisync');
 };
 const OUT_ISSUES={
  role:['Resolve the FPP role and route','Confirm the intended Player/Remote mode, the actual data source, and where sequences are stored. Role and output routing are related but not interchangeable.'],
@@ -1029,6 +1038,273 @@ screens.outIssue=()=>{
  callout('Next safe check',detail,true);para('For a helper, record the actual controller/FPP model, software versions, show directory identity, the expected and observed values and any action already taken. Do not share private backup files or credentials.');
  actions(button('Return to previous decision',back));outSources('channelIn','multisync');
 };
+// Operational validation: all evidence is user-reported; the page never contacts a device.
+const VALIDATION_SCREENS=new Set(['valEntry','valRole','valIdentity','valScope','valSafety','valHealth','valOutputTarget','valOutputRun','valOutputReview','valMedia','valFiles','valPlayback','valScheduleChoice','valClock','valSchedule','valIssue','valFinal']);
+const VALIDATION_FIELDS={valRole:undefined,valName:undefined,valScope:undefined,valEnvironment:undefined,valTargets:undefined,valChecks:undefined,valSamples:undefined,valTarget:undefined,valIncidents:undefined,valMedia:undefined,valTest:undefined,valIssue:undefined,valIssueNote:undefined,valResult:undefined};
+const VAL_STAGES={health:'Device health',output:'Controlled output',files:'Sequence and media',playback:'Playback / live input',sync:'MultiSync',schedule:'Scheduling'};
+const VAL_RUNS=new Set(['valOutputRun','valPlayback','valSchedule']);
+function valTitle(label,detail){title(label,detail)}
+function valSync(){return ['sync','mixed','remote'].includes(state.valRole)}
+function valPlayer(){return ROLES[state.valRole]?.mode==='Player'}
+function valStart(handoff=false){go('valEntry',{...VALIDATION_FIELDS,valChecks:{},valSamples:[],valIncidents:[],...(handoff?{valRole:state.outRole,valName:state.outName}:{})})}
+function valMark(next,updates,patch={}){go(next,{valChecks:{...(state.valChecks||{}),...updates},valIssue:undefined,valIssueNote:undefined,valResult:undefined,...patch})}
+function valPass(detail){return {status:'Observed pass',detail}}
+function valNA(detail){return {status:'Not applicable',detail}}
+function valDeferred(detail){return {status:'Not tested',detail}}
+function valGuardedFields(fields,checks,label,callback,extra=()=>true){
+ const inputs=fields.map(([id,name,placeholder,max,initial])=>textField(id,name,placeholder,max,initial||''));
+ const boxes=checkboxBlock(checks.map((text,i)=>['v'+i,text]));
+ const next=button(label,()=>{if(!next.disabled)callback(inputs.map(({i})=>i.value.trim()))});
+ function update(){
+  const valid=inputs.every(({i},idx)=>i.value.trim().length>0&&i.value.trim().length<=fields[idx][3]&&!/[\x00-\x1f\x7f]/.test(i.value));
+  next.disabled=!valid||!extra(inputs.map(({i})=>i.value.trim()))||!boxes.every(([,i])=>i.checked);
+  for(const {feedback} of inputs)feedback.textContent='Enter a short label from your actual setup; no passwords or private file contents.';
+ }
+ for(const {i} of inputs)i.addEventListener('input',update);for(const [,i] of boxes)i.addEventListener('change',update);update();actions(next);
+}
+function valIssue(stage,kind,retry,active=false){
+ // Clear the failed and dependent observations; never carry a previous pass across a failed recheck.
+ const ordered=['health','output','files','playback','sync','schedule'];
+ let start=ordered.indexOf(stage);
+ if(retry==='valFiles')start=Math.min(start,2);
+ if(stage==='sync')start=Math.min(start,3);
+ const remaining=Object.fromEntries(Object.entries(state.valChecks||{}).filter(([key])=>ordered.indexOf(key)<start));
+ // Streamed inputs have no local files; the skipped status remains role-specific.
+ if(state.valRole==='input'&&state.valChecks?.files)remaining.files=state.valChecks.files;
+ go('valIssue',{valIssue:{stage,kind,retry,active},valChecks:remaining,valSamples:start<=1?[]:state.valSamples,valIssueNote:undefined,valResult:undefined});
+}
+function valLeaveRunWarning(schedule=false){
+ callout('Before leaving this test','In the native interface, '+(schedule?'stop any active test playback, disable or remove only the temporary test schedule, and confirm the previous schedule is restored. ':'end the controlled test at its source and confirm any affected outputs return to their intended safe idle state. ')+'Confirm this before leaving the test step or closing/reloading this page. In-app Back and Start over are hidden during the test; browser navigation cannot be prevented. The Assistant cannot stop physical outputs.',true);
+}
+screens.valEntry=()=>{
+ valTitle('Validate a running FPP setup','A working web interface does not prove that lights, sequences, sound, synchronization or schedules work.');
+ callout('How we will validate','Make one controlled observation at a time, record the actual result, and stop if it differs from the expected result. You operate native FPP and controller interfaces. This Assistant never runs a test, reads a device, uploads a file or changes settings.');
+ if(state.valName){
+  callout('Controller mapping handoff',state.valName+' — '+ROLES[state.valRole].label+'. '+state.outResult+'.');
+  if(state.outDeferred?.length){
+   callout('Resolve deferred mappings first','These unresolved routes must be independently checked before any output test: '+state.outDeferred.map(k=>ROUTE_LABELS[k]).join('; ')+'. Return to the mapping review and resolve the actual differences, or use manufacturer-specific guidance. No operational pass is available for an unresolved route.',true);
+   actions(button('Return to the mapping result',back),button('Return to start',restart,'secondary'));return;
+  }
+  actions(button('Validate this FPP device',()=>go('valIdentity')));
+ }else actions(button('Identify the device being tested',()=>go('valRole')));
+ sources('status','testing','health','scheduler');
+};
+screens.valRole=()=>{
+ valTitle('What is this FPP device responsible for?','Choose the role you already confirmed in native FPP. Do not change the role to fit a test.');
+ choices(Object.entries(ROLES).map(([id,r])=>[r.mode+' — '+r.label,r.reason,()=>go('valIdentity',{valRole:id})]).concat([['The role or routing is still unclear','Go back to the configuration/mapping review before operating outputs.',()=>valIssue('health','role','valRole')]]));
+ sources('overview','multisync');
+};
+screens.valIdentity=()=>{
+ valTitle('Confirm the validation target','Use the unique actual hostname shown in native FPP. The test must be for the intended device, not simply the first device on the network.');
+ valGuardedFields([['val-host','Confirmed device hostname','Example: ShowPlayer',63,state.valName]],[
+  'I confirmed the physical FPP identity, actual role and FPP 10.x version in its native UI.',
+  'I have independently verified the relevant xLights/controller/FPP mapping and device foundation, including all intended active routes; no unresolved mapping is included in this test.'
+ ],'Continue to test scope',([host])=>go('valScope',{valName:host}),([host])=>validHostname(host)&&(!state.valName||host.toLowerCase()===state.valName.toLowerCase())&&!(state.outDeferred?.length&&state.outName?.toLowerCase()===host.toLowerCase()));
+ actions(button('I cannot confirm these prerequisites',()=>valIssue('health','role','valIdentity'),'secondary'));sources('status','channelOut','fppConnect');
+};
+screens.valScope=()=>{
+ valTitle('Define the scope of this test','What installation and actual outputs are you going to observe? A scoped test is not a certification of the entire show.');
+ if(['staging','localOnly'].includes(state.networkScope))callout('Earlier connection was limited','Earlier access was a staging LAN or temporary tether. Test only an independently confirmed network and label bench results correctly; do not infer deployment readiness.',true);
+ choices([
+  ['Test on the intended installed show network','The actual network, output targets and their physical locations have been independently confirmed.',()=>go('valSafety',{valEnvironment:'Installed show network'})],
+  ['Test a bench or staging setup','Only report operation on the bench/staging configuration. Results do not establish final network or installed show operation.',()=>go('valSafety',{valEnvironment:'Bench / staging only'})],
+  ['The actual network or targets are not confirmed','Resolve the connection and mapping first. Do not run a blind output test.',()=>valIssue('health','network','valScope')]
+ ]);sources('netOverview','netSeparate','channelOut');
+};
+screens.valSafety=()=>{
+ valTitle('Prepare a safe, controlled test','Agree on what should light up, which equipment is in scope, and how you will stop it. Use a test window away from the public and active show.');
+ valGuardedFields([['val-scope','Test scope (area or setup)','Example: Front-yard test',80,state.valScope],['val-targets','Intended output targets / paths','Example: tree port 1; YardRemote; DDP arch',160,state.valTargets]],[
+  'I control this setup and have permission to test now; there is no running show, overlapping scheduler entry, other test mode, or competing output source.',
+  'I saved the current settings and required show files, or this is a new unused test setup; I know how to stop each test and restore temporary settings.',
+  'I independently confirmed the actual network and all in-scope output destinations; unexpected or unknown outputs are not acceptable.',
+  'I verified the manufacturer’s power and wiring requirements for this equipment. I will not handle energized wiring, exceed equipment limits, use all-channel/full-white tests, or proceed with a damaged or unsafe setup.'
+ ],'Continue to device health',([scope,targets])=>go('valHealth',{valScope:scope,valTargets:targets}));
+ actions(button('I cannot safely establish a test window',()=>valIssue('health','safety','valSafety'),'secondary'));sources('backup','testing','kulpPower');
+};
+screens.valHealth=()=>{
+ valTitle('Check device health before testing','Compare the actual FPP Status page and the relevant health/diagnostic information. Check only the intended devices and use native, read-only observations.');
+ steps([
+  ['Status','Confirm the expected FPP version, hostname and actual role; the daemon is running and the device is idle before a test.'],
+  ['Health and storage','Review Help → System Health Check (FPP 10), relevant warnings, available storage and attached hardware. An unexplained fault, missing hardware or insufficient space is a stop condition.'],
+  ['Communication','Confirm the intended sender and each in-scope controller or Remote is accessible using its documented interface or manufacturer-supported check; association or discovery alone is not proof that lighting data arrives.']
+ ]);
+ gatedChecks(['The expected FPP daemon and devices are available; no relevant unexplained health, storage or hardware fault remains.','All in-scope paths have confirmed identity and communication; the expected native playback/test state is idle.','I verified the actual scope and safe window again.'],'Record device health observations',()=>valMark('valOutputTarget',{health:valPass('Native status, relevant health/storage and target communication checked; idle before test.')}));
+ actions(button('Daemon, storage or health issue',()=>valIssue('health','health','valHealth'),'secondary'),button('A device or network route is unavailable',()=>valIssue('health','network','valHealth'),'secondary'));sources('status','health','multisync');
+};
+screens.valOutputTarget=()=>{
+ valTitle('Choose one controlled output target','A test pattern isolates the physical output path before introducing a sequence, media, sync or schedule. Work on one known, low-intensity, bounded target at a time.');
+ para('For each relevant output path, identify a representative prop/port/controller. Use the native output controller for that path: on a MultiSync Player with no attached ports, test each Remote’s relevant output locally, not all Remotes at once. Specialty hardware needs the manufacturer’s safe, bounded procedure.');
+ valGuardedFields([['val-target','Exact test device, port or prop','Example: YardRemote port 7 / ornament',80],['val-expected','Expected result / count / range','Example: 20 known RGB pixels in correct order',100]],[
+  'I confirmed the actual port or range and physical expected result against the known layout. I can isolate this target with a documented low-intensity test, without affecting other outputs.'
+ ],'Review the controlled output test',([target,expected])=>go('valOutputRun',{valTarget:{target,expected}}),([target])=>!(state.valSamples||[]).some(s=>s.target.toLowerCase()===target.toLowerCase()));
+ actions(button('I cannot isolate a safe test target',()=>valIssue('output','unsafe','valOutputTarget'),'secondary'));sources('testing','channelOut','kulpDocs');
+};
+screens.valOutputRun=()=>{
+ valTitle('Observe the selected output',state.valTarget.target+' — expected: '+state.valTarget.expected+'.');
+ valLeaveRunWarning();
+ steps([
+  ['Select the exact target','Use FPP Status/Control → Display Testing on a suitable device, or its documented controller test. Keep MultiSync test extension off. Confirm the exact bounded model/channel range; do not use an all-port hardware test or all-channel pattern.'],
+  ['Test briefly','Only if the actual native controls allow a verified low-intensity, bounded test, select that range and enable test mode. Observe the expected pixels/segments, colors and location; do not change mappings to make a test succeed. For complex outputs use the manufacturer’s documented safe method. If you cannot limit intensity/range, do not enable it.'],
+  ['End the test','Disable Enable Test Mode (or the supported controller test) and confirm the intended safe idle state. A test pattern succeeding does not verify sequence playback.']
+ ]);
+ gatedChecks(['Only the selected intended output responded, including the expected count/range, position and colors; no unexpected lights or faults occurred.','I stopped the test at its source, confirmed test mode is off on affected devices and the outputs are safely idle.'],'Record this observed output test',()=>valMark('valOutputReview',{},{valSamples:[...(state.valSamples||[]),{...state.valTarget,detail:'Expected bounded output observed; test stopped.'}]}));
+ actions(button('No output',()=>valIssue('output','noOutput','valOutputTarget',true),'secondary'),button('Partial output, wrong color or wrong target',()=>valIssue('output','wrongOutput','valOutputTarget',true),'secondary'),button('Unsafe, unexpected behavior or cannot stop',()=>valIssue('output','unsafe','valOutputTarget',true),'secondary'),button('Cancel without recording a pass',()=>valIssue('output','cancel','valOutputTarget',true),'secondary'));sources('testing','channelOut','kulpDocs');
+};
+screens.valOutputReview=()=>{
+ valTitle('Review your controlled output tests','The list reflects only the specific targets you reported testing.');
+ for(const s of state.valSamples||[])callout(s.target,s.expected+' — '+s.detail);
+ actions(button('Test another output target',()=>go('valOutputTarget'),'secondary'));
+ gatedChecks(['Every relevant in-scope output path has a representative safe test recorded; remaining scopes are excluded, not assumed.','All tests are stopped; no unexpected response or unresolved fault remains.'],'Continue to playback preparation',()=>valMark('valMedia',{output:valPass(state.valSamples.length+' representative target(s) checked; not a complete port or pixel audit.')}));
+ sources('testing','channelOut');
+};
+screens.valMedia=()=>{
+ valTitle('Identify the actual playback and media path','A test pattern does not use your rendered show file. Next verify the real playback path.');
+ if(state.valRole==='input'){
+  callout('Live data input, not local FSEQ playback','This FPP receives channel values from an intentional source. Local sequence/media and MultiSync tests are not applicable to this device’s receiving role. Any separate audio playback must be validated at its own source.');
+  actions(button('Continue to incoming-data test',()=>valMark('valFiles',{files:valNA('Local FSEQ/media not required for streamed input role.'),sync:valNA('Live channel input is not MultiSync.')},{valMedia:'input'})));
+ }else choices([
+  ['This FPP plays local audio/video','Verify the exact local media and sound/display device, including media transitions if used.',()=>go('valFiles',{valMedia:'local'})],
+  ['Audio/video is produced by another device','Verify matching local FSEQ here; explicitly check required media at the actual source during the playback test.',()=>go('valFiles',{valMedia:'elsewhere'})],
+  ['This test requires lighting only','No audio/video result will be claimed. Verify a known lighting sequence.',()=>go('valFiles',{valMedia:'none'})]
+ ]);sources('status','fileManager','playlists','multisync');
+};
+screens.valFiles=()=>{
+ const input=state.valRole==='input';
+ valTitle(input?'Prepare the actual live source':'Verify the test sequence and media first',input?'Report the actual sender and its intended target; do not start a second competing source.':'In xLights and native FPP, compare actual files before attempting playback. Do not upload or re-render merely because something might be missing.');
+ if(input){
+  steps([['Inspect the sender','Confirm the actual source, destination, protocol and bounded channel range.'],['Inspect FPP','Confirm Channel Inputs and corresponding outputs. No competing sender or local playback.']]);
+ }else{
+  steps([
+   ['Choose a short known-good test','Use a small safe sequence or a bounded test playlist reflecting the current intended xLights render and mapping. Use exact file names, not just the same song title.'],
+   ['Verify files','Use Content Setup → File Manager (Sequences and Media) on the actual playback devices. Compare the rendered FSEQ identity, compatible format, relevant channel coverage including sparse ranges, expected length and associated media. Review the actual playlist entry’s sequence/media association.'],
+   ...(valSync()?[['Verify MultiSync files','On the intended Player and every in-scope MultiSync Remote, confirm the matching FSEQ name, timing and compatible locally rendered/uploaded content/ranges; check media at its playback location. Discovery does not transfer these files.']]:[]),
+   ...(state.valMedia!=='none'?[['Verify media responsibility','Confirm the matching file(s), association and intended output device where the media plays. If testing a multi-song playlist, choose two short known safe items so the media transition can be observed.']]:[])
+  ]);
+ }
+ valGuardedFields([['val-test',input?'Actual source and controlled test':'Known sequence / test playlist name(s)',input?'Example: xLights test source / DDP':'Example: TestA.fseq + TestB.fseq',160,state.valTest]],input?[
+  'I inspected the sender and receiving configuration, confirmed exact intended bounded channels, and can start and stop this single source.'
+ ]:[
+  'I confirmed the required sequence file(s) and expected content/ranges on each relevant local playback device against the intended rendered files, not just the extension.',
+  'I confirmed the expected native playback entry and association; if media is required, its files and output source are verified.',
+  'I selected safe short content and a controlled window, with repeat off and no conflicting scheduled playback.'
+ ],input?'Continue to the live data test':'Record file checks and continue',([test])=>valMark('valPlayback',input?{}:{files:valPass('Reported sequence identity, compatible local coverage and required media/playlist associations checked.')},{valTest:test}));
+ actions(button(input?'Sender or receiving configuration is not confirmed':'Missing, different or unverified sequence/media',()=>valIssue(input?'playback':'files',input?'input':'files','valFiles'),'secondary'));sources('fileManager','playlists','channelIn','fppConnect');
+};
+screens.valPlayback=()=>{
+ const input=state.valRole==='input', remote=state.valRole==='remote';
+ valTitle(input?'Test the actual incoming channel data':remote?'Observe playback from the actual MultiSync Player':'Play the controlled sequence or playlist',state.valTest+' — scope: '+state.valTargets+'.');
+ valLeaveRunWarning();
+ steps(input?[
+  ['Start one bounded source','Use the confirmed native sender and deliberately limited safe lighting values. Do not start a local playlist on a live-input Remote.'],
+  ['Verify the path','On native Status, inspect incoming-data indications/statistics where supported and confirm they change during the test; observe the expected physical outputs across all in-scope receiving routes. Verify ownership, channels, colors and timing.'],
+  ['Stop at the source','Stop sending the test and verify the configured safe idle behavior at each affected destination.']
+ ]:[
+  [remote?'Start at the intended Player':'Start native playback',remote?'On the intended Player, use a short matching safe test sequence/playlist with Repeat disabled; do not start local manual playback on the Remote.':'On Status/Control → Status, select the verified playlist/sequence, check Repeat is off, and start playback using the native controls.'],
+  ['Observe actual execution','Confirm the exact filename and advancing elapsed time, the intended lighting response at all in-scope targets, and no unexplained errors, freeze, unexpected lights or skipped output. Let the bounded test finish.'],
+  ...(state.valMedia==='none'?[]:[['Observe media','At the actual responsible media device, confirm the correct audio/video, timing, and expected transitions between test items (if multiple); no missing or distorted media.']]),
+  ...(valSync()?[['Observe actual synchronization',remote?'On this Remote, verify the intended Player IP/name, matching filename, progressing elapsed time and fresh synchronization activity during the run, and corresponding physical timing.':'For EVERY intended in-scope MultiSync Remote, verify actual Player identity, matching filename, progressing elapsed time and fresh synchronization activity during the run, and corresponding physical timing. Discovered does not mean synchronized.']]:[]),
+  ['End the test','Confirm the bounded test completed without repeating; stop any ongoing native playback at its source and verify affected devices have returned to safe idle; test mode remains off.']
+ ]);
+ const checks=input?[
+  'The actual intentional sender delivered data to the correct receiving device/range; native indications where supported plus physical output are consistent.',
+  'Every in-scope target behaved as expected, with no competing source or unexplained fault.',
+  'The sender stopped and affected outputs returned to the intended safe idle state.'
+ ]:[
+  'The exact intended content played through the controlled duration, with advancing time and expected visible output at each in-scope target; no unexpected output or unexplained fault.',
+  state.valMedia==='none'?'No media is required by this scoped lighting test; I am not claiming an audio/video pass.':'Required media at its actual playback source was observed, including timing and any tested media transition.',
+  ...(valSync()?['I verified every intended in-scope MultiSync Remote DURING this run against the actual Player, sequence, advancing timing/fresh sync activity and observed output.']:[]),
+  'All controlled playback is finished/stopped; the intended safe idle state is confirmed on affected devices and test mode is off.'
+ ];
+ gatedChecks(checks,input?'Record observed live input test':'Record observed playback test',()=>valMark(valPlayer()?'valScheduleChoice':'valFinal',{
+  playback:valPass(input?'Actual incoming data and intended visible response observed; source stopped.':'Bounded content completed with expected in-scope visual response and '+(state.valMedia==='none'?'no required media.':'required media observed.')),
+  sync:valSync()?valPass('In-scope actual Player/Remote identity, file/timing, fresh sync activity and visible response checked during playback.'):valNA('No MultiSync local playback role in this test.'),
+  ...(valPlayer()?{}:{schedule:valNA('This device does not own show scheduling; validate the actual scheduling Player separately.')})
+ },valPlayer()?{}:{valResult:'Scoped user-reported operational tests completed'}));
+ actions(button(input?'No or incorrect incoming data':'Playback fails, freezes or wrong output',()=>valIssue('playback',input?'input':'playback','valPlayback',true),'secondary'),...(state.valMedia==='local'||state.valMedia==='elsewhere'?[button('Audio/video missing or incorrect',()=>valIssue('playback','media','valFiles',true),'secondary')]:[]),...(valSync()?[button('Remote is not synchronized',()=>valIssue('sync','sync','valFiles',true),'secondary')]:[]),button('Cannot safely stop the test',()=>valIssue('playback','unsafe','valPlayback',true),'secondary'),button('Cancel without recording a pass',()=>valIssue('playback','cancel','valPlayback',true),'secondary'));
+ sources('status','testing','multisync','channelIn','playlists');
+};
+screens.valScheduleChoice=()=>{
+ valTitle('Does this Player need scheduled playback?','Manual playback success is not a scheduler test. A clock, date rule, playlist or conflict can stop an otherwise working show from running automatically.');
+ choices([
+  ['Yes — verify automatic start and stop','Check the actual clock and a temporary bounded test schedule.',()=>go('valClock')],
+  ['No — this is intentionally manual operation','Record the manual playback scope; do not claim scheduled operation.',()=>valMark('valFinal',{schedule:valNA('Intended manual-only playback; scheduler was not tested.')},{valResult:'Scoped manual playback tests completed'})],
+  ['Scheduling is required but cannot be tested now','Retain the observed tests and clearly mark scheduling as unverified.',()=>valMark('valFinal',{schedule:valDeferred('Automatic scheduling is required but deferred.')},{valResult:'Limited validation — scheduling not tested'})]
+ ]);sources('scheduler','settings');
+};
+screens.valClock=()=>{
+ valTitle('Verify the scheduling Player’s clock','A schedule can be correctly configured and still fail when FPP has the wrong local time, time zone or unreliable clock.');
+ if(state.cfgTime==='manual'&&state.cfgName?.toLowerCase()===state.valName.toLowerCase())callout('Earlier time-source limitation','Manual clock persistence was not established during configuration. Revalidate a supported working time source before claiming reliable scheduling.',true);
+ steps([['Compare time','Compare actual FPP date, local time, time zone and weekday with the intended schedule location and a reliable reference.'],['Check reliability','Confirm the actual reachable NTP or supported working RTC timekeeping arrangement. An unverified manually set clock is not enough. Use safe independent evidence of persistence; do not reboot an active show to test this.'],['Inspect the native Scheduler','Review existing rules, calendar/preview, priority and stop behavior. Preserve the existing schedule and choose an isolated short test window with no overlaps.']]);
+ gatedChecks(['Actual date, time and time zone agree; a working reliable time source is established for this setup.','I have reviewed/backed up the actual existing schedule and can make, observe and remove a separate temporary test safely.','No active or competing schedule is expected during the test and cleanup.'],'Continue to scheduler test',()=>go('valSchedule'));
+ actions(button('Clock or schedule prerequisites are unresolved',()=>valIssue('schedule','clock','valClock'),'secondary'));sources('settings','scheduler','backup');
+};
+screens.valSchedule=()=>{
+ valTitle('Observe an actual automatic start and stop','A Scheduler preview alone is not a pass. The test must actually run at the intended time without manual Play, then finish/stop as planned.');
+ valLeaveRunWarning(true);
+ steps([
+  ['Create a separate temporary entry','In native FPP Content Setup → Scheduler, use a separate test entry for the previously checked safe short playlist. Make an explicitly dated test entry with a known near-future local start and stop window, repeat disabled, a documented Stop Type and no conflicting priority. Do not edit or delete existing show entries; save only the intentional temporary entry. If safe isolation is not possible, defer.'],
+  ['Inspect and observe','Use the native schedule preview/calendar to confirm the entry, exact date/time/playlist, next run and no conflicts. Observe actual automatic start and advancing playback, expected in-scope output, required media and synchronization as applicable. Observe the actual planned stop/end. A play-once playlist ending naturally demonstrates automatic start and completion, not enforcement of an End Time stop policy. To verify that policy separately, observe its actual configured stop behavior with safely bounded test content. Do not treat manual Play as scheduler evidence.'],
+  ['Clean up','Remove or disable only the temporary test entry, save, confirm the prior schedule/next-run behavior and output state are restored, and verify no temporary rule is still enabled.']
+ ]);
+ valGuardedFields([['val-schedule-evidence','Actual date, local start/end and stop behavior observed','Example: Dec 16, 14:10–14:11, play-once completion',140]],[
+  'The native scheduler actually started the intended test automatically at the expected local date/time; I did not start it manually.',
+  'The test ended as planned, with the expected scoped output, media and synchronization where applicable. I recorded whether it ended naturally or the configured Stop Type actually took effect.',
+  'I removed or disabled only the temporary test entry and verified the previous schedule and intended safe idle state are restored.'
+ ],'Record observed scheduling test',([evidence])=>valMark('valFinal',{schedule:valPass('Reported scheduled operation: '+evidence+'. Temporary entry cleaned up and prior schedule verified.')},{valResult:'Scoped user-reported operational tests completed'}));
+ actions(button('Did not start, stop, or run as expected',()=>valIssue('schedule','scheduler','valClock',true),'secondary'),button('I cannot confirm safe cleanup',()=>valIssue('schedule','unsafe','valClock',true),'secondary'),button('Cancel without recording a pass',()=>valIssue('schedule','cancel','valClock',true),'secondary'));sources('scheduler','status','playlists','backup');
+};
+const VAL_ISSUES={
+ cancel:['Test canceled or not completed','Do not record a pass without the required observation. Confirm the actual test was never started or has stopped, affected outputs are safely idle, and any temporary schedule change has been cleaned up.'],
+ role:['Device role, identity or prerequisites unresolved','Confirm actual FPP mode, supported version, exact device, expected output ownership and prior mapping. Do not change modes just to make playback work.'],
+ network:['Target communication is unresolved','Identify which expected sender/controller/Remote is inaccessible and compare its actual interface, IP and intended network route. Distinguish browser access from a working channel data path; do not change addresses blindly.'],
+ safety:['Safe test conditions not established','Wait for a controlled test window, obtain the required permission and backups, and resolve any equipment or wiring concern using documented guidance.'],
+ health:['Device health check failed','Record the actual Status/Health message, version and storage or hardware observation. For a daemon fault, preserve the relevant logs and verify upgrade/boot health before considering a targeted recovery; do not treat repeated daemon restarts as a fix.'],
+ noOutput:['No output observed','After stopping the test, compare only the intended target/range, native enabled output and manufacturer-reported status. Determine whether any signal reaches that controller before changing pixel counts, replacing pixels, or altering the network.'],
+ wrongOutput:['Observed output differs from the expected target','After stopping, identify where the discrepancy begins. Compare the physical model/port and pixel counts with xLights resolved mapping and native configured range; check color order only if the color discrepancy supports it. Do not replace working hardware or upload unrelated settings.'],
+ unsafe:['Stop and make the test safe','Stop the test at its actual native source if safe to do so. If controls fail or an electrical hazard is present, follow the equipment manufacturer’s safe shutdown procedure and seek qualified help. Do not handle energized wiring. Do not resume until safe idle and any temporary schedule cleanup are independently verified.'],
+ files:['Sequence or media evidence is incomplete','Compare exact filename, associated media, compatible render and local channel coverage on the actual playback devices. Record the differing file/range or missing storage item. Reconcile the known difference before retrying; do not overwrite unrelated files.'],
+ playback:['Actual playback differs from the plan','Record the exact sequence, elapsed time and symptom. Distinguish native playback progress from missing/wrong physical output; compare the corresponding file and output path. Use the installed local Assistant’s symptom workflow if available.'],
+ media:['Required media did not play as expected','Identify the actual sound/video source, the affected item and whether the issue begins at the first item or a transition. Compare native media association, selected output and status. A lighting pass does not prove media works.'],
+ sync:['MultiSync observation failed','On the affected Remote, record the actual Player identity, mode, filename, elapsed time and fresh sync/packet evidence. Compare the matching local FSEQ and intended sync path. Do not enable UDP Out to repair MultiSync local playback without evidence.'],
+ input:['Incoming data path is unresolved','Confirm actual sender, target and protocol, the selected bounded range and FPP Channel Inputs/output mapping. Observe receiver data activity if supported; separate absent data from incorrect mapping. Do not start a competing local player.'],
+ clock:['Scheduling clock or prerequisites unresolved','Establish a reliable time source, actual local date/time/zone and no conflicting schedule. Correct only the identified discrepancy with documented procedure; do not rely on a manual clock or force a restart during a show.'],
+ scheduler:['Automatic scheduling observation failed','Record the actual expected and observed times, whether the schedule started, exact playlist, duration and stop behavior. After cleanup, compare native preview, calendar/date/day, enabled rule, priority, time source and playback evidence. Do not change unrelated working entries.']
+};
+screens.valIssue=()=>{
+ const issue=state.valIssue,[name,detail]=VAL_ISSUES[issue.kind];
+ valTitle(name,'Blocked — no pass is recorded for this observation.');
+ callout('Next evidence check',detail,true);
+ if(issue.active)valLeaveRunWarning(issue.stage==='schedule');
+ const {i,feedback}=textField('val-observation','What did you actually observe?','Example: Port 7 lit only 212 of 256 expected pixels',160,state.valIssueNote||'');
+ const checks=checkboxBlock([['safe',issue.active?(issue.stage==='schedule'?'Test playback is stopped or was never started, safe idle is confirmed, any temporary schedule entry was removed/disabled if created, and the previous schedule is unchanged or restored.':'The test was never started or I stopped it at the actual source; affected equipment and outputs are in the intended safe idle state.'):'No test has been started or is active; the equipment is safely idle.']]);
+ const priorCheck=checkboxBlock([['prior','For retry only: I have resolved the identified discrepancy or gathered new evidence, and no changes invalidate earlier retained observations. If earlier checks were affected, I will restart from the first validation step.']])[0][1];
+ const record=()=>[...(state.valIncidents||[]),{stage:VAL_STAGES[issue.stage],issue:name,observation:i.value.trim()}];
+ const retry=button('Retry the relevant check',()=>{if(!retry.disabled)go(issue.retry,{valIssue:undefined,valIssueNote:undefined,valResult:undefined,valIncidents:record()})});
+ const repeat=button('Restart validation of this device',()=>{if(!repeat.disabled)go('valIdentity',{...VALIDATION_FIELDS,valName:state.valName,valRole:state.valRole,valChecks:{},valSamples:[],valIncidents:record()})},'secondary');
+ const finish=button('End with a limited validation result',()=>{if(!finish.disabled)valMark('valFinal',{[issue.stage]:{status:'Blocked',detail:name+' — '+i.value.trim()}},{valResult:'Limited validation — unresolved observation',valIncidents:record()})},'secondary');
+ function update(){const valid=i.value.trim().length>0&&i.value.trim().length<=160&&!/[\x00-\x1f\x7f]/.test(i.value);repeat.disabled=finish.disabled=!valid||!checks[0][1].checked;retry.disabled=finish.disabled||!priorCheck.checked;feedback.textContent='Record a specific observed symptom or discrepancy, not a guessed cause. If the test is still running or cleanup is unverified, remain here and seek assistance.'}
+ i.addEventListener('input',update);checks[0][1].addEventListener('change',update);priorCheck.addEventListener('change',update);update();actions(retry,...(state.valRole?[repeat]:[]),finish);
+ para('For a helper, preserve the exact observation, expected result, device and test name, version and any documented correction. Keep diagnostics and backups private; omit passwords, tokens and unnecessary personal information.');
+ sources('health','status','testing','channelOut','multisync','scheduler');
+};
+screens.valFinal=()=>{
+ const blocked=Object.values(state.valChecks||{}).some(c=>c.status==='Blocked'||c.status==='Not tested')||!state.valChecks?.playback||!state.valChecks?.output||!state.valChecks?.health;
+ const bench=state.valEnvironment==='Bench / staging only';
+ valTitle(blocked?'Limited operational validation':bench?'Bench validation recorded':'Scoped operational validation recorded','Results are based on the observations you reported in the native interfaces and at the actual lights. This is not an automated or comprehensive test.');
+ callout('Result',(state.valResult||'Limited observations recorded.')+(bench?' — bench/staging only.':''));
+ if(bench)callout('Bench scope only','These observations do not establish operation on the final installed network or show.',true);
+ if(blocked)callout('Unresolved checks remain','Do not interpret untested or blocked stages as passes. Resolve the specific evidence gap and repeat validation before relying on that operation.',true);
+ showRows([['Device',state.valName||'Not established'],['Role',ROLES[state.valRole]?.label||'Not established'],['Environment',state.valEnvironment||'Not established'],['Test scope',state.valScope||'Not established'],['Output targets',state.valTargets||'Not established'],['Test content / sender',state.valTest||'Not established']]);
+ for(const [k,label] of Object.entries(VAL_STAGES)){
+  const entry=state.valChecks?.[k];callout(label,(entry?.status||'Not tested')+' — '+(entry?.detail||'No completed observation was recorded.'));
+ }
+ if(state.valSamples?.length){const list=el('ul');for(const s of state.valSamples)list.append(el('li',s.target+' — '+s.expected));$('screen').append(el('h3','Observed output samples'),list)}
+ if(state.valIncidents?.length){$('screen').append(el('h3','Earlier failed observations / retries'));for(const e of state.valIncidents)callout(e.stage+' — '+e.issue,e.observation+' (Earlier observation; not an inferred root cause.)')}
+ if(!valPlayer()&&state.valRole)para('The actual scheduling Player must be validated separately; this device’s observation does not prove the entire show is ready.');
+ para('These results describe only the scoped devices, content and observations at the time tested. They do not certify electrical safety, all pixels/sequences, future reliability, or readiness of the entire show. Changes to mappings, files, network or playback invalidate affected observations.');
+ actions(button('Validate another FPP device or retest',()=>valStart(false)),button('Return to start',restart,'secondary'));sources('status','health','testing','scheduler');
+};
+
 screens.solve=()=>{title('Identify the symptom','Describe what is not working before changing settings.');para('If your local FPP interface is accessible, use the installed Assistant for read-only diagnostics. The existing seven troubleshooting workflows remain in the native Assistant.');sources('project')};
 screens.helper=()=>{title('Establish the caller’s starting point','Ask whether the caller has installed FPP and can open its interface. Do not assume their hardware or configuration matches yours.');actions(button('Choose the caller’s starting point',restart));sources('project')};
 $('restart').addEventListener('click',restart);render();
