@@ -30,4 +30,20 @@ const devices=[
 for(const [label,help] of devices){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>{for(const other of hwChoices.children)other.setAttribute('aria-pressed',String(other===b));hwResult.textContent=help+' Hardware-specific image and installation guidance is pending verification.';});hwChoices.append(b);}
 document.getElementById('next').after(hardware);
 for(const [index,b] of Array.from(choices.children).entries()){b.addEventListener('click',()=>{hardware.hidden=index!==0&&index!==1;hwResult.textContent='';for(const other of hwChoices.children)other.setAttribute('aria-pressed','false');});}
+
+const education=document.createElement('section');education.hidden=true;
+const edTitle=document.createElement('h2');edTitle.textContent='How familiar are you with lightshow equipment?';education.append(edTitle);
+const edChoices=document.createElement('div');edChoices.className='choices';education.append(edChoices);
+const lesson=document.createElement('div');lesson.hidden=true;lesson.setAttribute('aria-live','polite');education.append(lesson);
+const continueButton=document.createElement('button');continueButton.type='button';continueButton.textContent='Continue to hardware identification';continueButton.hidden=true;education.append(continueButton);
+const familiarity=[
+['I am completely new to lightshows','xLights creates sequences. FPP can schedule and play them. A pixel controller converts lighting instructions into signals for pixels. These functions may be on separate devices or combined in one hardware assembly.'],
+['I have equipment but do not understand how it works together','Identify what each device does before choosing an image. A computer running xLights creates the show; an FPP host can run it; a pixel controller drives the pixels. Some controllers incorporate an FPP host.'],
+['I understand pixel controllers but not FPP','FPP can play sequences and manage schedules. It can send live lighting data or synchronize remote FPP devices that play local sequence files. A remote is not simply another name for a pixel controller.'],
+['I understand FPP and am ready to install it','']
+];
+for(const [label,explanation] of familiarity){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>{for(const other of edChoices.children)other.setAttribute('aria-pressed',String(other===b));hardware.hidden=true;hwResult.textContent='';for(const other of hwChoices.children)other.setAttribute('aria-pressed','false');lesson.replaceChildren();if(explanation){const h=document.createElement('h3');h.textContent='How the show works';const p=document.createElement('p');p.textContent=explanation;lesson.append(h,p);lesson.hidden=false;continueButton.hidden=false;}else{lesson.hidden=true;continueButton.hidden=true;hardware.hidden=false;hwTitle.tabIndex=-1;hwTitle.focus();}});edChoices.append(b);}
+continueButton.addEventListener('click',()=>{hardware.hidden=false;hwTitle.tabIndex=-1;hwTitle.focus();});
+hardware.before(education);
+for(const [index,b] of Array.from(choices.children).entries()){b.addEventListener('click',()=>{education.hidden=index!==0&&index!==1;hardware.hidden=true;lesson.hidden=true;lesson.replaceChildren();continueButton.hidden=true;for(const other of edChoices.children)other.setAttribute('aria-pressed','false');});}
 </script></body></html>
