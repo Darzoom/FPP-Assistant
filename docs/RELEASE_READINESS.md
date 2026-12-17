@@ -22,3 +22,6 @@ Use verified commit in isolated simulator. From a fresh clone: git checkout e0bb
 
 ## Follow-up gate verification
 CI runs 49626530710, 49626538715 and 49626847932 passed. RB01 closed. Owner simulator demonstration may use verified revision 0b42ed946aed94d540e7a06d2656a27805f12c86 instead of earlier baseline. Independent review, scope decisions, native acceptance and owner approval remain open. No production access or release designation.
+
+## API compatibility stabilization follow-up — 2026-12-17
+Owner-approved simulator baseline 16db066 (CI 50071616906, 105 browser cases); latest tested runtime correction 09695ac (CI 50112886304, 109 browser cases and all other gates passed). Limited owner-operated FPP master-build Player and 10.6 Remote read-only response checks found three interpretation defects; corrections and reported retests passed for the observed shapes. Remain HOLD for native installation on production, release candidate, beta and publication. Isolated native lifecycle and physical operational acceptance, independent review, pending scope dispositions and owner release approval still required. No production changes or additional runtime scope authorized.
