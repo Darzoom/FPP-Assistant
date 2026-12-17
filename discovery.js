@@ -57,10 +57,10 @@ function syncRoles(data,expectedRole){
  if(!rows)return [{level:'Unknown',message:'MultiSync roles unavailable.'}];
  const fpp=rows.filter(x=>x&&Number.isInteger(Number(x.typeId))&&Number(x.typeId)>=1&&Number(x.typeId)<128);
  const remotes=fpp.filter(x=>x.fppModeString==='remote').length;
- const players=fpp.filter(x=>x.fppModeString==='master').length;
- const findings=[{level:'Info',message:players+' Player and '+remotes+' Remote FPP inventory records reported; records may include local or duplicate devices.'}];
+ const players=fpp.filter(x=>['master','player'].includes(x.fppModeString)).length;
+ const findings=[{level:'Info',message:players+' Player and '+remotes+' Remote FPP inventory records reported; records may include local or duplicate devices. Inventory presence does not establish current reachability or synchronized playback.'}];
  if(expectedRole==='remote'&&!players)findings.push({level:'Review',message:'No Player role reported in MultiSync inventory; verify the intended player if using synchronization.'});
- if(fpp.some(x=>!['master','remote','bridge'].includes(x.fppModeString)))findings.push({level:'Unknown',message:'Some FPP inventory roles are unavailable or unrecognized.'});
+ if(fpp.some(x=>!['master','player','remote','bridge'].includes(x.fppModeString)))findings.push({level:'Unknown',message:'Some FPP inventory roles are unavailable or unrecognized.'});
  return findings;
 }
 function outputChecks(data){

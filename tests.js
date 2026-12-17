@@ -45,6 +45,15 @@ assert(configuration([{...iface('eth0','169.254.1.1'),config:{PROTO:'dhcp'}}],nu
 assert(syncRoles({systems:[{typeId:1,fppModeString:'master'},{typeId:2,fppModeString:'remote'},{typeId:128,fppModeString:'remote'}]},'remote')[0].message.includes('1 Player and 1 Remote'));
 assert(syncRoles({systems:[]},'remote').some(x=>x.level==='Review'));
 assert(syncRoles(null)[0].level==='Unknown');
+// Recognize the modern Player label without losing the legacy master label.
+const modernRoles={systems:[{typeId:65,fppMode:2,fppModeString:'player'},{typeId:65,fppMode:8,fppModeString:'remote'},{typeId:251,fppMode:1,fppModeString:'bridge'}]};
+const modernFindings=syncRoles(modernRoles,'remote');
+assert(modernFindings[0].message.includes('1 Player and 1 Remote'));
+assert(modernFindings[0].message.includes('does not establish current reachability or synchronized playback'));
+assert(modernFindings.every(x=>x.level==='Info'));
+assert(syncRoles({systems:[...modernRoles.systems,{typeId:65,fppModeString:'master'}]},'remote')[0].message.includes('2 Player and 1 Remote'));
+assert(syncRoles({systems:[...modernRoles.systems,{typeId:65,fppModeString:'unexpected'}]},'remote').some(x=>x.level==='Unknown'));
+assert(syncRoles({systems:[{typeId:65,fppMode:2}]},'remote').some(x=>x.level==='Unknown'));
 const {outputChecks,targetChecks}=require('./discovery');
 const out=(...universes)=>({channelOutputs:[{enabled:1,universes}]});
 const u=(startChannel,channelCount,universeCount=1)=>({active:1,startChannel,channelCount,universeCount});

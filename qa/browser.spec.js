@@ -44,6 +44,17 @@ test('gateway and DNS findings remain redacted',async({page})=>{await scenario(p
 
 test('static mismatch and reported MultiSync roles',async({page})=>{await scenario(page,'staticMismatch');await page.locator('#as-trouble').click();await chooseObservedStage(page,'My remotes do not play');await page.getByRole('button',{name:'My remotes do not play',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await expect(page.locator('#as-work')).toContainText('Saved static address or mask differs');await expect(page.locator('#as-work')).toContainText('1 Player and 1 Remote FPP inventory records');});
 
+test('modern Player role is recognized without inferring live connectivity',async({page})=>{
+ await scenario(page,'modernSyncRole');await page.locator('#as-trouble').click();
+ await chooseObservedStage(page,'My remotes do not play');
+ await page.getByRole('button',{name:'My remotes do not play',exact:true}).click();
+ await page.getByRole('button',{name:'An affected FPP Remote intended to play local sequences',exact:true}).click();
+ await expect(page.locator('#as-work')).toContainText('1 Player and 1 Remote FPP inventory records');
+ await expect(page.locator('#as-work')).toContainText('Inventory presence does not establish current reachability or synchronized playback');
+ await expect(page.locator('#as-work')).not.toContainText('No Player role reported in MultiSync inventory');
+ await expect(page.locator('#as-work')).not.toContainText('Some FPP inventory roles are unavailable or unrecognized');
+});
+
 test('network output overlap and absent saved target',async({page})=>{await scenario(page,'outputConflict');await page.locator('#as-trouble').click();await chooseObservedStage(page,'Some controllers do not respond');await page.getByRole('button',{name:'Some controllers do not respond',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await page.getByText('Show technical details',{exact:true}).click();await expect(page.locator('#as-work')).toContainText('Network output channel ranges overlap');await expect(page.locator('#as-work')).toContainText('target is absent from reported inventory');});
 
 test('direct pixel and protocol diagnostics',async({page})=>{await scenario(page,'pixelConfig');await page.locator('#as-trouble').click();await chooseObservedStage(page,'Only part of a prop lights');await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await page.getByText('Show technical details',{exact:true}).click();await expect(page.locator('#as-work')).toContainText('100 configured data pixels and 300');await expect(page.locator('#as-work')).toContainText('enabled DDP output records');await expect(page.locator('#as-work')).toContainText('outside reported active local IPv4 subnets');});

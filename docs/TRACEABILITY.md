@@ -1,11 +1,11 @@
 # Requirements-to-test traceability — 0.2.1-dev
-Baseline: docs/REQUIREMENTS.md R01–R10, AGENTS.md and ROADMAP.md owner-approved stabilization criteria. Evidence: CI run 49624459960 passed; runs 49625712881, 49625916793 and 49626169974 passed; latest latency/cancellation changes unverified. Synthetic evidence only.
+Baseline: docs/REQUIREMENTS.md R01–R10, AGENTS.md and ROADMAP.md owner-approved stabilization criteria. Evidence: CI run 49624459960 passed; runs 49625712881, 49625916793 and 49626169974 passed; latest latency/cancellation changes unverified. Approved simulator baseline 16db066, CI run 50071616906: 105 browser tests passed. Limited owner-operated status, interface and MultiSync API checks are documented in DEVELOPMENT_STATUS.md; full native acceptance remains pending.
 | ID | Implementation | Automated evidence | Remaining acceptance |
 |---|---|---|---|
 | R01 | assistant.js setup; discovery.js setupComparison | three intent questions; setup wizard back and completion; intent/evidence comparison, disagreement and retry tests | first-time hobbyist usability |
 | R02 | allowlisted local GET; discovery | discovery scenarios; verbal helper no local requests; allowlist unit tests | native FPP read-only behavior |
 | R03 | observed-stage triage; seven symptom context profiles, focused evidence and scoped user-reported verification | every context fixture; all seven troubleshooting cases; network vs synchronization, local vs external port, audio responsibility; manual timing, desktop, access and mixed paths; triage zero-API tests | field-case replay: see FIELD_SCENARIO_ACCEPTANCE.md; real symptom resolution and prioritization |
-| R04 | discovery.js diagnose | diagnostic, availability, static mismatch, overlap, pixel and protocol tests | actual API shapes and hardware |
+| R04 | discovery.js diagnose | diagnostic, availability, static mismatch, overlap, pixel, protocol and modern/legacy MultiSync role tests | actual API shapes and hardware |
 | R05 | selected JSON exports; setup intent and redacted comparison; observed stage/pattern; structured user-reported cause/action/reason | redacted report; gateway/DNS redaction; timing report; setup comparison redaction | independent privacy review |
 | R06 | timeout, cancellation, normalization | availability, cancel obsolete discovery, setup cancellation/retry, malformed fixtures and unsupported enable flags; endpoint unit assertions | native version compatibility |
 | R07 | manifest, menu, lifecycle hooks | upstream schema, PHP/shell lint, isolated lifecycle | real Plugin Manager install/menu/upgrade/uninstall; official review |

@@ -27,6 +27,7 @@ const scenarios={
  pixelConfig:{'/api/channel/output/co-bbbStrings':{channelOutputs:[{type:'BBB48String',enabled:1,outputs:[{portNumber:0,virtualStrings:[{pixelCount:100,startChannel:0,groupCount:1,colorOrder:'RGB'}]}]}]},'/api/channel/output/universeOutputs':{channelOutputs:[{enabled:1,universes:[{active:1,type:5,address:'203.0.113.20',startChannel:1,channelCount:300}]}]}},
  outputConflict:{'/api/channel/output/universeOutputs':{channelOutputs:[{enabled:1,universes:[{active:1,startChannel:1,channelCount:512,universeCount:2},{active:1,startChannel:513,channelCount:512}]}]},'/api/settings/MultiSyncRemotes':{value:'203.0.113.99'}},
  staticMismatch:{'/api/network/interface':[{...iface('eth0','192.0.2.10'),config:{PROTO:'static',ADDRESS:'192.0.2.11',NETMASK:'255.255.255.0'}}],'/api/fppd/multiSyncSystems':{systems:[{typeId:1,fppModeString:'master'},{typeId:2,fppModeString:'remote'}]}},
+ modernSyncRole:{'/api/system/status':{fppd:'running',mode_name:'remote',status_name:'idle'},'/api/fppd/multiSyncSystems':{systems:[{typeId:65,fppMode:2,fppModeString:'player',address:'192.0.2.20'},{typeId:65,fppMode:8,fppModeString:'remote',address:'192.0.2.21'},{typeId:251,fppMode:1,fppModeString:'bridge',address:'192.0.2.22'}]}},
  badRouting:{'/api/network/gateway':{GATEWAY:'203.0.113.1'},'/api/network/dns':{status:'OK',DNS1:'invalid'}},
  daemonStopped:{'/api/system/status':{fppd:'Not Running',status_name:'stopped'}},
  overlap:{'/api/network/interface':[iface('eth0','192.0.2.10'),iface('wlan0','192.0.2.11')]},
