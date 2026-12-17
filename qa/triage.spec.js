@@ -60,7 +60,7 @@ test('FIELD-07 multiple symptoms remain separate and do not infer wrong local FP
  await page.locator('#as-helper').click();await page.getByRole('button',{name:'Guide a caller verbally',exact:true}).click();
  await stage(page,'unsure');
  await expect(page.locator('#as-work')).toContainText('Keep remaining issues separate');
- await expect(page.locator('#as-work')).toContainText('No FPP API reads');
+ await expect(page.locator('#as-work')).toContainText('no FPP API reads will run');
  await stage(page,'xlights');
  await expect(page.locator('#as-work')).toContainText('xLights desktop guidance');
  await stage(page,'network');
