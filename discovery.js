@@ -305,7 +305,7 @@ function compareControllerAddresses(controllers,outputs){
  return {matched:[...expected].filter(x=>configured.has(x)),xlightsOnly:[...expected].filter(x=>!configured.has(x)),fppOnly:[...configured].filter(x=>!expected.has(x))};
 }
 // Intent is supplied by the user; observations come only from the local read snapshot.
-function setupComparison(snapshot,intent){
+function setupComparison(snapshot,intent,guided=true){
  const {role,topology,audio}=intent;
  const rows=[];
  const add=(label,intended,observed,state,reason,next,verify,source)=>rows.push({label,intended,observed,state,reason,next,verify,source});
@@ -400,6 +400,55 @@ function setupComparison(snapshot,intent){
   'The current read-only endpoints cannot verify where music should play, the configured audio device or what can be heard.',
   'Review native audio settings and media on the intended player; no audio changes are recommended automatically.',
   'Confirm actual sound during a controlled playback test when relevant.','Manual verification required');
+
+ // Only a declared setup choice can make an operational test unnecessary.
+ // Keep the reported evidence, state and actual discrepancies visible.
+ if(guided){
+  const row=label=>rows.find(r=>r.label===label);
+  const remote=role==='Remote playing local sequences',stream=role==='Receive live lighting data';
+  if(!wantsNetwork&&wantsNoNetwork&&!coordinates&&!remote&&!stream&&role!=='Not sure'){
+   const network=row('Current network interfaces');
+   network.next='Review access to this FPP for management or file transfer if needed; do not change addressing solely on this finding.';
+   network.verify='Confirm the intended management connection. No network lighting controller access test is required by this design.';
+  }else if(!wantsNetwork&&(coordinates||remote||stream)){
+   row('Current network interfaces').verify=stream?'Confirm access from the intended input source.':'Confirm access to the intended Player and Remotes.';
+  }
+  if(wantsNoNetwork){
+   const outputs=row('Saved network lighting outputs');
+   if(outputs.state==='Review'){
+    outputs.next='Review the reported enabled network output records against your intended design. Do not remove outputs solely on this finding.';
+    outputs.verify='Establish whether the existing records are intentional; test their actual destinations only if those outputs are needed.';
+   }else{
+    outputs.reason='Network lighting outputs are not required by your selected design. '+(networkComplete?'Reported records are evidence, not proof of physical operation.':'Saved configuration remains unverified; a missing file may be intentional.');
+    outputs.next='No network lighting output configuration is required by this design. Review existing records only if you intend to use them.';
+    outputs.verify='No network lighting output test is required by this design.';
+   }
+  }
+  if(noLocal){
+   const pixels=row('Saved direct pixel configuration');
+   if(pixels.state==='Review'){
+    pixels.next='Review the reported populated local port records against your intended design before editing anything.';
+    pixels.verify='Establish whether existing local port records are intentional; test physical ports only if the design actually uses them.';
+   }else{
+    pixels.reason='Direct pixel outputs are not required by your selected design. Supported saved configuration remains unverified; this does not prove physical ports are absent.';
+    pixels.next='No direct pixel mapping is required by this design. Review existing records only if you intend to use them.';
+    pixels.verify='No physical pixel port test is required by this design.';
+   }
+  }
+  if(role==='Main show player'||stream){
+   const sync=row('MultiSync'),reportedSync=enabled===true||targets.length>0;
+   sync.intended='Outgoing synchronization not required by selected role';
+   sync.reason='Outgoing MultiSync is not specifically required by your selected role. '+(reportedSync?'Existing saved synchronization evidence is shown; confirm whether it is intentional.':'The reported settings may be incomplete; this does not prove synchronization is absent.');
+   sync.next=reportedSync?'Review whether the reported saved MultiSync settings are intentional; do not change them solely on this finding.':'No synchronization changes are needed solely for this design.';
+   sync.verify=reportedSync?'Verify synchronized playback only if those reported settings serve an intended Remote.':'No synchronized playback test is required by this design.';
+  }
+  if(audio==='No music'||audio==='On another player'){
+   const sound=row('Audio responsibility');
+   sound.reason='Local audio playback is not required by your selected design. Audio hardware, media and settings are still unverified by these reads.';
+   sound.next=audio==='No music'?'No local audio configuration is required by this design.':'Review audio and media on the designated player if needed, not this device.';
+   sound.verify=audio==='No music'?'No audible sound test is required by this design.':'No local sound test is required; confirm sound on the designated player when safe.';
+  }
+ }
  return rows;
 }
 // Symptom knowledge controls wording and scope; only these recognized evidence categories can run.
@@ -447,7 +496,7 @@ function symptomComparison(snapshot,option){
  const role=symptomRole[option.role];
  // The network path does not identify a particular home or show subnet.
  const topology=option.path==='network'?'Home network':option.path==='pixel'?'Direct pixel outputs only':'Not sure';
- const rows=setupComparison(snapshot,{role,topology,audio:option.label});
+ const rows=setupComparison(snapshot,{role,topology,audio:option.label},false);
  const get=label=>({...rows.find(r=>r.label===label)});
  const sourceMap={
   role:'Playback role',network:'Current network interfaces',sequences:'Local sequence files',outputs:'Saved network lighting outputs',pixels:'Saved direct pixel configuration',sync:'MultiSync',audio:'Audio responsibility'

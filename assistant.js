@@ -124,13 +124,20 @@ function verificationControl(parent,verify,onChange){
  const section=el('section','',parent);section.className='as-panel';el('h4','Verify the original symptom',section);
  el('p',verify,section);el('p','Only choose a tested result after an actual safe test. This records your observation, not a confirmed root cause or full show readiness.',section);
  const choices=el('div','',section);const buttons=[];const result=el('p','Recorded observation: '+outcomeChoices[0],section);
- function set(value){buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===value)));result.textContent='Recorded observation: '+value;onChange(value);}
+ result.setAttribute('aria-live','polite');
+ const notice=el('p','',section);notice.className='as-reset-notice';notice.setAttribute('role','status');notice.hidden=true;
+ let selected=outcomeChoices[0];
+ function set(value){selected=value;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===value)));result.textContent='Recorded observation: '+value;notice.hidden=true;onChange(value);}
  outcomeChoices.forEach(value=>buttons.push(button(value,()=>set(value),choices)));set(outcomeChoices[0]);
- return ()=>set(outcomeChoices[0]);
+ return (reason='Case details changed')=>{
+  const didReset=selected!==outcomeChoices[0],priorNotice=notice.hidden?'':notice.textContent;
+  set(outcomeChoices[0]);
+  if(didReset||priorNotice){notice.textContent=didReset?reason+'. Previous verification cleared; record a new result only after a safe retest.':priorNotice;notice.hidden=false;}
+ };
 }
-function handoffControl(parent,onChange){
+function handoffControl(parent,onChange,{expanded=false}={}){
  const options=AssistantDiscovery.handoffOptions;
- const details=el('details','',parent);el('summary','Record cause, action and reason (optional)',details);
+ const details=el('details','',parent);details.open=expanded;details.className='as-case-details';el('summary','Record cause, action and reason (optional)',details);
  el('p','Record only what the user or caller reports. A cleared symptom does not itself confirm a cause. These structured selections are limited to categories, do not include names or raw settings, and are not saved automatically.',details);
  const labels={causeStatus:'Reported cause status',cause:'Reported cause category',basis:'Evidence supporting the cause',action:'Corrective action actually taken',reason:'Reason for the action'};
  const raw={},selects={};
@@ -140,12 +147,13 @@ function handoffControl(parent,onChange){
   if(noChange){raw.reason=options.reason[0];selects.reason.value='0';}
   selects.cause.disabled=unknown;selects.basis.disabled=unknown;selects.reason.disabled=noChange;
   const record=AssistantDiscovery.handoffRecord(raw);
-  message.textContent=record.causeStatus==='Confirmation details not established'?'Cause not recorded as confirmed: choose a reported cause category and evidence basis.':'Reported cause status: '+record.causeStatus;
+  message.textContent=record.causeStatus==='Confirmation details not established'?'Recorded cause status: Confirmation details not established. Cause not recorded as confirmed: choose a reported cause category and evidence basis.':'Recorded cause status: '+record.causeStatus;
+  message.dataset.state=record.causeStatus==='Confirmation details not established'?'Review':'Observed';
   if(record.action!==options.action[0]&&record.reason===options.reason[0])message.textContent+='; reason for the reported action not established.';
   onChange(record);
  }
  for(const k of Object.keys(labels)){raw[k]=options[k][0];selects[k]=choiceSelect(details,labels[k],options[k],raw[k],v=>{raw[k]=v;publish();});}
- const message=el('p','',details);message.setAttribute('aria-live','polite');publish();
+ const message=el('p','',parent);message.className='as-case-status';message.setAttribute('role','status');publish();
  return ()=>{for(const k of Object.keys(labels)){raw[k]=options[k][0];selects[k].value='0';}publish();};
 }
 function downloadJson(data,name){
@@ -509,24 +517,32 @@ function verbalSteps(symptom,option,scope){
  el('p','Observed stage: '+scope.stageLabel);el('p','Intended behavior: '+option.label);
  if(scope.pattern){el('p','Reported occurrence: '+scope.pattern.label);el('p',scope.pattern.guidance);}
  const focus=el('section','');focus.className='as-panel';el('h4','Start with this evidence',focus);el('p',option.next,focus);
- const steps=rules[symptom];let i=0,observations=[],outcome=outcomeChoices[0],reportedHandoff=AssistantDiscovery.handoffRecord();
+ const steps=rules[symptom];let i=0,observations=[],outcome=outcomeChoices[0],reportedHandoff=AssistantDiscovery.handoffRecord(),revisionNotice='';
  const panel=el('div','');panel.className='as-panel';panel.id='as-verbal-step';
  function draw(){
   panel.replaceChildren();el('p','Step '+(i+1)+' of '+steps.length,panel).className='as-step';el('p',steps[i],panel);
+  el('p',i===steps.length-1?'Select the final observation to make the optional case closure and report download available.':'After the last check, you can record an optional case outcome and download the report.',panel).className='as-muted';
+  if(revisionNotice){const note=el('p',revisionNotice,panel);note.className='as-reset-notice';note.setAttribute('role','status');}
   el('p','Record what the caller actually observed; do not infer a cause.',panel);
   const choices=el('div','',panel);
   for(const value of ['No discrepancy reported','Possible discrepancy reported','Not checked or not established']){
-   const b=button(value,()=>{observations=observations.slice(0,i);observations[i]=value;outcome=outcomeChoices[0];draw();},choices);
+   const b=button(value,()=>{if(outcome!==outcomeChoices[0]||reportedHandoff.causeStatus!=='Not established'||reportedHandoff.action!=='No change reported')revisionNotice='An observation was revised. Previous case closure and verification were cleared.';observations=observations.slice(0,i);observations[i]=value;outcome=outcomeChoices[0];reportedHandoff=AssistantDiscovery.handoffRecord();draw();},choices);
    b.setAttribute('aria-pressed',String(observations[i]===value));
   }
-  if(i>0)button('Previous',()=>{i--;outcome=outcomeChoices[0];draw();},panel);
+  if(i>0)button('Previous',()=>{if(outcome!==outcomeChoices[0]||reportedHandoff.causeStatus!=='Not established'||reportedHandoff.action!=='No change reported')revisionNotice='Earlier observations reopened. Case closure and verification will need to be recorded again.';i--;outcome=outcomeChoices[0];reportedHandoff=AssistantDiscovery.handoffRecord();draw();},panel);
   if(i<steps.length-1){const next=button('Next check',()=>{i++;draw();},panel);next.disabled=!observations[i];}
   else if(observations[i]){
+   const closure=el('section','',panel);closure.className='as-case-closure';closure.setAttribute('aria-label','Finish caller case');
+   el('h4','Finish caller case',closure);
+   el('p','All '+steps.length+' checks have a recorded observation. You may leave the cause, action and verification unknown and still download the report.',closure);
    let clearVerification=()=>{};
-   handoffControl(panel,value=>{reportedHandoff=value;clearVerification();});
-   el('p','Verify whether the original symptom is resolved. If not, review the evidence with the caller.',panel);
-   clearVerification=verificationControl(panel,option.verify,value=>{outcome=value;});
-   button('Download caller observations',()=>downloadJson({version:'0.2.1-dev',symptom,context:option.label,...scopeReport(scope),reportedHandoff,source:'Caller-reported; no FPP API reads',observations:steps.map((check,j)=>({check,result:observations[j]||'Not checked or not established'})),userReportedVerification:outcome,limitations:'No root cause confirmed by Assistant; no caller identity or raw configuration.'},'fpp-assistant-caller-observations.json'),panel);
+   handoffControl(closure,value=>{reportedHandoff=value;clearVerification('Cause or action details changed');},{expanded:true});
+   clearVerification=verificationControl(closure,option.verify,value=>{outcome=value;});
+   const reportArea=el('div','',closure);reportArea.className='as-report-ready';
+   el('p','Report ready. Download the current observations and optional closure details; nothing is saved automatically.',reportArea);
+   const download=button('Download caller observations',()=>{
+    downloadJson({version:'0.2.1-dev',symptom,context:option.label,...scopeReport(scope),reportedHandoff,source:'Caller-reported; no FPP API reads',observations:steps.map((check,j)=>({check,result:observations[j]||'Not checked or not established'})),userReportedVerification:outcome,limitations:'No root cause confirmed by Assistant; no caller identity or raw configuration.'},'fpp-assistant-caller-observations.json');
+   },reportArea);download.classList.add('as-primary');
   }
  }
  draw();button('Change observed stage',()=>showTriage(true));button('Choose another problem',helper);

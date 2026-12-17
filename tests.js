@@ -297,6 +297,35 @@ const receiveIntent={role:'Receive live lighting data',topology:'Home network',a
 assert.equal(selection({...observed,sequences:[]},receiveIntent)['Local sequence files'].state,'Observed');
 assert.equal(selection(observed,receiveIntent)['Playback role'].state,'Unknown');
 assert.equal(selection({...observed,hardware:{Platform:'Unknown'}})['Saved direct pixel configuration'].state,'Unknown');
+// Declared no-output/no-audio design is not evidence that records are absent.
+const noOutputIntent={role:'Main show player',topology:'No lighting outputs on this device',audio:'No music'};
+const emptyDesign={...observed,network:tetherOmitted,sequences:[],outputs:null,bbbPixels:null,targets:noOutgoing,syncEnabled:noOutgoing};
+const noOutputRows=selection(emptyDesign,noOutputIntent);
+for(const [label,verify] of [
+ ['Current network interfaces','No network lighting controller access test is required'],
+ ['Saved network lighting outputs','No network lighting output test is required'],
+ ['Saved direct pixel configuration','No physical pixel port test is required'],
+ ['MultiSync','No synchronized playback test is required'],
+ ['Audio responsibility','No audible sound test is required']
+]){
+ assert.equal(noOutputRows[label].state,'Unknown');
+ assert(noOutputRows[label].verify.includes(verify));
+}
+assert.equal(noOutputRows['Local sequence files'].state,'Review');
+assert(noOutputRows['Saved network lighting outputs'].reason.includes('remains unverified'));
+assert(noOutputRows['Saved direct pixel configuration'].reason.includes('remains unverified'));
+assert(noOutputRows['Audio responsibility'].reason.includes('still unverified'));
+const contradiction=selection(observed,noOutputIntent);
+assert.equal(contradiction['Saved network lighting outputs'].state,'Review');
+assert.equal(contradiction['Saved direct pixel configuration'].state,'Review');
+assert(contradiction.MultiSync.reason.includes('Existing saved synchronization evidence'));
+assert(contradiction.MultiSync.verify.includes('only if'));
+const intendedSync=selection(emptyDesign,{...noOutputIntent,role:'Main show player coordinating FPP Remotes'});
+assert(intendedSync.MultiSync.verify.includes('Confirm matching files and synchronized playback'));
+assert(intendedSync['Current network interfaces'].verify.includes('Player and Remotes'));
+assert(selection(emptyDesign,{...noOutputIntent,role:'Remote playing local sequences'}).MultiSync.verify.includes('synchronized playback'));
+assert(selection(emptyDesign,{...noOutputIntent,audio:'On another player'})['Audio responsibility'].verify.includes('designated player'));
+assert(selection(emptyDesign,{...noOutputIntent,audio:'On this device'})['Audio responsibility'].verify.includes('controlled playback test'));
 console.log('Setup intention/evidence comparison fixtures passed');
 
 // Every symptom has limited, maintainable intent-based evidence and explicit manual verification.

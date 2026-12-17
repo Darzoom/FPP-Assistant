@@ -11,7 +11,8 @@ function track(page){const requests=[];page.on('request',r=>{if(new URL(r.url())
 async function stage(page,id){await page.getByRole('button',{name:knowledge.triage.stages.find(s=>s.id===id).label,exact:true}).click();}
 async function report(page,name){const pending=page.waitForEvent('download');await page.getByRole('button',{name,exact:true}).click();const raw=await fs.readFile(await (await pending).path(),'utf8');expect(raw).not.toMatch(/192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|Simulated-Kulp/);return JSON.parse(raw);}
 async function fillHandoff(page){
- await page.getByText('Record cause, action and reason (optional)',{exact:true}).click();
+ const details=page.locator('details.as-case-details');
+ if(!await details.evaluate(el=>el.open))await details.locator('summary').click();
  await page.getByLabel('Reported cause status',{exact:true}).selectOption({label:handoffOptions.causeStatus[2]});
  await expect(page.locator('#as-work')).toContainText('Cause not recorded as confirmed');
  await page.getByLabel('Reported cause category',{exact:true}).selectOption({label:handoffOptions.cause[1]});
@@ -123,6 +124,15 @@ test('verbal handoff records caller cause/action only with explicit evidence bas
  await stage(page,'physical');await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();
  await page.getByRole('button',{name:'A pixel port on this FPP device',exact:true}).click();
  for(let i=0;i<3;i++){await page.getByRole('button',{name:'Possible discrepancy reported',exact:true}).click();if(i<2)await page.getByRole('button',{name:'Next check',exact:true}).click();}
+ const closure=page.getByRole('region',{name:'Finish caller case'});
+ await expect(closure).toBeVisible();
+ await expect(closure.locator('details')).toHaveAttribute('open','');
+ await expect(closure.getByLabel('Reported cause status',{exact:true})).toBeVisible();
+ await expect(closure).toContainText('Report ready.');
+ await expect(closure).toContainText('Recorded cause status: Not established');
+ // No closure details are required to export.
+ let initial=await report(page,'Download caller observations');
+ expect(initial.reportedHandoff.causeStatus).toBe('Not established');
  await fillHandoff(page);
  await page.getByRole('button',{name:'Original symptom no longer occurs in a controlled test',exact:true}).click();
  const r=await report(page,'Download caller observations');
@@ -131,6 +141,19 @@ test('verbal handoff records caller cause/action only with explicit evidence bas
  expect(r.reportedHandoff.cause).toBe(handoffOptions.cause[1]);
  expect(r.reportedHandoff.source).toContain('not confirmed by Assistant');
  expect(r.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
+ // Reproduce the native Helper-003 evidence withdrawal, without a new operational test.
+ await page.getByLabel('Evidence supporting the cause',{exact:true}).selectOption({label:'Not recorded'});
+ await expect(closure).toContainText('Recorded cause status: Confirmation details not established');
+ await expect(closure).toContainText('Previous verification cleared; record a new result only after a safe retest.');
+ await expect(page.getByRole('button',{name:'Not tested / unsafe to test',exact:true})).toHaveAttribute('aria-pressed','true');
+ await closure.locator('summary').click();
+ await expect(closure).toContainText('Recorded cause status: Confirmation details not established');
+ await expect(closure.locator('.as-case-status')).toBeVisible();
+ const revised=await report(page,'Download caller observations');
+ expect(revised.reportedHandoff.causeStatus).toBe('Confirmation details not established');
+ expect(revised.reportedHandoff.basis).toBe('Not recorded');
+ expect(revised.reportedHandoff.action).toBe(r.reportedHandoff.action);
+ expect(revised.userReportedVerification).toBe('Not tested / unsafe to test');
  expect(requests).toEqual([]);
  await page.getByRole('button',{name:'Previous',exact:true}).click();
  await page.getByRole('button',{name:'Not checked or not established',exact:true}).click();

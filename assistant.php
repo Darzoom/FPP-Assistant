@@ -40,6 +40,12 @@
 #fpp-assistant .as-stage-choice small{display:block;margin-top:6px;color:#a9bdd3;font-weight:normal}
 #fpp-assistant #as-triage{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 #fpp-assistant #as-work details label{display:block;margin:10px 0}
+#fpp-assistant .as-case-closure{margin-top:20px;padding:16px;border:1px solid #64748b;border-radius:12px;background:#182a40}
+#fpp-assistant .as-case-closure h4{margin-top:0}
+#fpp-assistant .as-case-details select{display:block;width:100%;margin-top:4px}
+#fpp-assistant .as-case-status{padding:10px;border-left:3px solid #93c5fd;background:#182a40;overflow-wrap:anywhere}
+#fpp-assistant .as-case-status[data-state=Review],#fpp-assistant .as-reset-notice{border-left:3px solid #fbbf24;background:#352e23;color:#fde68a;padding:10px}
+#fpp-assistant .as-report-ready{border-top:1px solid #456078;padding-top:12px}
 #fpp-assistant .as-footer{border-top:1px solid #334155;margin-top:24px;padding-top:12px;font-size:13px;color:#a9bdd3}
 #fpp-assistant [hidden]{display:none!important}
 @media(max-width:600px){#fpp-assistant{padding:16px;margin:8px auto}#fpp-assistant .as-status{grid-template-columns:repeat(2,minmax(0,1fr))}#fpp-assistant .as-status article{padding:12px}#fpp-assistant .as-status strong{font-size:19px}}

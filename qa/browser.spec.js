@@ -388,6 +388,7 @@ test('verbal context and documented observation never read helpers own FPP',asyn
  await chooseObservedStage(page,'My remotes do not play');await page.getByRole('button',{name:'My remotes do not play',exact:true}).click();
  await page.getByRole('button',{name:'An affected FPP Remote intended to play local sequences',exact:true}).click();
  await expect(page.getByRole('button',{name:'Next check'})).toBeDisabled();
+ await expect(page.locator('#as-verbal-step')).toContainText('After the last check');
  for(const [i,observation] of ['Possible discrepancy reported','Not checked or not established','No discrepancy reported'].entries()){
   await page.getByRole('button',{name:observation,exact:true}).click();
   if(i<2)await page.getByRole('button',{name:'Next check'}).click();
@@ -438,6 +439,31 @@ test('native-tether equivalent overview does not report missing USB interfaces o
  await expect(network).toHaveAttribute('data-state','Unknown');
  await expect(network).toContainText('USB tether');
  await expect(page.getByRole('article',{name:'Local sequence files'})).toHaveAttribute('data-state','Review');
+ for(const [label,reason,verify] of [
+  ['Saved network lighting outputs','Network lighting outputs are not required','No network lighting output test is required'],
+  ['Saved direct pixel configuration','Direct pixel outputs are not required','No physical pixel port test is required'],
+  ['MultiSync','Outgoing MultiSync is not specifically required','No synchronized playback test is required'],
+  ['Audio responsibility','Local audio playback is not required','No audible sound test is required']
+ ]){
+  const article=page.getByRole('article',{name:label});
+  await expect(article).toHaveAttribute('data-state','Unknown');
+  await expect(article).toContainText(reason);
+  await article.locator('summary').click();
+  await expect(article).toContainText(verify);
+ }
+ const saved=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report'}).click();
+ const setupReport=JSON.parse(await fs.readFile(await (await saved).path(),'utf8'));
+ expect(setupReport.setupComparison.find(row=>row.label==='Local sequence files').state).toBe('Review');
+ expect(setupReport.setupComparison.find(row=>row.label==='Audio responsibility').verify).toContain('No audible sound test is required');
+});
+test('no-output intent keeps real saved-output discrepancies visible',async({page})=>{
+ await scenario(page,'pixelConfig');await setupIntent(page,'Main show player','No lighting outputs on this device','No music');
+ for(const label of ['Saved network lighting outputs','Saved direct pixel configuration']){
+  const row=page.getByRole('article',{name:label});
+  await expect(row).toHaveAttribute('data-state','Review');
+  await expect(row).toContainText('Establish whether');
+ }
+ await expect(page.getByRole('article',{name:'Audio responsibility'})).toContainText('Local audio playback is not required');
 });
 test('diagnostics dispatch at most three reads and select hardware first',async({page})=>{
  await scenario(page,'pixelConfig');
