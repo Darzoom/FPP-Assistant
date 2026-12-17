@@ -4,7 +4,7 @@ Baseline: docs/REQUIREMENTS.md R01–R10, AGENTS.md and ROADMAP.md owner-approve
 |---|---|---|---|
 | R01 | assistant.js setup; discovery.js setupComparison | three intent questions; setup wizard back and completion; intent/evidence comparison, disagreement and retry tests | first-time hobbyist usability |
 | R02 | allowlisted local GET; discovery | discovery scenarios; verbal helper no local requests; allowlist unit tests | native FPP read-only behavior |
-| R03 | seven symptom workflows | troubleshooting cases | real symptom resolution and prioritization |
+| R03 | seven symptom context profiles, focused evidence and scoped user-reported verification | every context fixture; all seven troubleshooting cases; network vs synchronization, local vs external port, audio responsibility | real symptom resolution and prioritization |
 | R04 | discovery.js diagnose | diagnostic, availability, static mismatch, overlap, pixel and protocol tests | actual API shapes and hardware |
 | R05 | selected JSON exports; setup intent and redacted comparison | redacted report; gateway/DNS redaction; timing report; setup comparison redaction | independent privacy review |
 | R06 | timeout, cancellation, normalization | availability, cancel obsolete discovery, setup cancellation/retry, malformed fixtures and unsupported enable flags; endpoint unit assertions | native version compatibility |
@@ -13,7 +13,7 @@ Baseline: docs/REQUIREMENTS.md R01–R10, AGENTS.md and ROADMAP.md owner-approve
 | R09 | development branch, isolated simulator | allowlist and browser route restrictions | owner authorization for any future native testing |
 | R10 | gateway, DNS, network outputs, MultiSync, direct pixels | gateway/DNS, static mismatch, output overlap, direct pixel/protocol | partial: topology and audio-specific diagnostics not established; defer scope decision |
 | S01 beginner-first | plain language and collapsed evidence | beginner details collapsed; static mismatch guidance | novice demonstration, all explanations |
-| S02 helper | verbal path shares symptom rules | verbal helper does not query local FPP | caller-reported evidence capture and report interpretation gaps |
+| S02 helper | verbal path shares symptom context and rules; explicit caller-reported checks and redacted report | verbal Helper no local API requests; step back/invalidation and report test | caller usability and interpretation |
 | S03 comprehensive visibility | review and unknown findings visible | beginner sees unrelated review findings | symptom prioritization and not-applicable distinctions |
 | S04 native-first | centralized FPP_READS and platform selection | only applicable pixel output endpoint; hardware selection cases | independent maintainability review; capability preview disposition |
 | S05 performance | elapsed API collection and per-request timing | timing report test passed | isolated baseline established (median 18 ms); comparative and native timing deferred |

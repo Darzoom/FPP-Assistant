@@ -387,6 +387,56 @@ function setupComparison(snapshot,intent){
   'Confirm actual sound during a controlled playback test when relevant.','Manual verification required');
  return rows;
 }
+// Symptom knowledge controls wording and scope; only these recognized evidence categories can run.
+const symptomRole={player:'Main show player',coordinator:'Main show player coordinating FPP Remotes',remote:'Remote playing local sequences',local:'Main show player',stream:'Receive live lighting data',unknown:'Not sure'};
+const evidenceKeys=['daemon','role','network','sequences','outputs','pixels','sync','audio'];
+function validSymptomOption(o){
+ const str=v=>typeof v==='string'&&v.trim().length>0;
+ return !!o&&str(o.label)&&Object.hasOwn(symptomRole,o.role)&&['pixel','network','sync','unknown'].includes(o.path)&&Array.isArray(o.checks)&&o.checks.length>0&&new Set(o.checks).size===o.checks.length&&o.checks.every(k=>evidenceKeys.includes(k))&&str(o.next)&&str(o.verify);
+}
+function validDiagnosticKnowledge(knowledge,symptoms){
+ const profiles=knowledge?.diagnostics;
+ return !!profiles&&typeof profiles==='object'&&!Array.isArray(profiles)&&Object.keys(profiles).length===symptoms.length&&symptoms.every(k=>{
+  const p=profiles[k];
+  return p&&typeof p.question==='string'&&p.question.trim()&&Array.isArray(p.options)&&p.options.length>=2&&p.options.every(validSymptomOption)&&new Set(p.options.map(o=>o.label)).size===p.options.length&&p.options.some(o=>o.label==='Not sure'&&o.role==='unknown'&&o.path==='unknown');
+ });
+}
+function symptomComparison(snapshot,option){
+ if(!validSymptomOption(option))return [];
+ const role=symptomRole[option.role];
+ // The network path does not identify a particular home or show subnet.
+ const topology=option.path==='network'?'Home network':option.path==='pixel'?'Direct pixel outputs only':'Not sure';
+ const rows=setupComparison(snapshot,{role,topology,audio:option.label});
+ const get=label=>({...rows.find(r=>r.label===label)});
+ const sourceMap={
+  role:'Playback role',network:'Current network interfaces',sequences:'Local sequence files',outputs:'Saved network lighting outputs',pixels:'Saved direct pixel configuration',sync:'MultiSync',audio:'Audio responsibility'
+ };
+ const out=[];
+ for(const key of option.checks){
+  if(key==='daemon'){
+   const state=typeof snapshot.status?.fppd==='string'?snapshot.status.fppd.toLowerCase():'';
+   out.push({label:'FPP playback service',intended:'FPP service available for the intended operation',observed:state==='running'?'FPP reports its daemon is running':state==='not running'?'FPP reports its daemon is not running':'Daemon state unavailable or unrecognized',state:state==='running'?'Observed':state==='not running'?'Review':'Unknown',reason:state==='running'?'A running daemon alone does not establish playback, input, synchronization or output.':state==='not running'?'The reported service stopped state may explain unavailable playback. Its cause has not been established.':'Unavailable status does not establish that the daemon stopped.',next:'Inspect native FPP Status and logs; do not restart or reinstall during a live show.',verify:'Confirm the reported service state and retest the original symptom when safe.',source:'FPP status'});
+   continue;
+  }
+  const row=get(sourceMap[key]);
+  if(key==='network')row.intended=option.path==='network'?'Network path to intended controller or source':option.path==='sync'?'Network path to intended synchronization devices':'Connection relevant to the reported symptom';
+  if(key==='outputs')row.intended=option.path==='network'?'Live lighting data to affected network controller(s)':'Review the intended saved network output mapping';
+  if(key==='pixels')row.intended=option.path==='pixel'?'Affected physical pixel port on this FPP':'Local pixel output comparison only if applicable';
+  if(key==='role'&&option.role==='local'){row.intended='Local sequence playback; Player/Remote role not specified';row.state='Unknown';row.reason='Local playback alone does not select Player or Remote mode.';}
+  if(key==='audio')row.reason='The reported symptom concerns audio; the supported APIs do not establish playlist media, selected audio hardware or audible sound.';
+  // The Remote's outgoing saved targets are not a test of incoming synchronization.
+  if(key==='sync'&&option.role==='remote'){row.intended='Receive synchronization from the intended Player';row.state='Unknown';row.reason='These settings describe local saved MultiSync configuration, not incoming timing or the Player’s targets.';}
+  out.push(row);
+ }
+ out.push({label:'Symptom verification',intended:option.label,observed:'Operational result not established by these read-only checks',state:'Unknown',reason:'Check the missing evidence before making a change; the reported symptom is not a confirmed root cause.',next:option.next,verify:option.verify,source:'Manual verification required'});
+ return out;
+}
+function affectedPortComparison(row,expected,confirmed){
+ if(!confirmed||!row?.complete||!Number.isSafeInteger(expected)||expected<0)return null;
+ const diff=comparePixels(row,expected);
+ if(diff===null)return null;
+ return {port:row.port,expected,configured:row.pixels,difference:diff,state:diff===0?'Consistent':'Review'};
+}
 function diagnose(snapshot,expectedRole,connection,intendedRole){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const status=snapshot.status;
@@ -448,5 +498,5 @@ function normalizeResponse(r,path){
  if(validators[path]&&!validators[path](d))return {data:null,result:'Unsupported endpoint response format'};
  return {data:d,result:'JSON response received; configuration not yet validated'};
 }
-const api={setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={validDiagnosticKnowledge,symptomComparison,affectedPortComparison,setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);

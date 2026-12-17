@@ -230,3 +230,45 @@ assert.equal(selection({...observed,sequences:[]},receiveIntent)['Local sequence
 assert.equal(selection(observed,receiveIntent)['Playback role'].state,'Unknown');
 assert.equal(selection({...observed,hardware:{Platform:'Unknown'}})['Saved direct pixel configuration'].state,'Unknown');
 console.log('Setup intention/evidence comparison fixtures passed');
+
+// Every symptom has limited, maintainable intent-based evidence and explicit manual verification.
+const {validDiagnosticKnowledge,symptomComparison,affectedPortComparison}=require('./discovery');
+const knowledge=require('./knowledge/workflows.json');
+const allSymptoms=Object.keys(knowledge.workflows);
+assert(validDiagnosticKnowledge(knowledge,allSymptoms));
+for(const [symptom,profile] of Object.entries(knowledge.diagnostics)){
+ for(const option of profile.options){
+  const evidence=symptomComparison({},option);
+  assert(evidence.length>1, symptom+': '+option.label);
+  assert(evidence.every(r=>r.state==='Unknown'));
+  assert(evidence.every(r=>r.next&&r.verify&&r.source&&r.reason));
+  assert.equal(evidence.at(-1).label,'Symptom verification');
+  const available=symptomComparison(observed,option);
+  assert(!JSON.stringify(available).includes('192.0.2.'));
+  assert.equal(available.at(-1).state,'Unknown');
+ }
+}
+const choose=(symptom,index=0)=>knowledge.diagnostics[symptom].options[index];
+const focus=(s,option)=>Object.fromEntries(symptomComparison(s,option).map(r=>[r.label,r]));
+assert.equal(focus({...observed,outputs:{channelOutputs:[]}},choose('Some controllers do not respond'))['Saved network lighting outputs'].state,'Review');
+assert(!focus(observed,choose('Some controllers do not respond')).MultiSync);
+assert.equal(focus({...observed,syncEnabled:{value:'0'}},choose('Some controllers do not respond',1)).MultiSync.state,'Review');
+assert(!focus(observed,choose('Some controllers do not respond',1))['Saved network lighting outputs']);
+assert.equal(focus(observed,choose('My remotes do not play',1))['Playback role'].state,'Review');
+assert.equal(focus(observed,choose('My remotes do not play',1)).MultiSync.state,'Unknown');
+assert.equal(focus({...observed,sequences:[]},choose('My lights do not work'))['Local sequence files'].state,'Review');
+assert(!focus({...observed,sequences:[]},choose('My lights do not work',2))['Local sequence files']);
+assert.equal(focus({...observed,sequences:[]},choose('Cannot upload from xLights'))['Local sequence files'].state,'Observed');
+assert.equal(focus({...observed,status:{fppd:'Not Running'}},choose('Show stops or freezes'))['FPP playback service'].state,'Review');
+assert.equal(focus(observed,choose('Music is missing',1))['Audio responsibility'].state,'Unknown');
+assert(!focus(observed,choose('Music is missing',1))['FPP playback service']);
+const documentedPort=portDetails(observed.bbbPixels)[0];
+assert.equal(affectedPortComparison(documentedPort,144,false),null);
+assert.equal(affectedPortComparison(documentedPort,-1,true),null);
+assert.deepEqual(affectedPortComparison(documentedPort,144,true),{port:1,expected:144,configured:100,difference:44,state:'Review'});
+assert.equal(affectedPortComparison(documentedPort,100,true).state,'Consistent');
+assert.equal(affectedPortComparison({...documentedPort,complete:false},144,true),null);
+const badKnowledge=structuredClone(knowledge);badKnowledge.diagnostics['Music is missing'].options[0].checks=['unrecognized'];
+assert(!validDiagnosticKnowledge(badKnowledge,allSymptoms));
+assert.deepEqual(symptomComparison(observed,badKnowledge.diagnostics['Music is missing'].options[0]),[]);
+console.log('All seven symptom context, evidence, and physical port comparison fixtures passed');

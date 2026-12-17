@@ -10,7 +10,7 @@ const questions=[
 ];
 const knowledge=window.AssistantKnowledge;
 const expectedSymptoms=["My lights do not work","Some controllers do not respond","My remotes do not play","Music is missing","Show stops or freezes","Cannot upload from xLights","Only part of a prop lights"];
-const validKnowledge=knowledge?.schemaVersion===1&&knowledge.workflows&&Object.keys(knowledge.workflows).length===expectedSymptoms.length&&expectedSymptoms.every(k=>Array.isArray(knowledge.workflows[k])&&knowledge.workflows[k].length>0&&knowledge.workflows[k].every(s=>typeof s==='string'&&s.trim().length>0));
+const validKnowledge=knowledge?.schemaVersion===2&&knowledge.workflows&&Object.keys(knowledge.workflows).length===expectedSymptoms.length&&expectedSymptoms.every(k=>Array.isArray(knowledge.workflows[k])&&knowledge.workflows[k].length>0&&knowledge.workflows[k].every(s=>typeof s==='string'&&s.trim().length>0))&&AssistantDiscovery.validDiagnosticKnowledge(knowledge,expectedSymptoms);
 const rules=validKnowledge?knowledge.workflows:{};
 function knowledgeUnavailable(){el('p','Troubleshooting knowledge is missing or invalid. Contact the plugin maintainer or restore an approved plugin release. No settings have been changed.');}
 let generation=0, controller;
@@ -41,8 +41,65 @@ function setup(){
  }
  draw();
 }
-function trouble(){view('as-trouble');nextRun();root.replaceChildren();el('h3','What problem are you experiencing?');if(!validKnowledge){knowledgeUnavailable();return;}el('p','Choose the symptom that best describes the problem. Checks also review other available configuration evidence.');const choices=el('div','');choices.className='as-choices';Object.keys(rules).forEach(s=>button(s,()=>diagnose(s),choices));}
-async function diagnose(symptom,answers=[]){const dashboard=symptom==='Configuration review';if(dashboard)view('as-trouble');const run=nextRun();root.replaceChildren();el('h3',symptom);const list=el('ul','');(rules[symptom]||['Review the recommended setup against the existing configuration.']).forEach(s=>el('li',s,list));const progress=el('p','Checking this device. No settings will be changed.');
+function selectSymptomContext(symptom,verbal=false){
+ nextRun();root.replaceChildren();el('h3',symptom);
+ if(!validKnowledge){knowledgeUnavailable();return;}
+ const profile=knowledge.diagnostics[symptom];
+ el('h4',profile.question);
+ el('p',verbal?'Ask the caller about intended behavior. No local FPP checks will run.':'Choose the intended behavior or affected device, not a guessed cause. Your selection starts read-only checks on this FPP; use Not sure if needed.');
+ const choices=el('div','');choices.className='as-choices';
+ profile.options.forEach(option=>button(option.label,()=>verbal?verbalSteps(symptom,option):diagnose(symptom,[],option),choices));
+ button('Choose another problem',verbal?helper:trouble);
+}
+function trouble(){view('as-trouble');nextRun();root.replaceChildren();el('h3','What problem are you experiencing?');if(!validKnowledge){knowledgeUnavailable();return;}el('p','Choose the symptom that best describes the problem. We will ask one question about what should happen, then check reported evidence.');const choices=el('div','');choices.className='as-choices';Object.keys(rules).forEach(s=>button(s,()=>selectSymptomContext(s),choices));}
+const outcomeChoices=['Not tested / unsafe to test','Original symptom still occurs','Original symptom no longer occurs in a controlled test'];
+function verificationControl(parent,verify,onChange){
+ const section=el('section','',parent);section.className='as-panel';el('h4','Verify the original symptom',section);
+ el('p',verify,section);el('p','Only choose a tested result after an actual safe test. This records your observation, not a confirmed root cause or full show readiness.',section);
+ const choices=el('div','',section);const buttons=[];const result=el('p','Recorded observation: '+outcomeChoices[0],section);
+ function set(value){buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===value)));result.textContent='Recorded observation: '+value;onChange(value);}
+ outcomeChoices.forEach(value=>buttons.push(button(value,()=>set(value),choices)));set(outcomeChoices[0]);
+ return ()=>set(outcomeChoices[0]);
+}
+function downloadJson(data,name){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function renderComparison(section,rows){
+ const cards=el('div','',section);cards.className='as-comparison-grid';
+ const order={Review:0,Unknown:1,Consistent:2,Observed:3};
+ for(const row of [...rows].sort((a,b)=>order[a.state]-order[b.state])){
+  const card=el('article','',cards);card.className='as-comparison-card';card.dataset.state=row.state;card.setAttribute('aria-label',row.label);
+  const state=el('strong',row.state,card);state.className='as-comparison-state';
+  el('h5',row.label,card);el('p','Intended: '+row.intended,card);el('p','Reported: '+row.observed,card);
+  el('p',row.reason,card);
+  const details=el('details','',card);el('summary','Next check and verification',details);
+  el('p','Next step: '+row.next,details);el('p','Verify: '+row.verify,details);el('small','Source: '+row.source,details);
+  if(row.state==='Review'||row.label==='Symptom verification')details.open=true;
+ }
+}
+function renderAffectedPort(parent,snapshot,onChange){
+ const area=el('section','',parent);area.className='as-panel';el('h4','Compare affected physical port',area);
+ el('p','Use the total physical data pixels for the entire affected port, including preceding props. Exclude null pixels. Confirm the physical port and its saved mapping before comparing; do not use only the unlit prop count.',area);
+ const selected=AssistantDiscovery.selectPixels(snapshot.hardware,snapshot.bbbPixels,snapshot.piPixels);
+ const ports=AssistantDiscovery.portDetails(selected.file).filter(row=>row.complete&&row.pixels>0);
+ if(!ports.length){el('p','No complete supported port counts available; inspect the affected port on its actual controller. Unknown is not zero.',area);return;}
+ const label=el('label','Affected saved port: ',area);const select=el('select','',label);select.setAttribute('aria-label','Affected saved port');
+ const placeholder=el('option','Choose port',select);placeholder.value='';
+ ports.forEach((p,i)=>{const o=el('option','Port '+p.port+' — '+p.pixels+' configured data pixels',select);o.value=String(i);});
+ const countLabel=el('label',' Independent physical pixel count: ',area);const count=el('input','',countLabel);count.type='number';count.min='0';count.step='1';count.setAttribute('aria-label','Physical pixels on affected port');
+ const confirmLabel=el('label','',area);const confirm=el('input','',confirmLabel);confirm.type='checkbox';confirmLabel.append(' I confirmed this is the actual affected port and counted all its physical data pixels.');confirm.setAttribute('aria-label','Confirm actual affected port and count');
+ const result=el('p','Select the actual port and supply a confirmed physical count.',area);result.setAttribute('aria-live','polite');
+ function compare(){
+  const row=select.value===''?null:ports[Number(select.value)];const expected=count.value===''?NaN:Number(count.value);
+  const evidence=AssistantDiscovery.affectedPortComparison(row,expected,confirm.checked);
+  result.textContent=!evidence?'Unknown — select the actual port and confirm a valid whole-number physical count.':evidence.difference===0?'Consistent — physical and configured data pixel counts match; model order and wiring remain unverified.':'Review — '+Math.abs(evidence.difference)+' pixel discrepancy: physical count is '+(evidence.difference>0?'higher':'lower')+' than configured. Compare model placement and xLights mapping before changing the port or replacing pixels.';
+  onChange(evidence);
+ }
+ select.onchange=()=>{count.value='';confirm.checked=false;compare();};
+ count.oninput=()=>{confirm.checked=false;compare();};confirm.onchange=compare;
+}
+async function diagnose(symptom,answers=[],diagnosticOption=null){const dashboard=symptom==='Configuration review';if(dashboard)view('as-trouble');const run=nextRun();root.replaceChildren();el('h3',symptom);const list=el('ul','');(rules[symptom]||['Review the recommended setup against the existing configuration.']).forEach(s=>el('li',s,list));const progress=el('p','Checking this device. No settings will be changed.');
 const technical=el('details','');el('summary','Show technical details',technical);destination=technical;
 el('h4','Read-only API availability checks');const started=performance.now();const endpoints=FPP_READS;const rows=endpoints.map(([name])=>el('p',name+': checking…'));const results=new Array(endpoints.length);
 async function check(i){const began=performance.now();const [name,path]=endpoints[i];const {result,data}=normalizeResponse(await request(path),path);if(run===generation)rows[i].textContent=name+': '+result;results[i]={name,result,data,elapsedMs:Math.round(performance.now()-began)};}
@@ -56,8 +113,13 @@ if(run!==generation)return;const elapsedMs=Math.round(performance.now()-started)
 const setupIntent=symptom==='Setup review'?{role:answers[0],topology:answers[1],audio:answers[2]}:null;
 const expected=['Main show player','Main show player coordinating FPP Remotes'].includes(answers[0])?'player':answers[0]==='Remote playing local sequences'?'remote':null;
 const snapshot={status:results[0].data,network:results[1].data,remotes:results[2].data,sequences:results[3].data,gateway:results[4].data,dns:results[5].data,outputs:results[6].data,targets:results[7].data,syncEnabled:results[8].data,bbbPixels:results[9].data,piPixels:results[10].data,hardware:results[11].data};
-const findings=AssistantDiscovery.diagnose(snapshot,expected,undefined,answers[0]);
+const diagnosticExpected=diagnosticOption?.role==='remote'?'remote':['player','coordinator'].includes(diagnosticOption?.role)?'player':null;
+const diagnosticRole=diagnosticOption?(diagnosticOption.role==='stream'?'Receive live lighting data':diagnosticOption.role==='unknown'?'Not sure':undefined):answers[0];
+const findings=AssistantDiscovery.diagnose(snapshot,expected||diagnosticExpected,undefined,diagnosticRole);
 const intentComparison=setupIntent?AssistantDiscovery.setupComparison(snapshot,setupIntent):null;
+const symptomEvidence=diagnosticOption?AssistantDiscovery.symptomComparison(snapshot,diagnosticOption):null;
+let symptomOutcome=outcomeChoices[0],portEvidence=null,resetVerification=()=>{};
+
 if(dashboard){
  const put=(id,value)=>document.getElementById(id).textContent=value;
  const status=results[0].data;
@@ -78,18 +140,19 @@ if(intentComparison){
  const section=el('section','',overview);section.id='as-setup-comparison';
  el('h4','Your intent vs. FPP reported configuration',section);
  el('p','Consistent means only that the supported field agrees with your answer. Observed means the setting or record was reported, not that it is correct. Review needs investigation; Unknown needs more evidence.',section);
- const cards=el('div','',section);cards.className='as-comparison-grid';
- const order={Review:0,Unknown:1,Consistent:2,Observed:3};
- for(const row of [...intentComparison].sort((a,b)=>order[a.state]-order[b.state])){
-  const card=el('article','',cards);card.className='as-comparison-card';card.dataset.state=row.state;card.setAttribute('aria-label',row.label);
-  const state=el('strong',row.state,card);state.className='as-comparison-state';
-  el('h5',row.label,card);el('p','Intended: '+row.intended,card);el('p','Reported: '+row.observed,card);
-  el('p',row.reason,card);
-  const details=el('details','',card);el('summary','Next check and verification',details);
-  el('p','Next step: '+row.next,details);el('p','Verify: '+row.verify,details);el('small','Source: '+row.source,details);
-  if(row.state==='Review')details.open=true;
- }
+ renderComparison(section,intentComparison);
  button('Revise intended setup',setup,section);
+}
+if(symptomEvidence){
+ const section=el('section','',overview);section.id='as-symptom-evidence';
+ el('h4','Compare intended behavior with FPP evidence',section);
+ el('p','Selected context: '+diagnosticOption.label,section);
+ el('p','Review findings are discrepancies to investigate. Observed means reported, not verified. Unknown requires more evidence. Consistent means only that the supported comparison agrees.',section);
+ renderComparison(section,symptomEvidence);
+ if(symptom==='Only part of a prop lights'&&diagnosticOption.path==='pixel')renderAffectedPort(section,snapshot,value=>{portEvidence=value;resetVerification();});
+ button('Revise symptom context',()=>selectSymptomContext(symptom),section);
+ resetVerification=verificationControl(section,diagnosticOption.verify,value=>{symptomOutcome=value;});
+ el('h4','Troubleshooting steps',section);section.appendChild(list);
 }
 if(unavailable.length){
  el('h4','Some information could not be read',overview);
@@ -109,10 +172,10 @@ if(unavailable.length){
  }
  if(unavailable.some(r=>!explained.has(r)))el('p','Other requested information could not be read. Review the corresponding native FPP pages before retrying.',overview);
  el('p','Retry when ready and confirm the affected checks return usable information. No settings will be changed.',overview);
- button('Retry read-only checks',()=>diagnose(symptom,[...answers]),overview);
+ button('Retry read-only checks',()=>diagnose(symptom,[...answers],diagnosticOption),overview);
 }
 el('h4','What to do next',overview);
-el('p',(rules[symptom]||['Review your setup answers.'])[0],overview);
+el('p',diagnosticOption?diagnosticOption.next:(rules[symptom]||['Review your setup answers.'])[0],overview);
 el('h4','Diagnostic findings',overview);
 const reviews=findings.filter(f=>f.level==='Review');
 const unknown=findings.filter(f=>f.level==='Unknown');
@@ -339,21 +402,40 @@ async function compareLayout(){
 }
 layout.onchange=compareLayout;controller.onchange=compareLayout;
 el('p','Model inventory is local only. Multi-string port allocation, receiver mapping and non-custom node counts are not resolved.');
-el('p','Findings are based on reported data, not confirmed root causes. No raw configuration is included in the report.');destination=root;button('Download support report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),symptom,answers,...(setupIntent?{setupIntent,setupComparison:intentComparison}:{}),elapsedMs,checks:results.map(({name,result,elapsedMs})=>({name,result,elapsedMs:elapsedMs??null})),findings,recommendations:rules[symptom]||[],limitations:'Limited reported-data checks; no root cause confirmed.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
+el('p','Findings are based on reported data, not confirmed root causes. No raw configuration is included in the report.');destination=root;button('Download support report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),symptom,answers,...(setupIntent?{setupIntent,setupComparison:intentComparison}:{}),...(diagnosticOption?{symptomContext:diagnosticOption.label,focusedEvidence:symptomEvidence,affectedPortComparison:portEvidence,userReportedVerification:symptomOutcome}:{}),elapsedMs,checks:results.map(({name,result,elapsedMs})=>({name,result,elapsedMs:elapsedMs??null})),findings,recommendations:rules[symptom]||[],limitations:'Limited reported-data checks; no root cause confirmed.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
 async function read(path){const r=await request(path);return normalizeResponse(r,path).data;}
 async function discover(){view('as-discover');const run=nextRun();root.replaceChildren();el('h3','Equipment and network discovery');el('p','Reading existing FPP information; no active network scan.');const [net,remotes]=await Promise.all([read('/api/network/interface'),read('/api/fppd/multiSyncSystems')]);if(run!==generation)return;const result=AssistantDiscovery.analyze(net), devices=AssistantDiscovery.devices(remotes);el('h4','Local network interfaces');result.interfaces.forEach(x=>el('p',x.name+' — '+x.state+' — '+(x.addresses.map(a=>a.ip+'/'+a.prefix).join(', ')||'No IPv4 address')+(x.signal===null?'':' — '+x.signal+' dBm')));el('h4','Network findings');result.findings.forEach(x=>el('p',x.level+': '+x.message));el('h4','Devices reported by FPP');if(!devices||!devices.length)el('p','No recognizable remote records. This does not establish that devices are missing or offline.');else devices.forEach(x=>el('p',x.name+' — '+x.address+' — '+x.type));el('p','Reported devices may be configured or cached, not currently reachable. Confirm your expected equipment. Physical topology and third-party controllers are not automatically verified.');button('Guide my setup',setup);button('Troubleshoot my show',trouble);button('Download redacted discovery report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),interfaces:result.interfaces.map(x=>({state:['UP','DOWN','UNKNOWN'].includes(x.state)?x.state:'Unknown',addressCount:x.addresses.length,signal:x.signal})),findings:result.findings,reportedDeviceCount:devices===null?null:devices.length,limitations:'Passive inventory only; no reachability or routing validation.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-discovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
+function verbalSteps(symptom,option){
+ nextRun();root.replaceChildren();el('h3',symptom);el('p','Caller-reported information only. No local FPP checks will run.');
+ el('p','Intended behavior: '+option.label);
+ const focus=el('section','');focus.className='as-panel';el('h4','Start with this evidence',focus);el('p',option.next,focus);
+ const steps=rules[symptom];let i=0,observations=[],outcome=outcomeChoices[0];
+ const panel=el('div','');panel.className='as-panel';
+ function draw(){
+  panel.replaceChildren();el('p','Step '+(i+1)+' of '+steps.length,panel).className='as-step';el('p',steps[i],panel);
+  el('p','Record what the caller actually observed; do not infer a cause.',panel);
+  const choices=el('div','',panel);
+  for(const value of ['No discrepancy reported','Possible discrepancy reported','Not checked or not established']){
+   const b=button(value,()=>{observations=observations.slice(0,i);observations[i]=value;outcome=outcomeChoices[0];draw();},choices);
+   b.setAttribute('aria-pressed',String(observations[i]===value));
+  }
+  if(i>0)button('Previous',()=>{i--;outcome=outcomeChoices[0];draw();},panel);
+  if(i<steps.length-1){const next=button('Next check',()=>{i++;draw();},panel);next.disabled=!observations[i];}
+  else if(observations[i]){
+   el('p','Verify whether the original symptom is resolved. If not, review the evidence with the caller.',panel);
+   verificationControl(panel,option.verify,value=>{outcome=value;});
+   button('Download caller observations',()=>downloadJson({version:'0.2.1-dev',symptom,context:option.label,source:'Caller-reported; no FPP API reads',observations:steps.map((check,j)=>({check,result:observations[j]||'Not checked or not established'})),userReportedVerification:outcome,limitations:'No root cause confirmed; no caller identity or raw configuration.'},'fpp-assistant-caller-observations.json'),panel);
+  }
+ }
+ draw();button('Choose another problem',helper);
+}
 function helper(){
  view('as-helper');nextRun();root.replaceChildren();el('h3','Zoom Room Helper');
  el('p','Are you using the caller’s FPP page, or guiding them from your own computer?');
  button('Guide a caller verbally',()=>{
  nextRun();root.replaceChildren();el('h3','Guide a caller');el('p','Caller-reported information only. No local FPP checks will run.');
  if(!validKnowledge){knowledgeUnavailable();return;}
- Object.keys(rules).forEach(s=>button(s,()=>{
- nextRun();root.replaceChildren();el('h3',s);el('p','Ask the caller to perform each check and describe the result. No root cause is assumed.');
- let i=0;const steps=rules[s];const panel=el('div','');panel.className='as-panel';
- function draw(){panel.replaceChildren();el('p','Step '+(i+1)+' of '+steps.length,panel).className='as-step';el('p',steps[i],panel);if(i>0)button('Previous',()=>{i--;draw();},panel);if(i<steps.length-1)button('Next check',()=>{i++;draw();},panel);else el('p','Verify whether the original symptom is resolved. If not, review the evidence with the caller.',panel);}
- draw();button('Choose another problem',helper);
- }));
+ Object.keys(rules).forEach(s=>button(s,()=>selectSymptomContext(s,true)));
  });
  button('I am on the caller’s FPP page',()=>{nextRun();root.replaceChildren();el('h3','Caller device checks');el('p','Only continue if this page belongs to the caller’s FPP device.');button('Troubleshoot this device',trouble);});
 }
