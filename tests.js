@@ -188,3 +188,45 @@ assert.equal(normalizeResponse({data:[iface('eth0','invalid')]},'/api/network/in
 // Unexpected error details must never enter diagnostic reports.
 for(const error of ['Failed at 192.0.2.10','HTTP 404 private-host','Cancelled secret'])assert.deepStrictEqual(normalizeResponse({error}),{data:null,result:'Unavailable: Unclassified read error'});
 assert.equal(normalizeResponse({error:'Timeout, network or JSON error'}).result,'Unavailable: Timeout, network or JSON error');
+
+// Setup intent is kept separate from current, limited API evidence.
+const {setupComparison}=require('./discovery');
+const selection=(s,intent={role:'Main show player',topology:'Direct pixel outputs only',audio:'On this device'})=>Object.fromEntries(setupComparison(s,intent).map(row=>[row.label,row]));
+const observed={...snapshot,hardware:{Platform:'BeagleBone Black'},bbbPixels:pixel({portNumber:0,virtualStrings:[vs]}),outputs:{channelOutputs:[{enabled:1,universes:[{active:1,startChannel:1,channelCount:512}]}]},syncEnabled:{value:'1'},targets:{value:'192.0.2.20'}};
+let setupRows=selection(observed);
+assert.equal(setupRows['Playback role'].state,'Consistent');
+assert.equal(setupRows['Current network interfaces'].state,'Observed');
+assert.match(setupRows['Current network interfaces'].observed,/1 Ethernet, 0 Wi-Fi/);
+assert.equal(setupRows['Hardware platform'].observed,'BeagleBone');
+assert.equal(setupRows['Saved network lighting outputs'].state,'Review');
+assert.match(setupRows['Saved direct pixel configuration'].observed,/At least 1 supported configured pixel port/);
+assert.equal(setupRows['Audio responsibility'].state,'Unknown');
+assert(!JSON.stringify(setupRows).includes('192.0.2.'));
+setupRows=selection({}, {role:'Main show player coordinating FPP Remotes',topology:'Separate show network',audio:'On another player'});
+assert(Object.values(setupRows).every(row=>row.state==='Unknown'));
+setupRows=selection({...observed,status:{fppd:'running',mode_name:'remote'},sequences:[]});
+assert.equal(setupRows['Playback role'].state,'Review');
+assert.equal(setupRows['Local sequence files'].state,'Review');
+setupRows=selection({...observed,status:{fppd:'running',mode_name:'bridge'},sequences:[{}]});
+assert.equal(setupRows['Playback role'].state,'Unknown');
+assert.equal(setupRows['Local sequence files'].state,'Unknown');
+const unknownOutputs={channelOutputs:[{enabled:'unknown',universes:[{active:1,startChannel:1,channelCount:512}]}]};
+assert.equal(selection({...observed,outputs:unknownOutputs})['Saved network lighting outputs'].state,'Unknown');
+assert(outputChecks(unknownOutputs).some(x=>x.level==='Unknown'&&x.message.includes('unsupported enable')));
+assert(!outputChecks(unknownOutputs).some(x=>x.message.includes('1 inactive')));
+const homeIntent={role:'Main show player',topology:'Home network',audio:'No music'};
+assert.equal(selection({...observed,outputs:{channelOutputs:[]}},homeIntent)['Saved network lighting outputs'].state,'Review');
+assert.equal(selection({...observed,outputs:unknownOutputs},homeIntent)['Saved network lighting outputs'].state,'Unknown');
+assert.equal(selection({...observed,network:[iface('wlan0','169.254.1.2')]})['Current network interfaces'].state,'Review');
+assert.equal(selection({...observed,network:[{ifname:'eth0'}]})['Current network interfaces'].state,'Unknown');
+const syncIntent={role:'Main show player coordinating FPP Remotes',topology:'No lighting outputs on this device',audio:'On this device'};
+assert.equal(selection({...observed,syncEnabled:{value:'0'}},syncIntent).MultiSync.state,'Review');
+assert.equal(selection({...observed,targets:{value:''}},syncIntent).MultiSync.state,'Review');
+assert.equal(selection({...observed,syncEnabled:{value:'bogus'}},syncIntent).MultiSync.state,'Unknown');
+assert.equal(selection(observed,syncIntent).MultiSync.state,'Observed');
+assert.equal(selection(observed,syncIntent)['Saved direct pixel configuration'].state,'Review');
+const receiveIntent={role:'Receive live lighting data',topology:'Home network',audio:'No music'};
+assert.equal(selection({...observed,sequences:[]},receiveIntent)['Local sequence files'].state,'Observed');
+assert.equal(selection(observed,receiveIntent)['Playback role'].state,'Unknown');
+assert.equal(selection({...observed,hardware:{Platform:'Unknown'}})['Saved direct pixel configuration'].state,'Unknown');
+console.log('Setup intention/evidence comparison fixtures passed');

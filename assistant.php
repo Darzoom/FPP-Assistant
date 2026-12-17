@@ -26,6 +26,14 @@
 #fpp-assistant .as-finding{border-left:4px solid #fbbf24;margin:12px 0}
 #fpp-assistant .as-step{color:#93c5fd;font-weight:600}
 #fpp-assistant input,#fpp-assistant select{max-width:100%;color:#f8fafc;background:#20364e;border:1px solid #64748b;border-radius:5px;padding:6px}
+#fpp-assistant .as-comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;margin:14px 0}
+#fpp-assistant .as-comparison-card{padding:16px;border:1px solid #34465c;border-radius:10px;background:#1e3047;overflow-wrap:anywhere}
+#fpp-assistant .as-comparison-card h5{margin-top:7px}
+#fpp-assistant .as-comparison-card p{margin:8px 0}
+#fpp-assistant .as-comparison-state{font-size:13px;color:#93c5fd}
+#fpp-assistant .as-comparison-card[data-state=Review] .as-comparison-state{color:#fbbf24}
+#fpp-assistant .as-comparison-card[data-state=Unknown] .as-comparison-state{color:#cbd5e1}
+#fpp-assistant .as-comparison-card[data-state=Consistent] .as-comparison-state{color:#86efac}
 #fpp-assistant .as-footer{border-top:1px solid #334155;margin-top:24px;padding-top:12px;font-size:13px;color:#a9bdd3}
 #fpp-assistant [hidden]{display:none!important}
 @media(max-width:600px){#fpp-assistant{padding:16px;margin:8px auto}#fpp-assistant .as-status{grid-template-columns:repeat(2,minmax(0,1fr))}#fpp-assistant .as-status article{padding:12px}#fpp-assistant .as-status strong{font-size:19px}}

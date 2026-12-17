@@ -66,14 +66,16 @@ function syncRoles(data,expectedRole){
 function outputChecks(data){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  if(!Array.isArray(data?.channelOutputs))return [{level:'Unknown',message:'Saved network output configuration unavailable.'}];
- const ranges=[];let enabled=0,disabled=0,invalid=0;
- const flag=v=>v===true||v===1||v==='1';
+ const ranges=[];let enabled=0,disabled=0,invalid=0,unknownFlags=0;
+ const flag=v=>[true,1,'1'].includes(v)?true:[false,0,'0'].includes(v)?false:null;
  const num=v=>typeof v==='number'||(typeof v==='string'&&/^\d+$/.test(v))?Number(v):NaN;
  for(const group of data.channelOutputs){
   if(!group||!Array.isArray(group.universes)){add('Unknown','An output group has an unsupported format.');continue;}
   for(const u of group.universes){
    if(!u||typeof u!=='object'){invalid++;continue;}
-   if(!flag(group.enabled)||!flag(u.active)){disabled++;continue;}
+   const g=flag(group.enabled),a=flag(u.active);
+   if(g===null||a===null){unknownFlags++;continue;}
+   if(!g||!a){disabled++;continue;}
    enabled++;
    const start=num(u.startChannel),count=num(u.channelCount),n=num(u.universeCount??1),end=start+count*n-1;
    if(![start,count,n,end].every(Number.isSafeInteger)||start<1||count<1||n<1){invalid++;continue;}
@@ -82,6 +84,7 @@ function outputChecks(data){
  }
  add('Info',enabled+' enabled network output records and '+disabled+' inactive records reported.');
  if(invalid)add('Review',invalid+' output records have invalid or unsupported channel ranges.');
+ if(unknownFlags)add('Unknown',unknownFlags+' output records have unsupported enable or active flags; counts exclude those records.');
  ranges.sort((a,b)=>a.start-b.start);
  let end=0,overlap=false,gap=false;
  for(const r of ranges){if(end&&r.start<=end)overlap=true;if(end&&r.start>end+1)gap=true;end=Math.max(end,r.end);}
@@ -289,6 +292,101 @@ function compareControllerAddresses(controllers,outputs){
  const expected=new Set(controllers.filter(x=>typeof x==='string'&&ip(x)!==null&&ip(x)!==0&&ip(x)!==4294967295));
  return {matched:[...expected].filter(x=>configured.has(x)),xlightsOnly:[...expected].filter(x=>!configured.has(x)),fppOnly:[...configured].filter(x=>!expected.has(x))};
 }
+// Intent is supplied by the user; observations come only from the local read snapshot.
+function setupComparison(snapshot,intent){
+ const {role,topology,audio}=intent;
+ const rows=[];
+ const add=(label,intended,observed,state,reason,next,verify,source)=>rows.push({label,intended,observed,state,reason,next,verify,source});
+ const expected=['Main show player','Main show player coordinating FPP Remotes'].includes(role)?'player':role==='Remote playing local sequences'?'remote':null;
+ const mode=typeof snapshot.status?.mode_name==='string'?snapshot.status.mode_name.toLowerCase():'';
+ const knownMode=['player','remote'].includes(mode);
+ const modeText=knownMode?(mode==='player'?'Player':'Remote'):'Operating mode not established by the supported response';
+ const localPlayback=expected!==null;
+ add('Playback role',role,modeText,expected&&knownMode?(mode===expected?'Consistent':'Review'):'Unknown',
+  expected&&knownMode?(mode===expected?'The reported mode matches the selected responsibility. This does not verify playback.':'The reported mode differs from the selected responsibility.'):'The intended role or supported operating mode is not established.',
+  'Confirm the device responsibility in FPP Status/Control and Settings before changing mode.',
+  'Confirm the intended role and perform a controlled playback or input test when safe.','FPP status');
+
+ let interfaces='Interface evidence unavailable',connectionState='Unknown';
+ if(validNetwork(snapshot.network)){
+  const active=snapshot.network.filter(x=>x.ifname!=='lo'&&['UP','UNKNOWN'].includes(x.operstate)&&x.addr_info.some(a=>a.family==='inet'&&!/^169\.254\.|^127\./.test(a.local)&&![0,4294967295].includes(ip(a.local))));
+  let wired=0,wifi=0,other=0;
+  for(const x of active){if(x.wifi||/^wl/.test(x.ifname))wifi++;else if(/^eth|^en/.test(x.ifname))wired++;else other++;}
+  interfaces=active.length+' reported active interface(s) with non-link-local IPv4: '+wired+' Ethernet, '+wifi+' Wi-Fi, '+other+' other/unknown (classified by interface name or Wi-Fi metadata).';
+  connectionState=active.length?'Observed':'Review';
+ }
+ add('Current network interfaces',topology,interfaces,connectionState,
+  'Interface state and addresses do not establish controller reachability, cabling, routes or whether networks are physically separate.',
+  'Review FPP Network settings against the intended network; do not change addressing solely because a reported interface differs from expectations.',
+  'Confirm access to the intended controller(s) or remote(s) from the intended network.','Network interfaces');
+
+ const file=selectPixels(snapshot.hardware,snapshot.bbbPixels,snapshot.piPixels);
+ add('Hardware platform','Use the actual device hardware',file.source||'Platform not established by the supported response',file.source?'Observed':'Unknown',
+  'The reported platform selects the matching pixel configuration; it does not establish physical board revision or receiver capacity.',
+  'Confirm the controller or cape model and revision if needed in native FPP.',
+  'Compare physical labels with the native configuration before applying hardware-specific guidance.','Hardware information');
+
+ const knownSeq=Array.isArray(snapshot.sequences)&&snapshot.sequences.every(x=>typeof x==='string'&&x.trim().length>0);
+ const seqCount=knownSeq?snapshot.sequences.length:0;
+ add('Local sequence files',localPlayback?'Play sequences locally':role==='Receive live lighting data'?'Receive streamed lighting data':'Not sure',knownSeq?seqCount+' local sequence record(s) reported':'Sequence inventory unavailable or unsupported',
+  !knownSeq?'Unknown':localPlayback&&!seqCount?'Review':'Observed',
+  localPlayback&&knownSeq&&!seqCount?'Local playback requires the intended files; none were reported.':'File listing alone does not verify matching files, media, compatibility or playback.',
+  localPlayback?'Check the intended FSEQ files in native FPP and compare with xLights.':'Local files may be unnecessary for live-data reception; confirm the intended role.',
+  'Confirm the intended files and perform a controlled playback or streamed-input test when safe.','Sequence listing');
+
+ // Only recognized flags and well-formed rows contribute to a complete count.
+ const flag=v=>[true,1,'1'].includes(v)?true:[false,0,'0'].includes(v)?false:null;
+ let networkCount=0,networkComplete=Array.isArray(snapshot.outputs?.channelOutputs);
+ const num=v=>typeof v==='number'||(typeof v==='string'&&/^\d+$/.test(v))?Number(v):NaN;
+ if(networkComplete)for(const group of snapshot.outputs.channelOutputs){
+  const enabled=flag(group?.enabled);
+  if(enabled===null||!Array.isArray(group?.universes)){networkComplete=false;continue;}
+  for(const row of group.universes){
+   const active=flag(row?.active);
+   if(active===null){networkComplete=false;continue;}
+   if(!enabled||!active)continue;
+   networkCount++;
+   const start=num(row.startChannel),count=num(row.channelCount),n=num(row.universeCount??1);
+   if(![start,count,n,start+count*n-1].every(Number.isSafeInteger)||start<1||count<1||n<1)networkComplete=false;
+  }
+ }
+ const wantsNetwork=['Home network','Separate show network','Both direct pixel ports and network controllers'].includes(topology);
+ const wantsNoNetwork=['Direct pixel outputs only','No lighting outputs on this device'].includes(topology);
+ const networkConflict=(wantsNoNetwork&&networkCount>0)||(wantsNetwork&&networkComplete&&networkCount===0);
+ add('Saved network lighting outputs',topology,networkComplete?networkCount+' enabled network output record(s) reported':networkCount?'At least '+networkCount+' enabled record(s); some output evidence is incomplete':'Network output evidence unavailable or incomplete',
+  networkConflict?'Review':networkComplete?'Observed':'Unknown',
+  networkConflict?(wantsNoNetwork?'Enabled live network output records differ from your selected design; existing records may be intentional.':'No enabled network output records were reported, but the selected design needs them.'):
+  'Saved records do not establish the actual network path, correct destinations, channel mapping or controller response.',
+  'Compare the intended live-output ownership and destinations with native FPP Channel Outputs and xLights. Do not remove or create outputs solely on this finding.',
+  'Confirm intended controller responses in a controlled output test when safe.','Network outputs');
+
+ const portRows=portDetails(file.file);
+ const activePorts=portRows.filter(row=>row.complete&&row.pixels>0).length;
+ const wantsPixels=['Direct pixel outputs only','Both direct pixel ports and network controllers'].includes(topology);
+ const noLocal=topology==='No lighting outputs on this device';
+ add('Saved direct pixel configuration',topology,activePorts?'At least '+activePorts+' supported configured pixel port(s) with data pixels reported':'No supported populated pixel ports established by these reads',
+  noLocal&&activePorts?'Review':activePorts?'Observed':'Unknown',
+  noLocal&&activePorts?'The reported local pixel configuration differs from the no-local-output intent. It may be intentional.':'Supported pixel configuration does not establish physical wiring or whether other output types exist.',
+  wantsPixels||noLocal?'Review the native pixel output definitions and compare with the intended physical port plan.':'Confirm local pixel outputs, if any, are intentional.',
+  'Compare mapped ports and physical pixel counts with xLights; test the intended outputs when safe.','Platform-specific pixel configuration');
+
+ const enabled=flag(snapshot.syncEnabled?.value);
+ const coordinates=role==='Main show player coordinating FPP Remotes';
+ const targetKnown=typeof snapshot.targets?.value==='string';
+ const targets=targetKnown?[...new Set(snapshot.targets.value.split(',').map(x=>x.trim()).filter(Boolean))]:[];
+ const syncConflict=coordinates&&(enabled===false||(enabled===true&&targetKnown&&targets.length===0));
+ const syncObserved=(enabled===null?'Enable state unavailable':enabled?'Enabled in saved settings':'Disabled in saved settings')+'; '+(targetKnown?targets.length+' saved target record(s)':'target list unavailable');
+ add('MultiSync',coordinates?'Coordinate FPP Remotes':role==='Remote playing local sequences'?'Receive synchronization from the intended Player':'Not specifically established',syncObserved,
+  syncConflict?'Review':enabled===null||!targetKnown?'Unknown':'Observed',
+  syncConflict?'The coordinating-player intent needs a reviewed synchronization configuration. Saved settings differ or targets are not established.':'Saved synchronization settings do not establish actual timing traffic, intended device identity or synchronized playback.',
+  'Review the intended Player, Remote roles and synchronization targets in native FPP MultiSync. Do not enable or change synchronization without confirming the design.',
+  'Confirm matching files and synchronized playback on the intended devices when safe.','MultiSync enabled and targets');
+ add('Audio responsibility',audio,'Physical sound and selected output device are not established by these reads','Unknown',
+  'The current read-only endpoints cannot verify where music should play, the configured audio device or what can be heard.',
+  'Review native audio settings and media on the intended player; no audio changes are recommended automatically.',
+  'Confirm actual sound during a controlled playback test when relevant.','Manual verification required');
+ return rows;
+}
 function diagnose(snapshot,expectedRole,connection,intendedRole){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const status=snapshot.status;
@@ -311,7 +409,7 @@ function diagnose(snapshot,expectedRole,connection,intendedRole){
  else add('Info',remotes.length+' recognizable IPv4 MultiSync records; reachability is not verified.');
  const seq=snapshot.sequences;
  if(!Array.isArray(seq)||seq.some(x=>typeof x!=='string'))add('Unknown','Sequence inventory unavailable or unsupported.');
- else if(!seq.length)add(intendedRole==='Receive live lighting data'?'Info':'Review','No local FSEQ sequences reported; this may be intentional for live-data receivers.');
+ else if(!seq.length)add(['Receive live lighting data','Not sure'].includes(intendedRole)?'Info':'Review','No local FSEQ sequences reported; this may be intentional for live-data receivers.');
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }
@@ -350,5 +448,5 @@ function normalizeResponse(r,path){
  if(validators[path]&&!validators[path](d))return {data:null,result:'Unsupported endpoint response format'};
  return {data:d,result:'JSON response received; configuration not yet validated'};
 }
-const api={FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);

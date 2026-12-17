@@ -14,10 +14,14 @@ test('setup wizard back and completion',async({page})=>{
  await page.getByRole('button',{name:'Main show player',exact:true}).click();
  await page.getByRole('button',{name:'Back',exact:true}).click();
  await page.getByRole('button',{name:'Remote playing local sequences',exact:true}).click();
- for(const name of ['Ethernet','Separate show network','No music'])await page.getByRole('button',{name,exact:true}).click();
+ for(const name of ['Separate show network','No music'])await page.getByRole('button',{name,exact:true}).click();
  await expect(page.locator('#as-work')).toContainText('Use Remote mode');
- await page.getByRole('button',{name:'Run read-only checks'}).click();
+ await page.getByRole('button',{name:'Compare with current FPP'}).click();
  await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();
+ const card=page.getByRole('article',{name:'Playback role'});
+ await expect(card).toHaveAttribute('data-state','Review');
+ await expect(card).toContainText('Intended: Remote playing local sequences');
+ await expect(card).toContainText('Reported: Player');
 });
 for(const symptom of ['My lights do not work','Some controllers do not respond','My remotes do not play','Music is missing','Show stops or freezes','Cannot upload from xLights','Only part of a prop lights']){
  test('troubleshooting: '+symptom,async({page})=>{await page.locator('#as-trouble').click();await page.getByRole('button',{name:symptom,exact:true}).click();await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();await expect(page.locator('#as-work')).toContainText('configuration not yet validated');});
@@ -203,4 +207,73 @@ test('simulator renders approved dashboard CSS',async({page})=>{
  expect(bg).toBe('rgb(16, 28, 45)');
  const padding=await page.locator('#fpp-assistant').evaluate(el=>getComputedStyle(el).paddingTop);
  expect(parseInt(padding,10)).toBeGreaterThan(0);
+});
+
+async function setupIntent(page,role,topology,audio){
+ await page.locator('#as-setup').click();
+ for(const name of [role,topology,audio])await page.getByRole('button',{name,exact:true}).click();
+ await page.getByRole('button',{name:'Compare with current FPP'}).click();
+ await expect(page.locator('#as-setup-comparison')).toBeVisible();
+}
+test('setup compares intent with reported facts, no speculative requests, report redacted',async({page})=>{
+ const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push({method:r.method(),path:new URL(r.url()).pathname});});
+ await scenario(page,'pixelConfig');
+ await page.locator('#as-setup').click();
+ await expect(page.locator('#as-work')).toContainText('Step 1 of 3');
+ await page.getByRole('button',{name:'Main show player',exact:true}).click();
+ await expect(page.locator('#as-work')).toContainText('Step 2 of 3');
+ await expect(page.getByRole('button',{name:'Ethernet',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Direct pixel outputs only',exact:true}).click();
+ await page.getByRole('button',{name:'On this device',exact:true}).click();
+ expect(requests).toHaveLength(0);
+ await page.getByRole('button',{name:'Compare with current FPP'}).click();
+ const section=page.locator('#as-setup-comparison');
+ await expect(section).toBeVisible();
+ await expect(section.getByRole('article',{name:'Playback role'})).toHaveAttribute('data-state','Consistent');
+ await expect(section.getByRole('article',{name:'Current network interfaces'})).toContainText('1 Ethernet, 1 Wi-Fi');
+ await expect(section.getByRole('article',{name:'Saved network lighting outputs'})).toHaveAttribute('data-state','Review');
+ await expect(section.getByRole('article',{name:'Saved direct pixel configuration'})).toContainText('At least 1 supported configured pixel port(s)');
+ await expect(section.getByRole('article',{name:'Audio responsibility'})).toHaveAttribute('data-state','Unknown');
+ await expect(section.getByRole('article',{name:'Saved network lighting outputs'})).toContainText('Do not remove or create outputs solely');
+ const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report'}).click();
+ const raw=await fs.readFile(await (await pending).path(),'utf8');
+ expect(raw).not.toMatch(/192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|Simulated-Kulp/);
+ const report=JSON.parse(raw);
+ expect(report.setupIntent).toEqual({role:'Main show player',topology:'Direct pixel outputs only',audio:'On this device'});
+ expect(report.setupComparison).toHaveLength(8);
+ expect(requests.every(r=>r.method==='GET')).toBe(true);
+ expect(requests.map(r=>r.path)).not.toContain('/api/channel/output/co-pixelStrings');
+ expect(requests).toHaveLength(11);
+});
+test('setup handles unsupported data and retry preserves intent',async({page})=>{
+ await scenario(page,'setupUnavailable');
+ await setupIntent(page,'Main show player coordinating FPP Remotes','Separate show network','On another player');
+ for(const label of ['Playback role','Current network interfaces','Saved network lighting outputs','MultiSync','Audio responsibility'])await expect(page.getByRole('article',{name:label})).toHaveAttribute('data-state','Unknown');
+ await expect(page.locator('#as-setup-comparison [data-state=Consistent]')).toHaveCount(0);
+ await expect(page.locator('#as-work')).toContainText('Some information could not be read');
+ await scenario(page,'healthy');
+ await page.getByRole('button',{name:'Retry read-only checks'}).click();
+ await expect(page.getByRole('article',{name:'Playback role'})).toHaveAttribute('data-state','Consistent');
+ await expect(page.getByRole('article',{name:'MultiSync'})).toContainText('Coordinate FPP Remotes');
+ await expect(page.getByRole('article',{name:'Audio responsibility'})).toContainText('On another player');
+ await page.getByRole('button',{name:'Revise intended setup'}).click();
+ await expect(page.locator('#as-work')).toContainText('Step 1 of 3');
+});
+test('setup coordinates remote intent without assuming synchronization works',async({page})=>{
+ await scenario(page,'setupSyncDisabled');
+ await setupIntent(page,'Main show player coordinating FPP Remotes','No lighting outputs on this device','On this device');
+ const sync=page.getByRole('article',{name:'MultiSync'});
+ await expect(sync).toHaveAttribute('data-state','Review');
+ await expect(sync).toContainText('Disabled in saved settings');
+ await expect(sync).toContainText('Confirm matching files and synchronized playback');
+});
+test('setup cancelled while collecting evidence does not replace other navigation',async({page})=>{
+ await scenario(page,'timeout');
+ await page.locator('#as-setup').click();
+ for(const name of ['Main show player','Home network','No music'])await page.getByRole('button',{name,exact:true}).click();
+ await page.getByRole('button',{name:'Compare with current FPP'}).click();
+ await page.locator('#as-trouble').click();
+ await page.waitForTimeout(5500);
+ await expect(page.getByRole('heading',{name:'What problem are you experiencing?'})).toBeVisible();
+ await expect(page.locator('#as-setup-comparison')).toHaveCount(0);
 });

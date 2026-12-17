@@ -17,6 +17,9 @@ const healthy={
  '/api/channel/output/co-pixelStrings':{http:404}
 };
 const scenarios={
+ setupUnavailable:{'/api/system/status':{http:503},'/api/network/interface':[{ifname:'eth0'}],'/api/channel/output/universeOutputs':{channelOutputs:[{enabled:'unsupported',universes:[{active:1}]}]},'/api/settings/MultiSyncEnabled':{value:'unsupported'}},
+ setupSyncDisabled:{'/api/settings/MultiSyncEnabled':{value:'0'}},
+
  healthy:{},
  piPlatform:{'/api/system/info':{Platform:'Raspberry Pi'},'/api/channel/output/co-pixelStrings':{channelOutputs:[{type:'RPIWS281X',enabled:1,outputs:[{portNumber:0,virtualStrings:[{pixelCount:100,startChannel:0,groupCount:1,colorOrder:'RGB'}]}]}]}},
  unknownPlatform:{'/api/system/info':{Platform:'Unknown'}},

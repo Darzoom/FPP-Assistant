@@ -2,12 +2,12 @@
 Baseline: docs/REQUIREMENTS.md R01–R10, AGENTS.md and ROADMAP.md owner-approved stabilization criteria. Evidence: CI run 49624459960 passed; runs 49625712881, 49625916793 and 49626169974 passed; latest latency/cancellation changes unverified. Synthetic evidence only.
 | ID | Implementation | Automated evidence | Remaining acceptance |
 |---|---|---|---|
-| R01 | assistant.js setup | setup wizard back and completion | first-time hobbyist usability |
+| R01 | assistant.js setup; discovery.js setupComparison | three intent questions; setup wizard back and completion; intent/evidence comparison, disagreement and retry tests | first-time hobbyist usability |
 | R02 | allowlisted local GET; discovery | discovery scenarios; verbal helper no local requests; allowlist unit tests | native FPP read-only behavior |
 | R03 | seven symptom workflows | troubleshooting cases | real symptom resolution and prioritization |
 | R04 | discovery.js diagnose | diagnostic, availability, static mismatch, overlap, pixel and protocol tests | actual API shapes and hardware |
-| R05 | selected JSON exports | redacted report; gateway/DNS redaction; timing report test passed | independent privacy review |
-| R06 | timeout, cancellation, normalization | availability, cancel obsolete discovery, malformed fixtures; endpoint unit assertions | native version compatibility |
+| R05 | selected JSON exports; setup intent and redacted comparison | redacted report; gateway/DNS redaction; timing report; setup comparison redaction | independent privacy review |
+| R06 | timeout, cancellation, normalization | availability, cancel obsolete discovery, setup cancellation/retry, malformed fixtures and unsupported enable flags; endpoint unit assertions | native version compatibility |
 | R07 | manifest, menu, lifecycle hooks | upstream schema, PHP/shell lint, isolated lifecycle | real Plugin Manager install/menu/upgrade/uninstall; official review |
 | R08 | PHP/JS runtime; no AI dependency | source/dependency review | independent review |
 | R09 | development branch, isolated simulator | allowlist and browser route restrictions | owner authorization for any future native testing |
