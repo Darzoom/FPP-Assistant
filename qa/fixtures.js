@@ -17,6 +17,8 @@ const healthy={
  '/api/channel/output/co-pixelStrings':{http:404}
 };
 const scenarios={
+ remoteMissingOutgoing:{'/api/system/status':{fppd:'running',mode_name:'remote',status_name:'idle'},'/api/fppd/multiSyncSystems':{systems:[{typeId:65,fppModeString:'player',address:'192.0.2.20'}]},'/api/channel/output/universeOutputs':{http:404},'/api/settings/MultiSyncRemotes':[],'/api/settings/MultiSyncEnabled':{name:'MultiSyncEnabled',type:'checkbox',fppModes:['player']}},
+
  setupUnavailable:{'/api/system/status':{http:503},'/api/network/interface':[{ifname:'eth0'}],'/api/channel/output/universeOutputs':{channelOutputs:[{enabled:'unsupported',universes:[{active:1}]}]},'/api/settings/MultiSyncEnabled':{value:'unsupported'}},
  setupSyncDisabled:{'/api/settings/MultiSyncEnabled':{value:'0'}},
 

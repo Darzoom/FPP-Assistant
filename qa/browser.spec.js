@@ -404,3 +404,23 @@ test('verbal context and documented observation never read helpers own FPP',asyn
  await expect(page.getByRole('button',{name:'Download caller observations'})).toHaveCount(0);
  expect(requests).toEqual([]);
 });
+
+test('Remote missing outgoing settings are not API failures',async({page})=>{
+ await scenario(page,'remoteMissingOutgoing');await page.locator('#as-trouble').click();
+ await chooseObservedStage(page,'My remotes do not play');await page.getByRole('button',{name:'My remotes do not play',exact:true}).click();
+ await page.getByRole('button',{name:'An affected FPP Remote intended to play local sequences',exact:true}).click();
+ const evidence=page.getByRole('article',{name:'MultiSync',exact:true});
+ await expect(evidence).toContainText('No saved outgoing MultiSync enable value reported');
+ await expect(evidence).toContainText('no saved outgoing MultiSync target value reported');
+ await expect(evidence).toContainText('not incoming timing');
+ await expect(evidence).toContainText('Unknown');
+ await page.getByText('Show technical details',{exact:true}).click();
+ const work=page.locator('#as-work');
+ await expect(work).toContainText('Info: No saved outgoing MultiSync enable value reported');
+ await expect(work).toContainText('Info: No saved outgoing MultiSync target value reported');
+ await expect(work).not.toContainText('MultiSync is disabled in saved settings');
+ await expect(work).toContainText('HTTP 404');
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report'}).click();
+ const report=JSON.parse(await fs.readFile(await (await download).path(),'utf8'));
+ expect(report.checks.filter(c=>c.result==='No saved setting value reported').map(c=>c.name).sort()).toEqual(['MultiSync enabled','MultiSync targets']);
+});

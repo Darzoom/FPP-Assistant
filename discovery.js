@@ -65,7 +65,7 @@ function syncRoles(data,expectedRole){
 }
 function outputChecks(data){
  const findings=[];const add=(level,message)=>findings.push({level,message});
- if(!Array.isArray(data?.channelOutputs))return [{level:'Unknown',message:'Saved network output configuration unavailable.'}];
+ if(!Array.isArray(data?.channelOutputs))return [{level:'Unknown',message:'Saved network output configuration unavailable. If this device is not intended to send network lighting data, a missing configuration may be intentional.'}];
  const ranges=[];let enabled=0,disabled=0,invalid=0,unknownFlags=0;
  const flag=v=>[true,1,'1'].includes(v)?true:[false,0,'0'].includes(v)?false:null;
  const num=v=>typeof v==='number'||(typeof v==='string'&&/^\d+$/.test(v))?Number(v):NaN;
@@ -92,10 +92,14 @@ function outputChecks(data){
  if(gap)add('Info','Gaps exist between network output channel ranges; unused channels may be intentional.');
  return findings;
 }
-function targetChecks(setting,enabled,inventory){
+function targetChecks(setting,enabled,inventory,actualMode){
  const findings=[];const add=(level,message)=>findings.push({level,message});
- if(!['0','1',0,1,false,true].includes(enabled?.value))add('Unknown','Saved MultiSync enable state unavailable.');
+ const absenceLevel=actualMode==='remote'?'Info':'Unknown';
+ const absenceContext=actualMode==='remote'?' This outgoing setting may be intentionally absent on a Remote; it does not establish incoming synchronization.':' Confirm whether sending MultiSync is intended.';
+ if(enabled?.missingSettingValue===true)add(absenceLevel,'No saved outgoing MultiSync enable value reported.'+absenceContext);
+ else if(!['0','1',0,1,false,true].includes(enabled?.value))add('Unknown','Saved MultiSync enable state unavailable.');
  else add('Info',String(enabled.value)==='1'||enabled.value===true?'MultiSync is enabled in saved settings.':'MultiSync is disabled in saved settings.');
+ if(setting?.missingSettingValue===true){add(absenceLevel,'No saved outgoing MultiSync target value reported.'+absenceContext);return findings;}
  if(typeof setting?.value!=='string'){add('Unknown','Saved MultiSync target list unavailable.');return findings;}
  const targets=[...new Set(setting.value.split(',').map(x=>x.trim()).filter(Boolean))];
  const special=targets.filter(x=>['255.255.255.255','239.70.80.80'].includes(x));
@@ -364,7 +368,7 @@ function setupComparison(snapshot,intent){
  add('Saved network lighting outputs',topology,networkComplete?networkCount+' enabled network output record(s) reported':networkCount?'At least '+networkCount+' enabled record(s); some output evidence is incomplete':'Network output evidence unavailable or incomplete',
   networkConflict?'Review':networkComplete?'Observed':'Unknown',
   networkConflict?(wantsNoNetwork?'Enabled live network output records differ from your selected design; existing records may be intentional.':'No enabled network output records were reported, but the selected design needs them.'):
-  'Saved records do not establish the actual network path, correct destinations, channel mapping or controller response.',
+  wantsNoNetwork&&!networkComplete&&!networkCount?'Network outputs are not required by your selected design. Saved configuration remains unverified; a missing file may be intentional.':'Saved records do not establish the actual network path, correct destinations, channel mapping or controller response.',
   'Compare the intended live-output ownership and destinations with native FPP Channel Outputs and xLights. Do not remove or create outputs solely on this finding.',
   'Confirm intended controller responses in a controlled output test when safe.','Network outputs');
 
@@ -383,10 +387,11 @@ function setupComparison(snapshot,intent){
  const targetKnown=typeof snapshot.targets?.value==='string';
  const targets=targetKnown?[...new Set(snapshot.targets.value.split(',').map(x=>x.trim()).filter(Boolean))]:[];
  const syncConflict=coordinates&&(enabled===false||(enabled===true&&targetKnown&&targets.length===0));
- const syncObserved=(enabled===null?'Enable state unavailable':enabled?'Enabled in saved settings':'Disabled in saved settings')+'; '+(targetKnown?targets.length+' saved target record(s)':'target list unavailable');
+ const missingEnable=snapshot.syncEnabled?.missingSettingValue===true,missingTargets=snapshot.targets?.missingSettingValue===true;
+ const syncObserved=(missingEnable?'No saved outgoing MultiSync enable value reported':enabled===null?'Enable state unavailable':enabled?'Enabled in saved settings':'Disabled in saved settings')+'; '+(missingTargets?'no saved outgoing MultiSync target value reported':targetKnown?targets.length+' saved target record(s)':'target list unavailable');
  add('MultiSync',coordinates?'Coordinate FPP Remotes':role==='Remote playing local sequences'?'Receive synchronization from the intended Player':'Not specifically established',syncObserved,
   syncConflict?'Review':enabled===null||!targetKnown?'Unknown':'Observed',
-  syncConflict?'The coordinating-player intent needs a reviewed synchronization configuration. Saved settings differ or targets are not established.':'Saved synchronization settings do not establish actual timing traffic, intended device identity or synchronized playback.',
+  syncConflict?'The coordinating-player intent needs a reviewed synchronization configuration. Saved settings differ or targets are not established.':mode==='remote'&&(missingEnable||missingTargets)?'These outgoing settings may be intentionally absent on a Remote. They do not establish incoming synchronization.':'Saved synchronization settings do not establish actual timing traffic, intended device identity or synchronized playback.',
   'Review the intended Player, Remote roles and synchronization targets in native FPP MultiSync. Do not enable or change synchronization without confirming the design.',
   'Confirm matching files and synchronized playback on the intended devices when safe.','MultiSync enabled and targets');
  add('Audio responsibility',audio,'Physical sound and selected output device are not established by these reads','Unknown',
@@ -485,7 +490,7 @@ function diagnose(snapshot,expectedRole,connection,intendedRole){
   else if(expectedRole&&mode===expectedRole)add('Info','Reported operating mode matches your selected role.');
   else if(expectedRole)add('Unknown','Operating mode cannot be compared.');
  }
- findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole),...outputChecks(snapshot.outputs),...protocolChecks(snapshot.outputs,snapshot.network),...pixelChecks(selectPixels(snapshot.hardware,snapshot.bbbPixels,snapshot.piPixels).file),...targetChecks(snapshot.targets,snapshot.syncEnabled,snapshot.remotes));
+ findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole),...outputChecks(snapshot.outputs),...protocolChecks(snapshot.outputs,snapshot.network),...pixelChecks(selectPixels(snapshot.hardware,snapshot.bbbPixels,snapshot.piPixels).file),...targetChecks(snapshot.targets,snapshot.syncEnabled,snapshot.remotes,typeof status?.mode_name==='string'?status.mode_name.toLowerCase():''));
  const selection=selectPixels(snapshot.hardware,snapshot.bbbPixels,snapshot.piPixels);
  add(selection.source?'Info':'Unknown',selection.source?'Platform-specific pixel configuration selected: '+selection.source+'.':'Hardware platform not recognized; pixel configuration files are not combined.');
  const remotes=devices(snapshot.remotes);
@@ -515,6 +520,11 @@ function normalizeResponse(r,path){
  const d=r?.data;
  if(!d||typeof d!=='object'||d.error||d.Error||/^error/i.test(String(d.status??d.Status??'')))return {data:null,result:'Unrecognized or error response'};
  const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ // FPP 10.6 GetSetting returns metadata (or []) and only adds a value if saved.
+ // Recognize the documented no-value shapes for these two outgoing settings.
+ const missingTargets=path==='/api/settings/MultiSyncRemotes'&&Object.keys(d).length===0;
+ const missingEnable=path==='/api/settings/MultiSyncEnabled'&&obj(d)&&!Object.hasOwn(d,'value')&&d.name==='MultiSyncEnabled'&&d.type==='checkbox'&&Array.isArray(d.fppModes)&&d.fppModes.length===1&&d.fppModes[0]==='player';
+ if(missingTargets||missingEnable)return {data:{missingSettingValue:true},result:'No saved setting value reported'};
  const validators={
  '/api/system/status':v=>obj(v)&&typeof v.fppd==='string',
  '/api/network/interface':validNetwork,
