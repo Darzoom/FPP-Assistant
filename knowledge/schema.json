@@ -3,12 +3,13 @@
   "type": "object",
   "required": [
     "schemaVersion",
-    "workflows"
+    "workflows",
+    "diagnostics"
   ],
   "additionalProperties": false,
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "workflows": {
       "type": "object",
@@ -77,6 +78,146 @@
           "items": {
             "type": "string",
             "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "required": [
+        "My lights do not work",
+        "Some controllers do not respond",
+        "My remotes do not play",
+        "Music is missing",
+        "Show stops or freezes",
+        "Cannot upload from xLights",
+        "Only part of a prop lights"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "My lights do not work": {
+          "$ref": "#/$defs/profile"
+        },
+        "Some controllers do not respond": {
+          "$ref": "#/$defs/profile"
+        },
+        "My remotes do not play": {
+          "$ref": "#/$defs/profile"
+        },
+        "Music is missing": {
+          "$ref": "#/$defs/profile"
+        },
+        "Show stops or freezes": {
+          "$ref": "#/$defs/profile"
+        },
+        "Cannot upload from xLights": {
+          "$ref": "#/$defs/profile"
+        },
+        "Only part of a prop lights": {
+          "$ref": "#/$defs/profile"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "option": {
+      "type": "object",
+      "required": [
+        "label",
+        "role",
+        "path",
+        "checks",
+        "next",
+        "verify"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "role": {
+          "enum": [
+            "player",
+            "coordinator",
+            "remote",
+            "local",
+            "stream",
+            "unknown"
+          ]
+        },
+        "path": {
+          "enum": [
+            "pixel",
+            "network",
+            "sync",
+            "unknown"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "daemon",
+              "role",
+              "network",
+              "sequences",
+              "outputs",
+              "pixels",
+              "sync",
+              "audio"
+            ]
+          }
+        },
+        "next": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "verify": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "required": [
+        "question",
+        "options"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "contains": {
+            "type": "object",
+            "required": [
+              "label",
+              "role",
+              "path"
+            ],
+            "properties": {
+              "label": {
+                "const": "Not sure"
+              },
+              "role": {
+                "const": "unknown"
+              },
+              "path": {
+                "const": "unknown"
+              }
+            }
           }
         }
       }
