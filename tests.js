@@ -272,3 +272,6 @@ const badKnowledge=structuredClone(knowledge);badKnowledge.diagnostics['Music is
 assert(!validDiagnosticKnowledge(badKnowledge,allSymptoms));
 assert.deepEqual(symptomComparison(observed,badKnowledge.diagnostics['Music is missing'].options[0]),[]);
 console.log('All seven symptom context, evidence, and physical port comparison fixtures passed');
+
+// Field-report reconstructions are independently repeatable and do not contact FPP.
+require('./qa/field-replay.cjs');
