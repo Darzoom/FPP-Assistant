@@ -2,6 +2,10 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs/promises');
 const {cases,path}=require('./field-cases');
 const origin='http://127.0.0.1:8765';
+async function chooseObservedStage(page,symptom){
+ const stage=['Some controllers do not respond','Cannot upload from xLights'].includes(symptom)?'Network, controller access or upload':symptom==='Only part of a prop lights'?'Physical lights, props or timing':'FPP playback, music or scheduling';
+ await page.getByRole('button',{name:stage,exact:true}).click();
+}
 async function openReplay(page,c){
  const requests=[];
  // Reconstruct only explicitly provided field evidence. Never merge healthy
@@ -22,7 +26,7 @@ async function openReplay(page,c){
 }
 async function selectCase(page,c){
  await page.locator('#as-trouble').click();
- await page.getByRole('button',{name:c.symptom,exact:true}).click();
+ await chooseObservedStage(page,c.symptom);await page.getByRole('button',{name:c.symptom,exact:true}).click();
  await page.getByRole('button',{name:c.context,exact:true}).click();
  await expect(page.locator('#as-symptom-evidence')).toBeVisible();
  return page.locator('#as-symptom-evidence');
@@ -103,7 +107,7 @@ test('FIELD-03 verbal Helper preserves unresolved caller-reported evidence',asyn
  const c=cases.remoteReceiver,requests=await openReplay(page,c);
  await page.locator('#as-helper').click();
  await page.getByRole('button',{name:'Guide a caller verbally'}).click();
- await page.getByRole('button',{name:c.symptom,exact:true}).click();
+ await chooseObservedStage(page,c.symptom);await page.getByRole('button',{name:c.symptom,exact:true}).click();
  await page.getByRole('button',{name:c.context,exact:true}).click();
  // The reported presence of files does not establish matching files.
  for(let step=0;step<3;step++){

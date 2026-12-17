@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "workflows": {
     "My lights do not work": [
       "Check FPP status and sequence playback. This separates a playback problem from a possible output problem; a running daemon alone does not prove lighting data is being sent.",
@@ -383,5 +383,164 @@
         }
       ]
     }
+  },
+  "triage": {
+    "stages": [
+      {
+        "id": "playback",
+        "label": "FPP playback, music or scheduling",
+        "description": "The problem appears while FPP is playing a show, handling music, or coordinating devices.",
+        "symptoms": [
+          "My lights do not work",
+          "My remotes do not play",
+          "Music is missing",
+          "Show stops or freezes",
+          "Only part of a prop lights"
+        ],
+        "manual": [
+          "timing"
+        ]
+      },
+      {
+        "id": "network",
+        "label": "Network, controller access or upload",
+        "description": "The problem appears when reaching a controller or transferring files or settings.",
+        "symptoms": [
+          "Some controllers do not respond",
+          "Cannot upload from xLights",
+          "My remotes do not play"
+        ],
+        "manual": [
+          "access"
+        ]
+      },
+      {
+        "id": "physical",
+        "label": "Physical lights, props or timing",
+        "description": "The observed lights do not match what was intended. This does not establish a physical fault.",
+        "symptoms": [
+          "My lights do not work",
+          "Some controllers do not respond",
+          "Only part of a prop lights",
+          "My remotes do not play"
+        ],
+        "manual": [
+          "timing"
+        ]
+      },
+      {
+        "id": "service",
+        "label": "FPP page or playback service unavailable",
+        "description": "If the intended FPP page opens and explicitly reports a stopped daemon, select the existing playback workflow. If the page will not open, begin with access guidance instead.",
+        "symptoms": [
+          "Show stops or freezes"
+        ],
+        "manual": [
+          "access"
+        ]
+      },
+      {
+        "id": "xlights",
+        "label": "xLights desktop problem (edit, import, render or preview)",
+        "description": "The problem is seen in xLights itself. FPP configuration may not be involved.",
+        "symptoms": [],
+        "manual": [
+          "desktop"
+        ]
+      },
+      {
+        "id": "unsure",
+        "label": "Not sure / more than one problem",
+        "description": "Separate the observed stages before choosing a diagnosis.",
+        "symptoms": [],
+        "manual": [
+          "mixed"
+        ]
+      }
+    ],
+    "manual": {
+      "timing": {
+        "label": "Lights start late, run intermittently or are out of sync",
+        "description": "A delayed or intermittent prop is not necessarily a bad pixel, a network fault or a wrong start channel. Determine where the discrepancy first appears.",
+        "steps": [
+          "Compare the intended effect with the xLights preview at the same sequence time. If the preview is wrong, investigate editing, model or import behavior before changing FPP.",
+          "If preview is correct, compare the intended rendered sequence, actual FPP playback scope and affected physical output. Confirm which device and prop are involved; a correct preview does not prove the rendered file or physical path is correct.",
+          "If safe, observe the same affected prop in a controlled test and compare the original sequence or transition; inspect the relevant native configuration or external controller only after the affected stage is established. Do not change unrelated timing, addressing or channel settings."
+        ],
+        "verify": "Confirm the intended physical output at the expected point in the same sequence or transition. If not reproducible, leave cause and resolution unconfirmed.",
+        "handoffs": [
+          "playback",
+          "physical",
+          "xlights"
+        ]
+      },
+      "access": {
+        "label": "I cannot open the intended FPP page",
+        "description": "A failed page connection does not establish the playback daemon state or identify the network fault. This page might belong to a different device.",
+        "steps": [
+          "Identify which physical FPP device the caller intends to access. Check its power and intended network connection using safe visual observations.",
+          "From the actual computer, try the intended FPP page using an already known address or verified device identity. Review cable/Wi-Fi connection and router leases if relevant; a failed ping alone is not definitive.",
+          "If access was denied, use the existing authorized credentials. Do not disable security or reset addresses. Only after confirming the page is the intended device should you use its locally installed Assistant."
+        ],
+        "verify": "Confirm that the actual computer can open the intended FPP page. Access alone does not prove show playback or controller response.",
+        "handoffs": [
+          "network",
+          "service"
+        ]
+      },
+      "desktop": {
+        "label": "xLights desktop guidance",
+        "description": "Editing, import, rendering, preview, opening files or a desktop crash cannot be diagnosed from these local FPP read APIs. No FPP fault has been established.",
+        "steps": [
+          "Identify the action in xLights that produced the problem and whether it happens before any FPP playback or transfer. Record the actual error/step privately; do not expose credentials or file paths in a support report.",
+          "For an imported effect or model mismatch, compare the intended xLights model, effect settings and the preview before investigating FPP outputs. For a desktop crash or missing media, gather evidence from xLights itself.",
+          "If the issue is specifically an FPP Connect transfer, switch to Network, controller access or upload. If the preview is correct but the physical show is wrong, switch to Physical lights, props or timing. Otherwise hand off to xLights support without changing FPP."
+        ],
+        "verify": "Retest the same desktop action when safe and record the actual observation. FPP status does not verify xLights authoring behavior.",
+        "handoffs": [
+          "network",
+          "physical"
+        ]
+      },
+      "mixed": {
+        "label": "Separate the observed problems",
+        "description": "More than one symptom may occur, and they need not have the same cause. No FPP checks are necessary yet.",
+        "steps": [
+          "Choose one independently observable symptom first. Ask what the caller expected, what happened, and where it first appeared: xLights editing/preview, FPP playback or transfer, or real lights.",
+          "Check basic access to the intended device only if the symptom involves that device. Do not assume a replacement computer, a previous call or an unrelated warning identifies the root cause.",
+          "Classify the chosen symptom using the observed stage. Keep remaining issues separate for later investigation. If scope remains uncertain, continue verbally without reading a different FPP."
+        ],
+        "verify": "Verify each original symptom separately after its applicable evidence is established. Do not treat one restored function as resolution of every issue.",
+        "handoffs": [
+          "xlights",
+          "playback",
+          "network",
+          "physical",
+          "service"
+        ]
+      }
+    },
+    "patterns": [
+      {
+        "label": "Not sure / not yet tested",
+        "guidance": "Do not assume a repeating cause. Record what was actually observed and test the original symptom only when safe."
+      },
+      {
+        "label": "Every attempt at the same action",
+        "guidance": "Repeat the same controlled action with the same scope; compare the observations before changing one setting."
+      },
+      {
+        "label": "At the same sequence, transition or show time",
+        "guidance": "Compare the same sequence or transition with a working one. Review time-aligned native logs privately if the affected stage is FPP; current status is not historical evidence."
+      },
+      {
+        "label": "Intermittently or at different times",
+        "guidance": "Record what was happening at each occurrence and compare common conditions. An apparently successful isolated test does not establish reliable operation."
+      },
+      {
+        "label": "Occurred once, not reproduced",
+        "guidance": "Preserve the original observed evidence; do not infer a cause from an unreproduced event or make speculative changes."
+      }
+    ]
   }
 }

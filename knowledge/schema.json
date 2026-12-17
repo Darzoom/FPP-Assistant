@@ -4,12 +4,13 @@
   "required": [
     "schemaVersion",
     "workflows",
-    "diagnostics"
+    "diagnostics",
+    "triage"
   ],
   "additionalProperties": false,
   "properties": {
     "schemaVersion": {
-      "const": 2
+      "const": 3
     },
     "workflows": {
       "type": "object",
@@ -117,6 +118,59 @@
           "$ref": "#/$defs/profile"
         }
       }
+    },
+    "triage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stages",
+        "manual",
+        "patterns"
+      ],
+      "properties": {
+        "stages": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/stage"
+          }
+        },
+        "manual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "timing",
+            "access",
+            "desktop",
+            "mixed"
+          ],
+          "properties": {
+            "timing": {
+              "$ref": "#/$defs/manualPath"
+            },
+            "access": {
+              "$ref": "#/$defs/manualPath"
+            },
+            "desktop": {
+              "$ref": "#/$defs/manualPath"
+            },
+            "mixed": {
+              "$ref": "#/$defs/manualPath"
+            }
+          }
+        },
+        "patterns": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/pattern"
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -219,6 +273,130 @@
               }
             }
           }
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "description",
+        "symptoms",
+        "manual"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "playback",
+            "network",
+            "physical",
+            "service",
+            "xlights",
+            "unsure"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "symptoms": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "My lights do not work",
+              "Some controllers do not respond",
+              "My remotes do not play",
+              "Music is missing",
+              "Show stops or freezes",
+              "Cannot upload from xLights",
+              "Only part of a prop lights"
+            ]
+          }
+        },
+        "manual": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "timing",
+              "access",
+              "desktop",
+              "mixed"
+            ]
+          }
+        }
+      }
+    },
+    "manualPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "description",
+        "steps",
+        "verify",
+        "handoffs"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "verify": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "handoffs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "playback",
+              "network",
+              "physical",
+              "service",
+              "xlights",
+              "unsure"
+            ]
+          }
+        }
+      }
+    },
+    "pattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "guidance"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "guidance": {
+          "type": "string",
+          "pattern": "\\S"
         }
       }
     }

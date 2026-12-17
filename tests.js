@@ -275,3 +275,21 @@ console.log('All seven symptom context, evidence, and physical port comparison f
 
 // Field-report reconstructions are independently repeatable and do not contact FPP.
 require('./qa/field-replay.cjs');
+
+// Classification contracts keep unknown and desktop-only cases manual.
+const {validTriageKnowledge,handoffRecord,handoffOptions}=require('./discovery');
+assert(validTriageKnowledge(knowledge,allSymptoms));
+const stageIds=knowledge.triage.stages.map(s=>s.id);
+assert.equal(new Set(stageIds).size,6);
+for(const stage of knowledge.triage.stages)for(const symptom of stage.symptoms)assert(allSymptoms.includes(symptom));
+for(const id of ['xlights','unsure'])assert.deepEqual(knowledge.triage.stages.find(s=>s.id===id).symptoms,[]);
+const badTriage=structuredClone(knowledge);
+badTriage.triage.stages.find(s=>s.id==='xlights').symptoms=['Show stops or freezes'];
+assert(!validTriageKnowledge(badTriage,allSymptoms));
+const unknownHandoff=handoffRecord();
+assert.equal(unknownHandoff.causeStatus,'Not established');assert.equal(unknownHandoff.action,'No change reported');
+assert.equal(handoffRecord({causeStatus:handoffOptions.causeStatus[2]}).causeStatus,'Confirmation details not established');
+assert.equal(handoffRecord({causeStatus:handoffOptions.causeStatus[2],cause:handoffOptions.cause[1]}).causeStatus,'Confirmation details not established');
+assert.deepEqual(handoffRecord({causeStatus:handoffOptions.causeStatus[2],cause:handoffOptions.cause[1],basis:handoffOptions.basis[1],action:handoffOptions.action[1],reason:handoffOptions.reason[1]}),{source:'User or caller report only; not confirmed by Assistant',causeStatus:handoffOptions.causeStatus[2],cause:handoffOptions.cause[1],basis:handoffOptions.basis[1],action:handoffOptions.action[1],reason:handoffOptions.reason[1]});
+assert.deepEqual(handoffRecord({cause:'192.0.2.10',basis:'private-file',action:'secret',reason:'secret'}),unknownHandoff);
+console.log('Observed-stage classification, safe scope and handoff normalization fixtures passed');

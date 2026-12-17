@@ -1,0 +1,151 @@
+const {test,expect}=require('@playwright/test');
+const fs=require('node:fs/promises');
+const knowledge=require('../knowledge/workflows.json');
+const {handoffOptions}=require('../discovery');
+const origin='http://127.0.0.1:8765';
+test.beforeEach(async({page,context})=>{
+ await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+ await page.goto(origin);
+});
+function track(page){const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push({method:r.method(),path:new URL(r.url()).pathname});});return requests;}
+async function stage(page,id){await page.getByRole('button',{name:knowledge.triage.stages.find(s=>s.id===id).label,exact:true}).click();}
+async function report(page,name){const pending=page.waitForEvent('download');await page.getByRole('button',{name,exact:true}).click();const raw=await fs.readFile(await (await pending).path(),'utf8');expect(raw).not.toMatch(/192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|Simulated-Kulp/);return JSON.parse(raw);}
+async function fillHandoff(page){
+ await page.getByText('Record cause, action and reason (optional)',{exact:true}).click();
+ await page.getByLabel('Reported cause status',{exact:true}).selectOption({label:handoffOptions.causeStatus[2]});
+ await expect(page.locator('#as-work')).toContainText('Cause not recorded as confirmed');
+ await page.getByLabel('Reported cause category',{exact:true}).selectOption({label:handoffOptions.cause[1]});
+ await page.getByLabel('Evidence supporting the cause',{exact:true}).selectOption({label:handoffOptions.basis[1]});
+ await page.getByLabel('Corrective action actually taken',{exact:true}).selectOption({label:handoffOptions.action[1]});
+ await page.getByLabel('Reason for the action',{exact:true}).selectOption({label:handoffOptions.reason[1]});
+}
+test('FIELD-06 desktop import problem is manual and cannot accidentally read FPP',async({page})=>{
+ const requests=track(page);await page.locator('#as-trouble').click();
+ await expect(page.getByRole('heading',{name:'Where are you seeing the problem?'})).toBeVisible();
+ await stage(page,'xlights');
+ await expect(page.getByRole('heading',{name:'xLights desktop guidance'})).toBeVisible();
+ await expect(page.locator('#as-work')).toContainText('imported effect or model mismatch');
+ await expect(page.locator('#as-work')).toContainText('No FPP fault has been established');
+ await expect(page.locator('#as-symptom-evidence')).toHaveCount(0);
+ const r=await report(page,'Download manual guidance report');
+ expect(r.source).toContain('no FPP API reads');
+ expect(r.userReportedVerification).toBe('Not tested / unsafe to test');
+ expect(requests).toEqual([]);
+ // Explicit transfer handoff, still no read until context is chosen.
+ await stage(page,'network');
+ await page.getByRole('button',{name:'Cannot upload from xLights',exact:true}).click();
+ expect(requests).toEqual([]);
+ await page.getByRole('button',{name:'Sequences and/or media files',exact:true}).click();
+ await expect(page.locator('#as-symptom-evidence')).toBeVisible();
+ expect(requests.length).toBeGreaterThan(0);expect(requests.every(r=>r.method==='GET')).toBe(true);
+});
+test('FIELD-05 delayed or intermittent prop starts with stage comparison, not a guessed hardware fault',async({page})=>{
+ const requests=track(page);await page.setViewportSize({width:375,height:812});
+ await page.locator('#as-trouble').click();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await stage(page,'physical');
+ await page.getByRole('button',{name:'Lights start late, run intermittently or are out of sync',exact:true}).click();
+ await expect(page.locator('#as-work')).toContainText('correct preview does not prove the rendered file');
+ await page.getByLabel('When does the problem occur?',{exact:true}).selectOption({label:'At the same sequence, transition or show time'});
+ await expect(page.locator('#as-work')).toContainText('Compare the same sequence or transition with a working one');
+ const r=await report(page,'Download manual guidance report');
+ expect(r.failurePattern).toBe('At the same sequence, transition or show time');
+ expect(r.reportedHandoff.causeStatus).toBe('Not established');
+ expect(r.userReportedVerification).toBe('Not tested / unsafe to test');
+ expect(requests).toEqual([]);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test('FIELD-07 multiple symptoms remain separate and do not infer wrong local FPP',async({page})=>{
+ const requests=track(page);
+ await page.locator('#as-helper').click();await page.getByRole('button',{name:'Guide a caller verbally',exact:true}).click();
+ await stage(page,'unsure');
+ await expect(page.locator('#as-work')).toContainText('Keep remaining issues separate');
+ await expect(page.locator('#as-work')).toContainText('No FPP API reads');
+ await stage(page,'xlights');
+ await expect(page.locator('#as-work')).toContainText('xLights desktop guidance');
+ await stage(page,'network');
+ await page.getByRole('button',{name:'Some controllers do not respond',exact:true}).click();
+ await page.getByRole('button',{name:'Not sure',exact:true}).click();
+ await expect(page.locator('#as-work')).toContainText('Caller-reported information only');
+ expect(requests).toEqual([]);
+});
+test('FIELD-02 choose page access versus an explicitly reported daemon failure',async({page})=>{
+ const requests=track(page);
+ await page.locator('#as-trouble').click();await stage(page,'service');
+ await page.getByRole('button',{name:'I cannot open the intended FPP page',exact:true}).click();
+ await expect(page.locator('#as-work')).toContainText('does not establish the playback daemon state');
+ expect(requests).toEqual([]);
+ await stage(page,'service');
+ await page.getByRole('button',{name:'Show stops or freezes',exact:true}).click();
+ expect(requests).toEqual([]);
+ await page.getByRole('button',{name:'Not sure',exact:true}).click();
+ await expect(page.locator('#as-symptom-evidence')).toBeVisible();
+ expect(requests.length).toBeGreaterThan(0);
+});
+test('user can switch native context to verbal without any local reads',async({page})=>{
+ const requests=track(page);await page.locator('#as-trouble').click();await stage(page,'network');
+ await page.getByRole('button',{name:'Some controllers do not respond',exact:true}).click();
+ await page.getByRole('button',{name:'Guide without local FPP reads',exact:true}).click();
+ await page.getByRole('button',{name:'Live network lighting data (DDP, E1.31 or Art-Net)',exact:true}).click();
+ await expect(page.locator('#as-work')).toContainText('Caller-reported information only');
+ expect(requests).toEqual([]);
+});
+test('FIELD-04 same transition observation carried on retry; outcome and action reset',async({page})=>{
+ await page.context().addCookies([{name:'scenario',value:'daemonUnavailable',url:origin}]);
+ await page.locator('#as-trouble').click();await stage(page,'playback');
+ await page.getByRole('button',{name:'Music is missing',exact:true}).click();
+ await page.getByLabel('When does the problem occur?',{exact:true}).selectOption({label:'At the same sequence, transition or show time'});
+ await page.getByRole('button',{name:'This FPP should play the music',exact:true}).click();
+ const e=page.locator('#as-symptom-evidence');await expect(e).toContainText('Reported occurrence: At the same sequence, transition or show time');
+ await fillHandoff(page);
+ await page.getByRole('button',{name:'Original symptom no longer occurs in a controlled test',exact:true}).click();
+ let r=await report(page,'Download support report');
+ expect(r.observedStage).toBe('FPP playback, music or scheduling');
+ expect(r.failurePattern).toBe('At the same sequence, transition or show time');
+ expect(r.reportedHandoff.causeStatus).toBe(handoffOptions.causeStatus[2]);
+ expect(r.reportedHandoff.cause).toBe(handoffOptions.cause[1]);
+ expect(r.reportedHandoff.action).toBe(handoffOptions.action[1]);
+ expect(r.reportedHandoff.reason).toBe(handoffOptions.reason[1]);
+ expect(r.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
+ // Changing the reported action clears the recorded retest.
+ await page.getByLabel('Corrective action actually taken',{exact:true}).selectOption({label:handoffOptions.action[2]});
+ await expect(page.getByRole('button',{name:'Not tested / unsafe to test',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'Retry read-only checks',exact:true}).click();
+ await expect(e).toContainText('Reported occurrence: At the same sequence, transition or show time');
+ r=await report(page,'Download support report');
+ expect(r.reportedHandoff.causeStatus).toBe('Not established');
+ expect(r.reportedHandoff.action).toBe('No change reported');
+ expect(r.userReportedVerification).toBe('Not tested / unsafe to test');
+});
+test('verbal handoff records caller cause/action only with explicit evidence basis and retest',async({page})=>{
+ const requests=track(page);
+ await page.locator('#as-helper').click();await page.getByRole('button',{name:'Guide a caller verbally',exact:true}).click();
+ await stage(page,'physical');await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();
+ await page.getByRole('button',{name:'A pixel port on this FPP device',exact:true}).click();
+ for(let i=0;i<3;i++){await page.getByRole('button',{name:'Possible discrepancy reported',exact:true}).click();if(i<2)await page.getByRole('button',{name:'Next check',exact:true}).click();}
+ await fillHandoff(page);
+ await page.getByRole('button',{name:'Original symptom no longer occurs in a controlled test',exact:true}).click();
+ const r=await report(page,'Download caller observations');
+ expect(r.observedStage).toBe('Physical lights, props or timing');
+ expect(r.reportedHandoff.causeStatus).toBe(handoffOptions.causeStatus[2]);
+ expect(r.reportedHandoff.cause).toBe(handoffOptions.cause[1]);
+ expect(r.reportedHandoff.source).toContain('not confirmed by Assistant');
+ expect(r.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
+ expect(requests).toEqual([]);
+ await page.getByRole('button',{name:'Previous',exact:true}).click();
+ await page.getByRole('button',{name:'Not checked or not established',exact:true}).click();
+ await page.getByRole('button',{name:'Next check',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Download caller observations',exact:true})).toHaveCount(0);
+});
+test('cause cannot become confirmed merely because retest appears successful',async({page})=>{
+ await page.locator('#as-trouble').click();await stage(page,'playback');
+ await page.getByRole('button',{name:'My lights do not work',exact:true}).click();
+ await page.getByRole('button',{name:'Not sure',exact:true}).click();
+ await expect(page.locator('#as-symptom-evidence')).toBeVisible();
+ await page.getByText('Record cause, action and reason (optional)',{exact:true}).click();
+ await page.getByLabel('Reported cause status',{exact:true}).selectOption({label:handoffOptions.causeStatus[2]});
+ await page.getByRole('button',{name:'Original symptom no longer occurs in a controlled test',exact:true}).click();
+ const r=await report(page,'Download support report');
+ expect(r.reportedHandoff.causeStatus).toBe('Confirmation details not established');
+ expect(r.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
+});

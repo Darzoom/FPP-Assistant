@@ -401,6 +401,32 @@ function validDiagnosticKnowledge(knowledge,symptoms){
   return p&&typeof p.question==='string'&&p.question.trim()&&Array.isArray(p.options)&&p.options.length>=2&&p.options.every(validSymptomOption)&&new Set(p.options.map(o=>o.label)).size===p.options.length&&p.options.some(o=>o.label==='Not sure'&&o.role==='unknown'&&o.path==='unknown');
  });
 }
+// Triage records the observed stage, never an assumed fault origin.
+function validTriageKnowledge(knowledge,symptoms){
+ const t=knowledge?.triage,ids=['playback','network','physical','service','xlights','unsure'],manualIds=['timing','access','desktop','mixed'];
+ const str=v=>typeof v==='string'&&v.trim().length>0;
+ const unique=(list,allowed)=>Array.isArray(list)&&new Set(list).size===list.length&&list.every(v=>allowed.includes(v));
+ if(!t||!Array.isArray(t.stages)||t.stages.length!==ids.length||!unique(t.stages.map(s=>s?.id),ids)||new Set(t.stages.map(s=>s.label)).size!==ids.length||!t.manual||Object.keys(t.manual).length!==manualIds.length)return false;
+ if(!manualIds.every(id=>{const m=t.manual[id];return m&&str(m.label)&&str(m.description)&&Array.isArray(m.steps)&&m.steps.length&&m.steps.every(str)&&str(m.verify)&&unique(m.handoffs,ids);}))return false;
+ if(!t.stages.every(s=>str(s.label)&&str(s.description)&&unique(s.symptoms,symptoms)&&unique(s.manual,manualIds)&&s.manual.length&&(!['xlights','unsure'].includes(s.id)||s.symptoms.length===0)))return false;
+ if(!symptoms.every(k=>t.stages.some(s=>s.symptoms.includes(k))))return false;
+ return Array.isArray(t.patterns)&&t.patterns.length===5&&t.patterns.every(p=>p&&str(p.label)&&str(p.guidance))&&new Set(t.patterns.map(p=>p.label)).size===t.patterns.length&&t.patterns[0].label==='Not sure / not yet tested';
+}
+const handoffOptions={
+ causeStatus:['Not established','Suspected, not confirmed','Caller or user reports cause confirmed'],
+ cause:['Not recorded','Physical prop placement or pixel wiring','Port count or channel mapping','Controller power or physical connection','Network addressing or route','Player/Remote role or MultiSync configuration','Missing, mismatched or incompatible sequence/media','Playlist or audio output configuration','FPP service or software/upgrade failure','xLights model, effect, render or desktop issue','Other cause (details not captured)'],
+ basis:['Not recorded','Observed discrepancy and targeted test','Actual error or log evidence','Independent comparison of intended and actual configuration','Other evidence (details not captured)'],
+ action:['No change reported','Corrected physical prop placement or wiring','Corrected port count or channel mapping','Restored controller power or physical connection','Corrected network or address configuration','Corrected playback mode or MultiSync settings','Corrected or transferred sequence/media','Corrected playlist or audio settings','Completed software repair or upgrade','Corrected xLights model/effect/render/desktop issue','Other action (details not captured)'],
+ reason:['Not recorded','Corrected an observed mismatch','Addressed actual error or log evidence','Isolated problem using a controlled comparison or test','Other reason (details not captured)']
+};
+function handoffRecord(raw={}){
+ const select=k=>handoffOptions[k].includes(raw[k])?raw[k]:handoffOptions[k][0];
+ let status=select('causeStatus'),cause=select('cause'),basis=select('basis'),action=select('action'),reason=select('reason');
+ if(status===handoffOptions.causeStatus[0]){cause=handoffOptions.cause[0];basis=handoffOptions.basis[0];}
+ if(status===handoffOptions.causeStatus[2]&&(cause===handoffOptions.cause[0]||basis===handoffOptions.basis[0]))status='Confirmation details not established';
+ if(action===handoffOptions.action[0])reason=handoffOptions.reason[0];
+ return {source:'User or caller report only; not confirmed by Assistant',causeStatus:status,cause,basis,action,reason};
+}
 function symptomComparison(snapshot,option){
  if(!validSymptomOption(option))return [];
  const role=symptomRole[option.role];
@@ -498,5 +524,5 @@ function normalizeResponse(r,path){
  if(validators[path]&&!validators[path](d))return {data:null,result:'Unsupported endpoint response format'};
  return {data:d,result:'JSON response received; configuration not yet validated'};
 }
-const api={validDiagnosticKnowledge,symptomComparison,affectedPortComparison,setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={validTriageKnowledge,handoffOptions,handoffRecord,validDiagnosticKnowledge,symptomComparison,affectedPortComparison,setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);

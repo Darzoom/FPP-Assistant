@@ -37,6 +37,9 @@
 #fpp-assistant .as-panel label{display:block;margin:10px 0}
 #fpp-assistant .as-panel label input[type=checkbox]{margin-right:6px}
 #fpp-assistant button:disabled{opacity:.5;cursor:not-allowed}
+#fpp-assistant .as-stage-choice small{display:block;margin-top:6px;color:#a9bdd3;font-weight:normal}
+#fpp-assistant #as-triage{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#fpp-assistant #as-work details label{display:block;margin:10px 0}
 #fpp-assistant .as-footer{border-top:1px solid #334155;margin-top:24px;padding-top:12px;font-size:13px;color:#a9bdd3}
 #fpp-assistant [hidden]{display:none!important}
 @media(max-width:600px){#fpp-assistant{padding:16px;margin:8px auto}#fpp-assistant .as-status{grid-template-columns:repeat(2,minmax(0,1fr))}#fpp-assistant .as-status article{padding:12px}#fpp-assistant .as-status strong{font-size:19px}}
