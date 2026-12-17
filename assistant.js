@@ -318,7 +318,7 @@ const ports=AssistantDiscovery.portDetails(selected.file);
 if(!ports.length)el('p','No supported port details available.');
 for(const row of ports){
  const section=el('div','');el('h5','Port '+row.port+' (configured output index)',section);
- el('p',row.pixels+' configured data pixels'+(row.complete?'':' (partial configuration)'),section);
+ el('p',!row.complete&&row.pixels===0?'Configured data pixel count unknown (incomplete configuration)':row.pixels+' configured data pixels'+(row.complete?'':' (partial configuration)'),section);
  row.strings.forEach(v=>el('p','Virtual string bank '+v.receiver+': '+v.pixels+' pixels, channels '+v.start+'–'+v.end,section));
  if(!row.complete)continue;
  const label=el('label','Expected physical data pixels (exclude nulls): ',section);

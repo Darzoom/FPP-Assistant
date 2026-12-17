@@ -92,7 +92,32 @@ assert(port.strings[1].receiver==='B'&&port.strings[1].end===636);
 assert(comparePixels(port,256)===44);
 assert(comparePixels(port,212)===0);
 assert(comparePixels(port,-1)===null);
-assert(comparePixels(portDetails(pixel({portNumber:0,virtualStrings:[{...vs,groupCount:0}]}))[0],100)===null);
+// FPP zero and one both mean ungrouped; share semantics between totals and per-port comparison.
+for(const g of [0,1,'0','1',undefined]){
+ const config=pixel({portNumber:0,virtualStrings:[{...vs,groupCount:g}]});
+ const rows=portDetails(config),findings=pixelChecks(config);
+ assert.equal(rows[0].complete,true);
+ assert.equal(rows[0].strings[0].end,300);
+ assert.equal(comparePixels(rows[0],100),0);
+ assert(findings.some(x=>x.message.includes('100 configured data pixels and 300')));
+ assert(findings.every(x=>x.level==='Info'));
+}
+const grouped=pixel({portNumber:0,virtualStrings:[{...vs,pixelCount:101,groupCount:2,colorOrder:'RGBW'}]});
+assert.equal(portDetails(grouped)[0].strings[0].end,204);
+for(const groupCount of [-1,1.5,101,'bad',false]){
+ const config=pixel({portNumber:0,virtualStrings:[{...vs,groupCount}]});
+ assert.equal(comparePixels(portDetails(config)[0],100),null);
+ const findings=pixelChecks(config);
+ assert(findings.some(x=>x.level==='Review'));
+ assert(findings.some(x=>x.level==='Unknown'&&x.message.includes('unknown count is not zero')));
+ assert(!findings.some(x=>x.message.includes('0 configured active pixel ports')));
+}
+const partial=pixel({portNumber:0,virtualStrings:[{...vs,groupCount:0},{...vs,groupCount:-1}]});
+assert(pixelChecks(partial).some(x=>x.message.includes('Partial totals: 1 configured active pixel ports, 100')));
+assert.equal(comparePixels(portDetails(partial)[0],100),null);
+const empty=pixel({portNumber:0,virtualStrings:[{...vs,pixelCount:0,groupCount:0}]});
+assert(pixelChecks(empty).some(x=>x.message.includes('0 configured active pixel ports')));
+assert.equal(comparePixels(portDetails(empty)[0],0),0);
 const {compareControllerAddresses}=require('./discovery');
 const comparisonOut=out({...u(1,512),type:5,address:'192.0.2.20'},{...u(513,512),type:1,address:'192.0.2.30'},{...u(1025,512),type:5,address:'192.0.2.40',active:0});
 const compared=compareControllerAddresses(['192.0.2.20','192.0.2.20','192.0.2.50','hostname'],comparisonOut);

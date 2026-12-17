@@ -129,6 +129,13 @@ function protocolChecks(data,net){
  if(offSubnet)findings.push({level:'Review',message:offSubnet+' unicast output destinations are outside reported active local IPv4 subnets; routing or proxy may be intentional.'});
  return findings;
 }
+// FPP represents ungrouped pixels with 0 or 1; use an effective divisor of one.
+// Exact upstream build 26f2982d3: PixelString::ReadVirtualString and co-pixelStrings.php.
+function pixelGroupSize(value){
+ const raw=value??1;
+ const n=typeof raw==='number'||(typeof raw==='string'&&/^\d+$/.test(raw))?Number(raw):NaN;
+ return Number.isSafeInteger(n)&&n>=0?Math.max(1,n):NaN;
+}
 function pixelChecks(...files){
  const findings=[];const add=(level,message)=>findings.push({level,message});
  const groups=files.filter(f=>Array.isArray(f?.channelOutputs)).flatMap(f=>f.channelOutputs).filter(g=>g&&['BBB48String','BBShiftString','DPIPixels','spixels','RPIWS281X'].includes(g.type));
@@ -148,8 +155,8 @@ function pixelChecks(...files){
     for(const v of p[key]){
      const px=num(v?.pixelCount);
      if(px===0)continue;
-     const start=num(v?.startChannel),group=num(v?.groupCount??1),order=v?.colorOrder??'RGB';
-     if(![px,start,group].every(Number.isSafeInteger)||px<1||start<0||group<1||typeof order!=='string'||!(/^(?:[RGBW]{3,4})$/.test(order))||new Set(order).size!==order.length){bad++;continue;}
+     const start=num(v?.startChannel),group=pixelGroupSize(v?.groupCount),order=v?.colorOrder??'RGB';
+     if(![px,start,group].every(Number.isSafeInteger)||px<1||start<0||group<1||group>px||typeof order!=='string'||!(/^(?:[RGBW]{3,4})$/.test(order))||new Set(order).size!==order.length){bad++;continue;}
      const count=order.length*Math.ceil(px/group);
      if(!Number.isSafeInteger(start+count)||!Number.isSafeInteger(portPixels+px)||!Number.isSafeInteger(portChannels+count)){bad++;continue;}
      portPixels+=px;portChannels+=count;
@@ -158,7 +165,8 @@ function pixelChecks(...files){
    if(portPixels){ports++;pixels+=portPixels;channels+=portChannels;}
   }
  }
- add('Info',ports+' configured active pixel ports, '+pixels+' configured data pixels and '+channels+' summed sequence channel assignments (not unique channels).');
+ if(bad&&!ports)add('Unknown','Configured pixel totals cannot be established from the supported records; an unknown count is not zero.');
+ else add('Info',(bad?'Partial totals: ':'')+ports+' configured active pixel ports, '+pixels+' configured data pixels and '+channels+' summed sequence channel assignments (not unique channels).'+(bad?' Totals are incomplete.':''));
  if(bad)add('Review',bad+' direct pixel configuration records are invalid or unsupported; totals exclude those records.');
  add('Info','Configured pixel totals exclude null pixels and do not establish physical pixel counts, receiver capacity or wire timing.');
  return findings;
@@ -182,8 +190,8 @@ function portDetails(file){
     for(const v of p[key]){
      if(!v||!Number.isSafeInteger(v.pixelCount)||v.pixelCount<0){complete=false;continue;}
      if(!v.pixelCount)continue;
-     const order=v.colorOrder??'RGB',group=v.groupCount??1,start=v.startChannel;
-     if(!Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(group)||group<1||typeof order!=='string'||!(/^[RGBW]{3,4}$/.test(order))||new Set(order).size!==order.length){complete=false;continue;}
+     const order=v.colorOrder??'RGB',group=pixelGroupSize(v.groupCount),start=v.startChannel;
+     if(!Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(group)||group<1||group>v.pixelCount||typeof order!=='string'||!(/^[RGBW]{3,4}$/.test(order))||new Set(order).size!==order.length){complete=false;continue;}
      const end=start+order.length*Math.ceil(v.pixelCount/group);
      if(!Number.isSafeInteger(end)){complete=false;continue;}
      strings.push({receiver:key==='virtualStrings'?'A':key.slice(-1),pixels:v.pixelCount,start:start+1,end});

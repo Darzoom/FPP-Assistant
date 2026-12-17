@@ -59,6 +59,31 @@ test('network output overlap and absent saved target',async({page})=>{await scen
 
 test('direct pixel and protocol diagnostics',async({page})=>{await scenario(page,'pixelConfig');await page.locator('#as-trouble').click();await chooseObservedStage(page,'Only part of a prop lights');await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await page.getByText('Show technical details',{exact:true}).click();await expect(page.locator('#as-work')).toContainText('100 configured data pixels and 300');await expect(page.locator('#as-work')).toContainText('enabled DDP output records');await expect(page.locator('#as-work')).toContainText('outside reported active local IPv4 subnets');});
 
+test('zero group count is ungrouped for summary and confirmed affected port comparison',async({page})=>{
+ await scenario(page,'zeroGroupPixelConfig');await page.locator('#as-trouble').click();
+ await chooseObservedStage(page,'Only part of a prop lights');
+ await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();
+ await page.getByRole('button',{name:'A pixel port on this FPP device',exact:true}).click();
+ await expect(page.getByLabel('Affected saved port').locator('option')).toContainText(['Choose port','Port 1 — 100 configured data pixels']);
+ await page.getByLabel('Affected saved port').selectOption('0');
+ await page.getByLabel('Physical pixels on affected port').fill('100');
+ await page.getByLabel('Confirm actual affected port and count').check();
+ await expect(page.locator('#as-work')).toContainText('Consistent — physical and configured data pixel counts match');
+ await expect(page.locator('#as-work')).toContainText('100 configured data pixels and 300');
+ await expect(page.locator('#as-work')).not.toContainText('direct pixel configuration records are invalid or unsupported');
+});
+test('invalid pixel group does not become an observed zero or a port comparison',async({page})=>{
+ await scenario(page,'invalidGroupPixelConfig');await page.locator('#as-trouble').click();
+ await chooseObservedStage(page,'Only part of a prop lights');
+ await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();
+ await page.getByRole('button',{name:'A pixel port on this FPP device',exact:true}).click();
+ await expect(page.locator('#as-work')).toContainText('unknown count is not zero');
+ await expect(page.locator('#as-work')).toContainText('No complete supported port counts available');
+ await expect(page.getByLabel('Affected saved port')).toHaveCount(0);
+ await expect(page.locator('#as-work')).toContainText('Configured data pixel count unknown (incomplete configuration)');
+ await expect(page.locator('#as-work')).not.toContainText('0 configured active pixel ports');
+});
+
 test('expected pixel count comparison stays local',async({page})=>{await scenario(page,'pixelConfig');await page.locator('#as-trouble').click();await chooseObservedStage(page,'Only part of a prop lights');await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await page.getByText('Show technical details',{exact:true}).click();await expect(page.locator('#as-work')).toContainText('Cape: Simulated cape');await page.getByRole('spinbutton',{name:'Expected pixels for port 1'}).fill('144');await expect(page.locator('#as-work')).toContainText('44 pixel discrepancy');await page.getByRole('spinbutton',{name:'Expected pixels for port 1'}).fill('100');await expect(page.locator('#as-work')).toContainText('Expected and configured counts match');});
 
 test('local xLights network XML comparison',async({page})=>{await scenario(page,'pixelConfig');await page.locator('#as-trouble').click();await chooseObservedStage(page,'Some controllers do not respond');await page.getByRole('button',{name:'Some controllers do not respond',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await page.getByText('Show technical details',{exact:true}).click();const input=page.getByLabel('xLights network configuration');await input.setInputFiles({name:'xlights_networks.xml',mimeType:'text/xml',buffer:Buffer.from('<Networks><Controller Type="Ethernet" IP="203.0.113.20"/><Controller Type="Ethernet" IP="192.0.2.99"/></Networks>')});await expect(page.locator('#as-work')).toContainText('Matching IPv4 addresses: 1');await expect(page.locator('#as-work')).toContainText('xLights only (review scope): 1');await input.setInputFiles({name:'bad.xml',mimeType:'text/xml',buffer:Buffer.from('<!DOCTYPE Networks><Networks/>')});await expect(page.locator('#as-work')).toContainText('Cannot compare this file');});
