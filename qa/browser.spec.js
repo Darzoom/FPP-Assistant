@@ -424,3 +424,45 @@ test('Remote missing outgoing settings are not API failures',async({page})=>{
  const report=JSON.parse(await fs.readFile(await (await download).path(),'utf8'));
  expect(report.checks.filter(c=>c.result==='No saved setting value reported').map(c=>c.name).sort()).toEqual(['MultiSync enabled','MultiSync targets']);
 });
+
+test('native-tether equivalent overview does not report missing USB interfaces or initial files as faults',async({page})=>{
+ await scenario(page,'usbOnlyBlank');await page.locator('#as-primary').click();
+ await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();
+ const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report'}).click();
+ const report=JSON.parse(await fs.readFile(await (await pending).path(),'utf8'));
+ expect(report.findings).toContainEqual({level:'Unknown',message:expect.stringContaining('USB tether')});
+ expect(report.findings).toContainEqual({level:'Info',message:expect.stringContaining('No local FSEQ')});
+ expect(report.findings.filter(x=>x.level==='Review')).toHaveLength(0);
+ await setupIntent(page,'Main show player','No lighting outputs on this device','No music');
+ const network=page.getByRole('article',{name:'Current network interfaces'});
+ await expect(network).toHaveAttribute('data-state','Unknown');
+ await expect(network).toContainText('USB tether');
+ await expect(page.getByRole('article',{name:'Local sequence files'})).toHaveAttribute('data-state','Review');
+});
+test('diagnostics dispatch at most three reads and select hardware first',async({page})=>{
+ await scenario(page,'pixelConfig');
+ let active=0,peak=0;const paths=[];
+ await page.route('**/api/**',async route=>{
+  const u=new URL(route.request().url());paths.push(u.pathname);active++;peak=Math.max(peak,active);
+  try{await new Promise(r=>setTimeout(r,120));const response=await route.fetch();active--;await route.fulfill({response});}
+  catch(e){active=Math.max(0,active-1);throw e;}
+ });
+ await page.locator('#as-primary').click();
+ await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();
+ expect(peak).toBe(3);expect(paths).toHaveLength(11);
+ expect(paths.slice(0,3)).toEqual(expect.arrayContaining(['/api/system/info','/api/system/status','/api/network/interface']));
+ expect(paths).toContain('/api/channel/output/co-bbbStrings');
+ expect(paths).not.toContain('/api/channel/output/co-pixelStrings');
+});
+test('cancellation stops queued diagnostic reads',async({page})=>{
+ let release;const gate=new Promise(r=>release=r);const paths=[];
+ await page.route('**/api/**',async route=>{paths.push(new URL(route.request().url()).pathname);await gate;await route.abort().catch(()=>{});});
+ await page.locator('#as-primary').click();
+ await expect.poll(()=>paths.length).toBe(3);
+ await page.locator('#as-helper').click();
+ release();
+ await expect(page.locator('#as-work')).toContainText('Guide a caller');
+ await page.waitForTimeout(200);
+ expect(paths).toHaveLength(3);
+ await expect(page.getByRole('button',{name:'Download support report'})).toHaveCount(0);
+});

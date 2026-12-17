@@ -1,6 +1,10 @@
 const assert=require('node:assert/strict'), {analyze,devices}=require('./discovery');
 const iface=(name,ip,prefix=24)=>({ifname:name,operstate:'UP',addr_info:[{family:'inet',local:ip,prefixlen:prefix}]});
 assert.equal(analyze(null).findings[0].level,'Unknown');
+const tetherOmitted=[{ifname:'eth0',operstate:'DOWN',addr_info:[]}];
+assert(analyze(tetherOmitted).findings.some(x=>x.level==='Unknown'&&x.message.includes('USB tether')));
+assert(!analyze(tetherOmitted).findings.some(x=>x.level==='Review'));
+assert(analyze([]).findings.some(x=>x.level==='Unknown'&&x.message.includes('USB tether')));
 assert(analyze([iface('eth0','10.0.0.1'),iface('wlan0','10.0.0.2')]).findings.some(x=>x.message.includes('overlap')));
 assert(!analyze([iface('eth0','10.0.0.1'),iface('wlan0','192.168.1.2')]).findings.some(x=>x.level==='Review'));
 assert(analyze([iface('eth0','169.254.1.1')]).findings.some(x=>x.message.includes('Link-local')));
@@ -268,6 +272,12 @@ assert.equal(selection({...observed,outputs:{channelOutputs:[]}},homeIntent)['Sa
 assert.equal(selection({...observed,outputs:unknownOutputs},homeIntent)['Saved network lighting outputs'].state,'Unknown');
 assert.equal(selection({...observed,network:[iface('wlan0','169.254.1.2')]})['Current network interfaces'].state,'Review');
 assert.equal(selection({...observed,network:[{ifname:'eth0'}]})['Current network interfaces'].state,'Unknown');
+const blankNetwork=selection({...observed,network:tetherOmitted})['Current network interfaces'];
+assert.equal(blankNetwork.state,'Unknown');
+assert(blankNetwork.reason.includes('USB tether'));
+assert.equal(selection({...observed,network:tetherOmitted},homeIntent)['Current network interfaces'].state,'Review');
+assert(diagnose({...observed,network:tetherOmitted,sequences:[]},null,null,'Not sure').some(x=>x.level==='Info'&&x.message.includes('initial setup')));
+assert(diagnose({...observed,network:tetherOmitted,sequences:[]},'player',null,'Main show player').some(x=>x.level==='Review'&&x.message.includes('No local FSEQ')));
 const syncIntent={role:'Main show player coordinating FPP Remotes',topology:'No lighting outputs on this device',audio:'On this device'};
 assert.equal(selection({...observed,syncEnabled:{value:'0'}},syncIntent).MultiSync.state,'Review');
 assert.equal(selection({...observed,targets:{value:''}},syncIntent).MultiSync.state,'Review');

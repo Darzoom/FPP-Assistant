@@ -2,7 +2,7 @@
 function ip(s){if(typeof s!=='string'||!/^\d{1,3}(\.\d{1,3}){3}$/.test(s))return null;const a=s.split('.').map(Number);return a.some(x=>x>255)?null:a.reduce((n,x)=>n*256+x,0)>>>0;}
 function network(a,p){return (a & (p===0?0:(0xffffffff << (32-p))))>>>0;}
 function validNetwork(data){return !(!Array.isArray(data)||data.some(x=>!x||typeof x.ifname!=='string'||!Array.isArray(x.addr_info)||x.addr_info.some(a=>!a||typeof a!=='object'||(a.family==='inet'&&(ip(a.local)===null||!Number.isInteger(a.prefixlen)||a.prefixlen<0||a.prefixlen>32)))));}
-function analyze(data){if(!validNetwork(data))return {interfaces:[],findings:[{level:'Unknown',message:'Network response unavailable or unsupported.'}]};const interfaces=data.filter(x=>x.ifname!=='lo').map(x=>({name:x.ifname,state:x.operstate||'Unknown',addresses:(Array.isArray(x.addr_info)?x.addr_info:[]).filter(a=>a&&a.family==='inet'&&ip(a.local)!==null&&Number.isInteger(a.prefixlen)&&a.prefixlen>=0&&a.prefixlen<=32).map(a=>({ip:a.local,prefix:a.prefixlen})),signal:Number.isFinite(x.wifi?.level)?x.wifi.level:null}));const findings=[];const add=(level,message)=>findings.push({level,message});const active=interfaces.filter(x=>x.state==='UP'||x.state==='UNKNOWN');if(!active.some(x=>x.addresses.length))add('Review','No active non-loopback IPv4 address detected; check cable, Wi-Fi or DHCP.');for(const x of interfaces){if(x.state==='DOWN')add('Info','An interface is down; this may be intentional.');if(x.signal!==null&&x.signal<=-75)add('Review','Weak Wi-Fi signal detected; check placement or use Ethernet.');if(x.addresses.some(a=>a.ip.startsWith('169.254.')))add('Review','Link-local IPv4 address detected; verify intended addressing or DHCP.');}for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++)for(const a of active[i].addresses)for(const b of active[j].addresses){const p=Math.min(a.prefix,b.prefix);if(a.ip===b.ip)add('Review','Same IPv4 address on two local interfaces.');else if(network(ip(a.ip),p)===network(ip(b.ip),p))add('Review','Local interface subnets overlap; verify whether this is intentional.');}if(!findings.length)add('Info','No issues found by these limited local IPv4 checks. Routing and connectivity are not verified.');return {interfaces,findings};}
+function analyze(data){if(!validNetwork(data))return {interfaces:[],findings:[{level:'Unknown',message:'Network response unavailable or unsupported.'}]};const interfaces=data.filter(x=>x.ifname!=='lo').map(x=>({name:x.ifname,state:x.operstate||'Unknown',addresses:(Array.isArray(x.addr_info)?x.addr_info:[]).filter(a=>a&&a.family==='inet'&&ip(a.local)!==null&&Number.isInteger(a.prefixlen)&&a.prefixlen>=0&&a.prefixlen<=32).map(a=>({ip:a.local,prefix:a.prefixlen})),signal:Number.isFinite(x.wifi?.level)?x.wifi.level:null}));const findings=[];const add=(level,message)=>findings.push({level,message});const active=interfaces.filter(x=>x.state==='UP'||x.state==='UNKNOWN');if(!active.some(x=>x.addresses.length))add('Unknown','No active IPv4 address in the reported FPP network interfaces. FPP may omit USB tether and temporary access-point interfaces; confirm which connection is intended before changing network settings.');for(const x of interfaces){if(x.state==='DOWN')add('Info','An interface is down; this may be intentional.');if(x.signal!==null&&x.signal<=-75)add('Review','Weak Wi-Fi signal detected; check placement or use Ethernet.');if(x.addresses.some(a=>a.ip.startsWith('169.254.')))add('Review','Link-local IPv4 address detected; verify intended addressing or DHCP.');}for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++)for(const a of active[i].addresses)for(const b of active[j].addresses){const p=Math.min(a.prefix,b.prefix);if(a.ip===b.ip)add('Review','Same IPv4 address on two local interfaces.');else if(network(ip(a.ip),p)===network(ip(b.ip),p))add('Review','Local interface subnets overlap; verify whether this is intentional.');}if(!findings.length)add('Info','No issues found by these limited local IPv4 checks. Routing and connectivity are not verified.');return {interfaces,findings};}
 function devices(data){if(data&&Array.isArray(data.systems))data=data.systems;if(!Array.isArray(data))return null;return data.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({name:[x.hostname,x.hostName,x.HostName,x.name].find(v=>typeof v==='string')||'Unknown device',address:[x.ip,x.address,x.IP,x.ipAddress].find(v=>typeof v==='string')||'',type:[x.type,x.model,x.platform].find(v=>typeof v==='string')||'Unknown'})).filter(x=>ip(x.address)!==null);}
 function routing(gateway,dns,net){
  const findings=[];const add=(level,message)=>findings.push({level,message});
@@ -29,7 +29,7 @@ function routing(gateway,dns,net){
 }
 function configuration(net,gateway,dns,connection){
  const findings=[];const add=(level,message)=>findings.push({level,message});
- if(analyze(net).findings.some(x=>x.level==='Unknown'))return [{level:'Unknown',message:'Saved interface configuration cannot be compared.'}];
+ if(!validNetwork(net))return [{level:'Unknown',message:'Saved interface configuration cannot be compared.'}];
  const active=net.filter(x=>x.ifname!=='lo'&&['UP','UNKNOWN'].includes(x.operstate));
  const modes=active.map(x=>x.config?.PROTO);
  for(const x of active){
@@ -325,10 +325,12 @@ function setupComparison(snapshot,intent){
   let wired=0,wifi=0,other=0;
   for(const x of active){if(x.wifi||/^wl/.test(x.ifname))wifi++;else if(/^eth|^en/.test(x.ifname))wired++;else other++;}
   interfaces=active.length+' reported active interface(s) with non-link-local IPv4: '+wired+' Ethernet, '+wifi+' Wi-Fi, '+other+' other/unknown (classified by interface name or Wi-Fi metadata).';
-  connectionState=active.length?'Observed':'Review';
+  const expectedNetwork=['Home network','Separate show network','Both direct pixel ports and network controllers'].includes(topology);
+  const linkLocal=snapshot.network.some(x=>['UP','UNKNOWN'].includes(x.operstate)&&x.addr_info.some(a=>a.family==='inet'&&a.local.startsWith('169.254.')));
+  connectionState=active.length?'Observed':expectedNetwork||linkLocal?'Review':'Unknown';
  }
  add('Current network interfaces',topology,interfaces,connectionState,
-  'Interface state and addresses do not establish controller reachability, cabling, routes or whether networks are physically separate.',
+  'FPP may omit USB tether and temporary access-point interfaces. Reported interfaces do not establish controller reachability, cabling, routes or whether networks are physically separate.',
   'Review FPP Network settings against the intended network; do not change addressing solely because a reported interface differs from expectations.',
   'Confirm access to the intended controller(s) or remote(s) from the intended network.','Network interfaces');
 
@@ -492,13 +494,13 @@ function diagnose(snapshot,expectedRole,connection,intendedRole){
  }
  findings.push(...analyze(snapshot.network).findings,...routing(snapshot.gateway,snapshot.dns,snapshot.network),...configuration(snapshot.network,snapshot.gateway,snapshot.dns,connection),...syncRoles(snapshot.remotes,expectedRole),...outputChecks(snapshot.outputs),...protocolChecks(snapshot.outputs,snapshot.network),...pixelChecks(selectPixels(snapshot.hardware,snapshot.bbbPixels,snapshot.piPixels).file),...targetChecks(snapshot.targets,snapshot.syncEnabled,snapshot.remotes,typeof status?.mode_name==='string'?status.mode_name.toLowerCase():''));
  const selection=selectPixels(snapshot.hardware,snapshot.bbbPixels,snapshot.piPixels);
- add(selection.source?'Info':'Unknown',selection.source?'Platform-specific pixel configuration selected: '+selection.source+'.':'Hardware platform not recognized; pixel configuration files are not combined.');
+ add(selection.source?'Info':'Unknown',selection.source?'Platform-specific pixel configuration selected: '+selection.source+'.':'Hardware platform not recognized or unavailable; pixel configuration files are not combined.');
  const remotes=devices(snapshot.remotes);
  if(remotes===null)add('Unknown','MultiSync inventory unavailable or unsupported.');
  else add('Info',remotes.length+' recognizable IPv4 MultiSync records; reachability is not verified.');
  const seq=snapshot.sequences;
  if(!Array.isArray(seq)||seq.some(x=>typeof x!=='string'))add('Unknown','Sequence inventory unavailable or unsupported.');
- else if(!seq.length)add(['Receive live lighting data','Not sure'].includes(intendedRole)?'Info':'Review','No local FSEQ sequences reported; this may be intentional for live-data receivers.');
+ else if(!seq.length)add(['Receive live lighting data','Not sure'].includes(intendedRole)?'Info':'Review','No local FSEQ sequences reported; this may be intentional during initial setup or for live-data receivers.');
  else add('Info',seq.length+' local FSEQ sequences reported; file matching and playback are not verified.');
  return findings;
 }

@@ -186,22 +186,32 @@ function renderAffectedPort(parent,snapshot,onChange){
  select.onchange=()=>{count.value='';confirm.checked=false;compare();};
  count.oninput=()=>{confirm.checked=false;compare();};confirm.onchange=compare;
 }
-async function diagnose(symptom,answers=[],diagnosticOption=null,scope=null){const dashboard=symptom==='Configuration review';if(dashboard)view('as-trouble');const run=nextRun();root.replaceChildren();el('h3',symptom);const list=el('ul','');(rules[symptom]||['Review the recommended setup against the existing configuration.']).forEach(s=>el('li',s,list));const progress=el('p','Checking this device. No settings will be changed.');
+async function diagnose(symptom,answers=[],diagnosticOption=null,scope=null){const dashboard=symptom==='Configuration review';if(dashboard)view('as-trouble');const run=nextRun();root.replaceChildren();el('h3',symptom);const list=el('ul','');(rules[symptom]||['Review the recommended setup against the existing configuration.']).forEach(s=>el('li',s,list));const progress=el('p','Checking this device in small batches. No settings will be changed.');
 const technical=el('details','');el('summary','Show technical details',technical);destination=technical;
 el('h4','Read-only API availability checks');const started=performance.now();const endpoints=FPP_READS;const rows=endpoints.map(([name])=>el('p',name+': checking…'));const results=new Array(endpoints.length);
 async function check(i){const began=performance.now();const [name,path]=endpoints[i];const {result,data}=normalizeResponse(await request(path),path);if(run===generation)rows[i].textContent=name+': '+result;results[i]={name,result,data,elapsedMs:Math.round(performance.now()-began)};}
-const initial=Promise.all(endpoints.map((_,i)=>i===9||i===10||i===11?Promise.resolve():check(i)));
-await check(11);
-if(run!==generation)return;
-const platform=AssistantDiscovery.selectPixels(results[11].data,null,null).source;
-for(const i of [9,10]){const name=endpoints[i][0];results[i]={name,result:'Not checked: '+(platform?'other hardware platform':'hardware platform not established'),data:null};rows[i].textContent=name+': '+results[i].result;}
-await Promise.all([initial,platform?check(platform==='BeagleBone'?9:10):Promise.resolve()]);
+// Limit concurrent dispatch on resource-constrained FPP devices. Each request's
+// existing timeout starts when dispatched, not while waiting in the queue.
+const queue=[11,0,1,2,3,4,5,6,7,8];
+async function collect(){
+ while(run===generation&&queue.length){
+  const i=queue.shift();
+  await check(i);
+  if(run!==generation)return;
+  if(i===11){
+   const platform=AssistantDiscovery.selectPixels(results[11].data,null,null).source;
+   for(const index of [9,10]){const name=endpoints[index][0];results[index]={name,result:'Not checked: '+(platform?'other hardware platform':'hardware platform not established'),data:null};rows[index].textContent=name+': '+results[index].result;}
+   if(platform){const selected=platform==='BeagleBone'?9:10;rows[selected].textContent=endpoints[selected][0]+': waiting to check…';queue.unshift(selected);}
+  }
+ }
+}
+await Promise.all(Array.from({length:3},collect));
 if(run!==generation)return;const elapsedMs=Math.round(performance.now()-started);
 const setupIntent=symptom==='Setup review'?{role:answers[0],topology:answers[1],audio:answers[2]}:null;
 const expected=['Main show player','Main show player coordinating FPP Remotes'].includes(answers[0])?'player':answers[0]==='Remote playing local sequences'?'remote':null;
 const snapshot={status:results[0].data,network:results[1].data,remotes:results[2].data,sequences:results[3].data,gateway:results[4].data,dns:results[5].data,outputs:results[6].data,targets:results[7].data,syncEnabled:results[8].data,bbbPixels:results[9].data,piPixels:results[10].data,hardware:results[11].data};
 const diagnosticExpected=diagnosticOption?.role==='remote'?'remote':['player','coordinator'].includes(diagnosticOption?.role)?'player':null;
-const diagnosticRole=diagnosticOption?(diagnosticOption.role==='stream'?'Receive live lighting data':diagnosticOption.role==='unknown'?'Not sure':undefined):answers[0];
+const diagnosticRole=dashboard?'Not sure':diagnosticOption?(diagnosticOption.role==='stream'?'Receive live lighting data':diagnosticOption.role==='unknown'?'Not sure':undefined):answers[0];
 const findings=AssistantDiscovery.diagnose(snapshot,expected||diagnosticExpected,undefined,diagnosticRole);
 const intentComparison=setupIntent?AssistantDiscovery.setupComparison(snapshot,setupIntent):null;
 const symptomEvidence=diagnosticOption?AssistantDiscovery.symptomComparison(snapshot,diagnosticOption):null;
@@ -275,13 +285,12 @@ el('h5','Things to review — including other possible problems',overview);
 if(!reviews.length)el('p','No review findings from the supported checks. This does not establish that your show is fully configured correctly.',overview);
 const explanations=[
  [/daemon is not running/i,'The software that plays your show is not running.','Check FPP Status and logs when the show is not running.','Confirm the daemon reports running and test the original playback symptom when safe.'],
- [/No local FSEQ/i,'No show sequence files were reported on this device. Live-data receivers may not need them.','If this device plays sequences locally, check the files uploaded from xLights.','Confirm the intended FSEQ files are listed and match the playlist or remote sequence.'],
+ [/No local FSEQ/i,'No show sequence files were reported on this device. A new setup may not have files yet; live-data receivers may not need them.','If this device plays sequences locally, check the files uploaded from xLights.','Confirm the intended FSEQ files are listed and match the playlist or remote sequence.'],
  [/Weak Wi-Fi/i,'The reported wireless signal may be weak.','Confirm signal strength in FPP and check access point placement.','Recheck reported signal and the original connectivity symptom; signal alone does not establish reliability.'],
  [/subnets overlap/i,'Your network connections use overlapping address ranges, which can make routing ambiguous.','Ask a helper to review the wired and wireless network settings before changing them.','Confirm the intended subnets and controller access; changing an address can disconnect FPP.'],
  [/gateway is outside/i,'The saved address used to reach other networks is outside the reported local network ranges.','Review the network settings with a helper before changing the gateway.','Confirm controller and required internet access after any approved gateway change; routing to other networks may be affected.'],
  [/target is absent/i,'A saved synchronization destination was not found in the reported device list.','Confirm the intended remote is powered on and connected; absence alone does not prove it is offline.','Confirm matching sequences and synchronized playback on the intended remote.'],
  [/operating mode differs/i,'This device reports a different playback role than you selected.','Confirm what this device is intended to do before changing its mode.','Confirm the intended role and test playback or synchronization; changing roles can alter show behavior.'],
- [/No active non-loopback IPv4/i,'No usable local network address was reported on an active connection.','Check the Ethernet cable or Wi-Fi connection in FPP Network settings.','Confirm an active address on the intended connection and access to the required controllers.'],
  [/Link-local IPv4|DHCP interface has no/i,'The device may not have received its intended network address.','Check the intended DHCP server or router and the address shown in FPP Network settings.','Confirm the intended address was obtained; changing DHCP settings may disconnect FPP.'],
  [/Same IPv4 address/i,'Two local connections report the same network address.','Compare the Ethernet and Wi-Fi addresses in FPP Network settings before making changes.','Confirm distinct intended addresses and access through the required connections.'],
  [/gateway is not a usable/i,'The saved gateway address is invalid.','Compare the saved gateway with your router settings; an isolated show network may not need one.','Confirm required routed destinations remain accessible; a gateway change may interrupt access.'],
