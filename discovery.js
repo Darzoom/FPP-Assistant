@@ -416,7 +416,7 @@ function setupComparison(snapshot,intent,guided=true){
   if(wantsNoNetwork){
    const outputs=row('Saved network lighting outputs');
    if(outputs.state==='Review'){
-    outputs.next='Review the reported enabled network output records against your intended design. Do not remove outputs solely on this finding.';
+    outputs.next='Review the reported enabled network output records against your intended design. Do not remove or create outputs solely on this finding.';
     outputs.verify='Establish whether the existing records are intentional; test their actual destinations only if those outputs are needed.';
    }else{
     outputs.reason='Network lighting outputs are not required by your selected design. '+(networkComplete?'Reported records are evidence, not proof of physical operation.':'Saved configuration remains unverified; a missing file may be intentional.');

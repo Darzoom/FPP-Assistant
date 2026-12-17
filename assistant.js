@@ -537,6 +537,7 @@ function verbalSteps(symptom,option,scope){
    el('p','All '+steps.length+' checks have a recorded observation. You may leave the cause, action and verification unknown and still download the report.',closure);
    let clearVerification=()=>{};
    handoffControl(closure,value=>{reportedHandoff=value;clearVerification('Cause or action details changed');},{expanded:true});
+   el('p','Verify whether the original symptom is resolved. If not, review the evidence with the caller.',closure);
    clearVerification=verificationControl(closure,option.verify,value=>{outcome=value;});
    const reportArea=el('div','',closure);reportArea.className='as-report-ready';
    el('p','Report ready. Download the current observations and optional closure details; nothing is saved automatically.',reportArea);
