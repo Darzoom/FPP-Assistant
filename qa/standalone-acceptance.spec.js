@@ -33,31 +33,31 @@ function flow(page){
 async function install(f,device){
  const {click,heading,gate,text,noOverflow}=f;
  await heading('Where are you in your lightshow journey?');await noOverflow();
- await click('I am completely new to FPP');await click('I am completely new to lightshows');await heading('How the show works');await click('Continue to hardware identification');
- if(device==='kulp'){await click('Kulp controller');await click('BeagleBone / PocketBeagle');await click('BeagleBone Black, Green')}
+ await click('I am completely new to FPP');await click('I am completely new to lightshows');await heading('What device will run FPP?');
+ if(device==='kulp'){await click('Kulp controller');await click('BeagleBone Black, Green')}
  else{await click('Raspberry Pi');await click('Pi 3, Pi 4, Pi 5')}
  await click('No, I need a fresh installation');await click('New or empty removable card');await click('Use Raspberry Pi Imager');
- await gate('Show imaging instructions');await click('Write and verification succeeded');await click('Continue to network setup');await click('Wired Ethernet on my home network');await click('I know the IP address');
+ await gate('Show imaging instructions');await click('Write and verification succeeded');await click('Wired Ethernet on my home network');await click('I know the IP address');
  // The local address is only an inert link; no actual network request is made.
  await text('device-ip',device==='kulp'?'192.168.1.42':'192.168.1.41');
- await click('Continue to verification');await gate('Confirm network access');await click('Continue to FPP configuration');
+ await click('Continue to verification');await gate('Confirm network access');await heading('Configure your show');
 }
 test('new Kulp hobbyist: installed scoped show through scheduler, desktop',async({page})=>{
  test.setTimeout(90000);
  const observed=await setup(page,1280,900),f=flow(page);
  const {click,heading,gate,text,fill,checks,noOverflow,button}=f;
  await install(f,'kulp');await click('I see the FPP Initial Setup wizard');await gate('Continue to device role');
- await click('Run my own show');await heading('Recommended mode: Player');await click('Continue to device name');await text('cfg-hostname','BeginnerKulp');await gate('Continue to time and location');
+ await click('Run my own show');await heading('Give the device a unique name');await expect(page.locator('#screen')).toContainText('Recommended mode: Player');await text('cfg-hostname','BeginnerKulp');await gate('Continue to time and location');
  await click('Network time (NTP)');await click('Pixel controller cape/HAT');await text('cfg-cape-model','K16A-B rev 1.1');await gate('Continue to audio');await click('This FPP will play audio');await click('Manufacturer’s integrated audio');
- await click('Check the native settings after setup');await gate('Confirm foundational settings');await click('Continue to controller and channel outputs');await click('Continue with this FPP device');await gate('Continue to output routes');
- await page.locator('#screen label').filter({hasText:'Drive local pixel port'}).locator('input').check();await click('Continue to xLights mapping');await gate('Continue to FPP Connect decisions');await click('This FPP plays local audio');
+ await click('Check the native settings after setup');await gate('Confirm foundational settings');await click('Continue to controller and channel outputs');await gate('Continue to output routes');
+ await page.locator('#screen label').filter({hasText:'Drive local pixel port'}).locator('input').check();await click('Continue to xLights mapping');await gate('Continue to FPP Connect decisions');await expect(page.locator('#screen')).toContainText('Media plan carried forward');
  await click('Continue to actual mapping checks');await click('Check a local pixel port');await click('Simple RGB port');
  await fill({'audit-target':'Port 7 ornament','audit-xlStart':'1001','audit-xlEnd':'1636','audit-xlPixels':'212','audit-actualPixels':'212','audit-fppStart':'1001','audit-fppEnd':'1636','audit-fppPixels':'212'});await gate('Compare entered values');
- await heading('Entered values agree');await click('Record this checked mapping');await gate('Finish controller mapping review');await click('Continue to operational validation');await click('Validate this FPP device');
- await expect(page.locator('#val-host')).toHaveValue('BeginnerKulp');await gate('Continue to test scope');await click('Test on the intended installed show network');
+ await heading('Entered values agree');await click('Record this checked mapping');await gate('Finish controller mapping review');await click('Continue to operational validation');
+ await expect(page.locator('#val-host')).toHaveValue('BeginnerKulp');await gate('Continue to test scope');await page.locator('#val-environment').selectOption('Installed show network');
  await fill({'val-scope':'Front yard single known-good prop','val-targets':'K16 port 7 ornament'});await gate('Continue to device health');await gate('Record device health observations');
  await fill({'val-target':'Port 7 ornament','val-expected':'212 expected RGB pixels'});await gate('Review the controlled output test');await expect(page.getByRole('button',{name:'Start over',exact:true})).not.toBeVisible();await gate('Record this observed output test');await gate('Continue to playback preparation');
- await click('This FPP plays local audio/video');await text('val-test','KnownSafeA.fseq; KnownSafeB.fseq');await gate('Record file checks and continue');await gate('Record observed playback test');await click('Yes — verify automatic start and stop');await gate('Continue to scheduler test');
+ await expect(page.locator('#screen')).toContainText('Media plan for this test');await text('val-test','KnownSafeA.fseq; KnownSafeB.fseq');await gate('Record file checks and continue');await gate('Record observed playback test');await gate('Continue to scheduler test');
  await text('val-schedule-evidence','Dec 16 16:40-16:41 local, play-once completion');await gate('Record observed scheduling test');await heading('Scoped operational validation recorded');
  await expect(page.locator('#summary')).toContainText('BeginnerKulp');await expect(page.locator('#summary')).toContainText('192.168.1.42');await expect(page.locator('#screen')).toContainText('Temporary entry cleaned up');await expect(page.locator('#screen')).toContainText('do not certify electrical safety');await noOverflow();
  expect(observed.errors).toEqual([]);expect(observed.requests).toEqual([]);
@@ -67,7 +67,7 @@ test('mobile: selected Pi/DDP test fails without false pass or unsafe in-app esc
  const observed=await setup(page,390,844),f=flow(page);
  const {click,heading,gate,text,fill,checks,noOverflow,button}=f;
  await install(f,'pi');await noOverflow();await click('Validate a running FPP setup');await click('Identify the device being tested');await click('Player — Player sending live channel data');
- await text('val-host','BeginnerPi');await gate('Continue to test scope');await click('Test a bench or staging setup');await fill({'val-scope':'Bench setup','val-targets':'DDP Yard controller'});await gate('Continue to device health');await gate('Record device health observations');await fill({'val-target':'DDP Yard controller','val-expected':'Expected only known prop'});await gate('Review the controlled output test');await noOverflow();await click('Partial output, wrong color or wrong target');
+ await text('val-host','BeginnerPi');await gate('Continue to test scope');await page.locator('#val-environment').selectOption('Bench / staging only');await fill({'val-scope':'Bench setup','val-targets':'DDP Yard controller'});await gate('Continue to device health');await gate('Record device health observations');await fill({'val-target':'DDP Yard controller','val-expected':'Expected only known prop'});await gate('Review the controlled output test');await noOverflow();await click('Partial output, wrong color or wrong target');
  await heading('Observed output differs from the expected target');await expect(page.getByRole('button',{name:'Start over',exact:true})).not.toBeVisible();await expect(page.getByRole('button',{name:'← Back',exact:true})).not.toBeVisible();await text('val-observation','Unexpected prop on output');await expect(button('End with a limited validation result')).toBeDisabled();await checks().first().check();await click('End with a limited validation result');
  await heading('Limited operational validation');await expect(page.locator('#screen')).toContainText('Bench scope only');await expect(page.locator('#screen')).toContainText('Blocked — Observed output differs');await expect(page.locator('#screen')).toContainText('Not tested — No completed observation');await noOverflow();
  expect(observed.errors).toEqual([]);expect(observed.requests).toEqual([]);

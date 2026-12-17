@@ -12,7 +12,7 @@ main{max-width:1040px;margin:auto;padding:clamp(18px,4vw,44px)}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:20px}
 h1{font-size:clamp(1.6rem,4vw,2rem);margin:0;letter-spacing:-.035em}h2{font-size:clamp(1.35rem,3vw,1.8rem);line-height:1.25;margin:0 0 10px}h3{font-size:1.05rem;margin:18px 0 8px}p{color:var(--muted);margin:0 0 16px}a{color:#acd7ff;text-underline-offset:3px}
 header p{margin:3px 0 0;font-size:.9rem}button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 button:disabled{opacity:.45;cursor:not-allowed}button strong,button small{display:block}button small{color:var(--muted);font-size:.88rem;margin-top:4px}
 .progress{display:grid;grid-template-columns:repeat(5,1fr);margin:24px 0 28px;gap:6px}
 .progress span{font-size:.8rem;color:var(--muted);border-top:3px solid var(--line);padding-top:8px}
@@ -31,7 +31,7 @@ aside{padding:18px}aside h3{margin:0 0 12px}dl{margin:0}dt{color:var(--muted);fo
 .callout p:last-child,.warning p:last-child{margin:0}.warning{margin:16px 0;padding:14px 16px;border:1px solid #b68c50;border-left:4px solid #f4c570;background:#382d24;border-radius:8px}.warning p{color:#f8e4c2}
 .steps{padding-left:22px;color:var(--muted)}.steps li{margin:12px 0;padding-left:3px}.steps strong{color:var(--text)}
 .checks{display:grid;gap:9px;margin:16px 0}.checks label{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:8px;background:#17273b;cursor:pointer}.checks input{width:19px;height:19px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
-.field-label{display:block;font-weight:650;margin:16px 0 6px}.address-input{width:100%;max-width:340px;padding:12px;border:1px solid #537396;background:#15263a;color:var(--text);font:inherit;border-radius:8px}.address-input[aria-invalid=true]{border-color:#f4c570}.field-help{margin-top:8px;font-size:.85rem}.open-link{display:inline-block;margin:8px 0;padding:11px 15px;background:#203a52;border:1px solid #537396;border-radius:8px;font-weight:650;overflow-wrap:anywhere}
+.field-label{display:block;font-weight:650;margin:16px 0 6px}.address-input{width:100%;max-width:340px;padding:12px;border:1px solid #537396;background:#15263a;color:var(--text);font:inherit;border-radius:8px}.address-input:where(select){display:block;margin-bottom:8px}.address-input[aria-invalid=true]{border-color:#f4c570}.field-help{margin-top:8px;font-size:.85rem}.open-link{display:inline-block;margin:8px 0;padding:11px 15px;background:#203a52;border:1px solid #537396;border-radius:8px;font-weight:650;overflow-wrap:anywhere}
 .compare-wrap{overflow-x:auto;margin:14px 0}.compare-table{width:100%;border-collapse:collapse;text-align:left;font-size:.88rem}.compare-table th,.compare-table td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.compare-table th{font-weight:650}.compare-table thead th{color:var(--muted);font-size:.78rem}.compare-ok{color:#93e5b1;font-weight:650}.compare-bad{color:#ffd38e;font-weight:650}.audit-list .callout p{font-size:.9rem}
 .sources{border-top:1px solid var(--line);margin-top:22px;padding-top:14px;font-size:.84rem;color:var(--muted)}.sources a{display:block;margin:4px 0}
 footer{margin-top:24px;color:var(--muted);font-size:.82rem}
@@ -147,15 +147,11 @@ screens.home=()=>{
 };
 screens.familiarity=()=>{
  title('How familiar are you with lightshow equipment?','We will explain only the concepts needed for your next decision.');
- choices(familiarity.map(([id,label,explanation])=>[label,'',()=>go(id==='ready'?'hardware':'lesson',{explanation})]));
-};
-screens.lesson=()=>{
- title('How the show works',state.explanation);
- callout('Why this matters','FPP image selection depends on the computer board running FPP, not how many pixel ports the controller has.');
- actions(button('Continue to hardware identification',()=>go('hardware')));
+ choices(familiarity.map(([id,label,explanation])=>[label,'',()=>go('hardware',{explanation})]));
 };
 screens.hardware=()=>{
  title('What device will run FPP?','Choose the equipment you actually have or intend to use.');
+ if(state.explanation){callout('How the show works',state.explanation);para('Why this matters: the FPP image matches the computer board inside or attached to your controller, not the number of pixel ports.');}
  choices([
  ['Raspberry Pi','A separate Raspberry Pi or a Pi-based installation.',()=>go('model',{equipment:'Raspberry Pi',family:'pi'})],
  ['BeagleBone / PocketBeagle','A BeagleBone or PocketBeagle host.',()=>go('model',{equipment:'BeagleBone / PocketBeagle',family:'beagle'})],
@@ -168,11 +164,12 @@ screens.hardware=()=>{
 screens.kulpHost=()=>{
  title('Identify the host inside your Kulp controller','The controller model alone is not proof of which FPP image you need.');
  callout('Where to look','With power off, check accessible board labels, your purchase description, and the exact controller revision in the Kulp manual. Do not remove any boards just to identify them.');
- choices([
- ['Raspberry Pi','The attached host is a Raspberry Pi.',()=>go('model',{family:'pi'})],
- ['BeagleBone / PocketBeagle','The attached host is a BeagleBone, PocketBeagle or PocketBeagle 2.',()=>go('model',{family:'beagle'})],
- ['I cannot identify the host','I need help before choosing an image.',()=>go('unknown')]
- ]);sources('kulp');
+ for(const [family,label] of [['beagle','BeagleBone / PocketBeagle hosts'],['pi','Raspberry Pi hosts']]){
+  $('screen').append(el('h3',label));
+  choices(MODELS[family].map(([id,board,image,note])=>[board,note,()=>go('existing',{family,board,image,model:id,note})]));
+ }
+ choices([['I cannot identify the host','I need help before choosing an image.',()=>go('unknown')]]);
+ sources('kulp','hardware','quick','releases');
 };
 screens.model=()=>{
  title('Which host board do you have?', 'Confirm the exact model from the label or manufacturer documentation; do not select a similar-looking board.');
@@ -286,11 +283,14 @@ function lanChoices(){
 }
 screens.boot=()=>{
  title('Start FPP and establish a connection','Confirm first boot without assuming an image problem if the browser cannot connect.');
- steps([['Prepare the device','Use the verified or supplied compatible card if needed, with power disconnected. Follow the manufacturer’s instructions for powering the exact board.'],['Choose the network method','Use the next screen to select Ethernet or Wi-Fi and fit supported adapters before first power-up where practical. If FPP is already running, do not restart it unnecessarily.'],['Allow first boot to finish','Once powered, preparing storage may take several minutes. Check the board’s documented power/status indicators; no local monitor is required to run FPP.']]);
- actions(button('Continue to network setup',()=>netChoose('connect')));netSources();
+ steps([['Prepare the device','Use the verified or supplied compatible card if needed, with power disconnected. Follow the manufacturer’s instructions for powering the exact board.'],['Choose the network method','Select Ethernet or Wi-Fi below and fit supported adapters before first power-up where practical. If FPP is already running, do not restart it unnecessarily.'],['Allow first boot to finish','Once powered, preparing storage may take several minutes. Check the board’s documented power/status indicators; no local monitor is required to run FPP.']]);
+ connectionOptions();netSources('netOverview','netHome');
 };
 screens.connect=()=>{
  title('How will FPP connect to your network?','Choose the simplest arrangement that fits your equipment. If restoring access to an existing show, choose its current connection before considering any change.');
+ connectionOptions();sources('netOverview','netHome','quick');
+};
+function connectionOptions(){
  callout('Start with one network connection','A computer on Wi-Fi can usually reach FPP connected by Ethernet to the same trusted home LAN. You do not need a second interface, static routes or a proxy just because one device is wired and the other is wireless.');
  choices([
  ['Wired Ethernet on my home network','Connect the FPP host to a LAN port on your router or a connected switch.',()=>netChoose('netEthernet',{networkTarget:'Wired Ethernet / home LAN',networkPath:'Ethernet',networkScope:'home',accessPurpose:'lan',accessMethod:'Ethernet'})],
@@ -299,8 +299,8 @@ screens.connect=()=>{
  ['Dedicated show network or two networks','A separate show switch/router, isolated controllers, or two active FPP interfaces.',()=>netChoose('netAdvanced',{networkTarget:'Dedicated / dual network (not configured)'})],
  ['Standalone or no home network','FPP is directly connected to lights and I only need local setup access.',()=>netChoose('netAdvanced',{networkTarget:'Standalone / local setup (not a home LAN)'})],
  ['I am not sure','Learn what each connection does before choosing.',()=>netChoose('netExplain')]
- ]);sources('netOverview','netHome','quick');
-};
+ ]);
+}
 screens.netExplain=()=>{
  title('Which connection do you actually need?','Think about the link from your computer to the device running FPP, not the wires that power the lights.');
  steps([['Ethernet','A data cable connects the FPP host to your home router or its LAN switch. Wired is normally the most straightforward initial connection when the host supports it.'],['Wi-Fi','FPP joins the router’s wireless network. The board needs built-in Wi-Fi or a compatible adapter.'],['Mixed home network','A wired FPP and a wireless computer can share the same LAN; this is not a dual-network FPP setup.'],['Separate show network','A separate isolated controller network adds routing decisions. Keep that design separate from first access.']]);
@@ -383,7 +383,10 @@ screens.netVerify=()=>{
  if(!temporary)labels.push('I reached it through the selected home-LAN connection, not through a temporary setup hotspot.');
  gatedChecks(labels,temporary?'Confirm temporary FPP access':'Confirm network access',()=>{
   if(state.accessPurpose==='wifiSetup')go('netWifiSafety',{networkResult:'Temporary access reported; home Wi-Fi not verified'});
-  else go('netComplete',{networkResult:state.accessPurpose==='localOnly'?'Local tether access reported; no LAN verified':state.networkScope==='staging'?'Staging LAN access reported; final network not configured':'Selected LAN access reported by user'});
+  else {
+   const integrated=['new','equipment'].includes(state.route)&&state.status&&state.networkScope==='home'&&!temporary;
+   go(integrated?'configure':'netComplete',{networkResult:state.accessPurpose==='localOnly'?'Local tether access reported; no LAN verified':state.networkScope==='staging'?'Staging LAN access reported; final network not configured':'Selected LAN access reported by user'});
+  }
  });
  choices([
  ['The page did not open','Investigate the observed symptom.',()=>observe('netRecovery',{issue:'unreachable'})],
@@ -455,7 +458,7 @@ screens.netComplete=()=>{
 };
 // Foundational configuration guidance reviewed against the FPP v10 manual
 // and Kulp first-boot documentation on 2026-12-16. The app never writes settings.
-const CONFIG_SCREENS=new Set(['configure','cfgSafety','cfgResume','cfgRole','cfgRoleExplain','cfgRolePlan','cfgName','cfgTime','cfgHardware','cfgCape','cfgAudio','cfgAudioDevice','cfgWizardPlan','cfgApply','cfgCheck','cfgComplete','cfgIssue']);
+const CONFIG_SCREENS=new Set(['configure','cfgSafety','cfgResume','cfgRole','cfgRoleExplain','cfgName','cfgTime','cfgHardware','cfgCape','cfgAudio','cfgAudioDevice','cfgWizardPlan','cfgApply','cfgCheck','cfgComplete','cfgIssue']);
 const ROLES={
  solo:{mode:'Player',label:'Independent show player',reason:'This FPP owns playback and schedules. It can drive attached hardware or send channel data to network controllers; having a controller attached does not make FPP a Remote.'},
  stream:{mode:'Player',label:'Player sending live channel data',reason:'This FPP plays the sequence and transmits live lighting values to network controller inputs using a supported protocol such as DDP or E1.31. The network controllers do not become FPP Remotes merely by receiving that data.'},
@@ -491,7 +494,7 @@ function textField(id,label,placeholder,max,initial=''){
 function cfgAfterHardware(patch){
  go(state.cfgReturn==='wifi'?'cfgWizardPlan':'cfgAudio',patch);
 }
-function plannedRole(id){go('cfgRolePlan',{cfgRole:id})}
+function plannedRole(id){go('cfgName',{cfgRole:id})}
 function hasSyncRole(){return ['sync','mixed','remote'].includes(state.cfgRole)}
 function configRole(){return ROLES[state.cfgRole]}
 function cfgPlanList(includeAudio=true){
@@ -510,7 +513,7 @@ function wizardSteps(){
 }
 screens.configure=()=>{
  title('Configure your show','Establish the device’s role, identity, time, hardware and audio before configuring lighting outputs.');
- if(state.networkResult)callout('Connection handoff',state.networkResult+'. '+(state.networkScope==='staging'||state.networkScope==='localOnly'?'The intended show network has not been established; do not deploy based on this limited connection.':'Controller communication and show operation are not yet validated.'));
+ if(state.networkResult)callout('Connection handoff',state.networkResult+'. '+(state.networkScope==='staging'||state.networkScope==='localOnly'?'The intended show network has not been established; do not deploy based on this limited connection.':'The selected home-LAN connection worked based on your observations. Internet access, DNS, controller communication and show operation are not yet validated. If the address changes, verify the intended device again.'));
  para('Keep the native FPP interface open in a separate tab. Guidance targets FPP 10.x; menus vary by version, hardware and UI level. If a setting differs, stop and check your actual version’s instructions, not the closest-looking option.');
  choices([
  ...(state.cfgDeferred&&state.cfgRole&&state.cfgName?[['Resume my earlier first-time device plan','You planned the initial wizard while connected temporarily. Review audio and confirm the foundational settings now.',()=>go('cfgResume')]]:[]),
@@ -559,17 +562,14 @@ screens.cfgRoleExplain=()=>{
  callout('A useful question for a helper','Which device starts the playlists, and where are the FSEQ files that actually drive each set of lights? If you cannot answer yet, preserve the current mode.');
  actions(button('Return to the role choices',back),button('I still cannot establish the role',()=>configProblem('role'),'secondary'));sources('overview','multisync');
 };
-screens.cfgRolePlan=()=>{
+screens.cfgName=()=>{
  const r=configRole();
- title('Recommended mode: '+r.mode,'Based on the job you selected: '+r.label+'.');
- callout('Why this mode fits',r.reason);
+ title('Give the device a unique name','The hostname helps identify the FPP device in your browser, in MultiSync, and in xLights FPP Connect.');
+ callout('Recommended mode: '+r.mode,r.label+'. '+r.reason);
  if(hasSyncRole())para('When configuring outputs later, use the Player’s MultiSync sending options for the intended Remotes, not redundant network pixel outputs to devices that already play local files. Specific sync targets, files and communication still need testing.');
  if(state.cfgRole==='input')callout('Additional configuration required','Streamed channel inputs and output mapping are a separate design and validation step. Choosing Remote mode alone does not enable a working data receiver.',true);
  para(state.cfgIntent==='review'?'Compare the intended mode to the native FPP mode. Do not change it during review.':'Record this recommendation now; later you will set or confirm this mode in the native FPP wizard or FPP mode control. The Assistant has not changed it.');
- actions(button('Continue to device name',()=>go('cfgName')));sources('overview','multisync','channelOut');
-};
-screens.cfgName=()=>{
- title('Give the device a unique name','The hostname helps identify the FPP device in your browser, in MultiSync, and in xLights FPP Connect.');
+
  const example=configRole().mode==='Player'?'ShowPlayer':'FrontYardRemote';
  callout('Why uniqueness matters','Several devices named FPP can lead you or a helper to the wrong interface. Use a descriptive short hostname unique on your network; do not add .local to the saved hostname. Changing a hostname can invalidate an old browser address.');
  const {i,feedback}=textField('cfg-hostname',state.cfgIntent==='review'?'Current intended hostname':'Planned hostname','Example: '+example,63,state.cfgName||'');
@@ -578,7 +578,7 @@ screens.cfgName=()=>{
  const next=button('Continue to time and location',()=>{if(validHostname(i.value.trim())&&check.checked)go('cfgTime',{cfgName:i.value.trim()})});
  const update=()=>{const value=i.value.trim(),valid=validHostname(value);next.disabled=!valid||!check.checked;i.setAttribute('aria-invalid',String(value.length>0&&!valid));feedback.textContent=valid?'Valid hostname format. Only your network check establishes uniqueness.':value?'Use 1–63 letters, numbers and hyphens only; no leading/trailing hyphen, spaces, dots or .local.':'Enter a meaningful short name, then confirm uniqueness.'};
  i.addEventListener('input',update);check.addEventListener('change',update);update();
- actions(next,button('I cannot identify a unique name',()=>configProblem('name'),'secondary'));sources('network','overview');
+ actions(next,button('I cannot identify a unique name',()=>configProblem('name'),'secondary'));sources('network','overview','multisync','channelOut');
 };
 screens.cfgTime=()=>{
  title('How will FPP keep accurate time?','Set the time zone for the actual show location. The scheduling Player is responsible for starting shows at the right local time; accurate clocks are also useful on other devices.');
@@ -709,7 +709,7 @@ screens.cfgIssue=()=>{
 // Visualizer, start channels and FPP Connect manuals; Kulp outputs documentation.
 // One FPP at a time. No discovery, XML import, device queries or setting writes.
 const OUTPUT_SCREENS=new Set(['outStart','outRole','outIdentity','outSafety','outPaths','outXLights','outScope','outMedia','outPlan','outReview','outLocalType','outLocal','outNetworkProtocol','outNetwork','outSync','outInput','outSpecial','outCompare','outFinal','outIssue']);
-const OUTPUT_FIELDS={outIntent:undefined,outRole:undefined,outName:undefined,outRoutes:undefined,outScope:undefined,outMedia:undefined,outAudits:undefined,outResult:undefined,outIssue:undefined,outProtocol:undefined,outComparison:undefined,outPixelType:undefined,outDeferred:undefined,outSyncKind:undefined,outSpecialRoute:undefined};
+const OUTPUT_FIELDS={outHandoff:undefined,outMediaCarried:undefined,outIntent:undefined,outRole:undefined,outName:undefined,outRoutes:undefined,outScope:undefined,outMedia:undefined,outAudits:undefined,outResult:undefined,outIssue:undefined,outProtocol:undefined,outComparison:undefined,outPixelType:undefined,outDeferred:undefined,outSyncKind:undefined,outSpecialRoute:undefined};
 const ROUTE_LABELS={local:'Local pixel port(s)',live:'Outgoing live network channel data',sync:'Send MultiSync to FPP Remotes',follow:'Receive MultiSync; local FSEQ playback',input:'Receive live network channel data',special:'Specialty output / complex port mapping'};
 const OUTPUT_PROTOCOLS={
  ddp:['DDP','Compare actual sender/receiver addressing mode (raw/absolute vs controller-relative/one-based). Do not assume that a receiver’s local channel 1 equals the show’s absolute channel 1.'],
@@ -718,10 +718,18 @@ const OUTPUT_PROTOCOLS={
 };
 function outSources(...extra){sources('xlightsCtrl','xlightsVis','xlightsStart','xlightsConnect','fppConnect','channelOut',...extra,...(state.equipment==='Kulp controller'?['kulpOutput']:[]))}
 function startOutputs(intent,fromConfig=false){
- go('outStart',{...OUTPUT_FIELDS,outIntent:intent,outRole:fromConfig?state.cfgRole:undefined,outName:fromConfig?state.cfgName:undefined,outAudits:[],outDeferred:[]});
+ const same=fromConfig&&!!state.cfgResult&&!!state.cfgRole&&validHostname(state.cfgName);
+ go(same?'outSafety':'outStart',{...OUTPUT_FIELDS,outHandoff:same,outIntent:intent,outRole:same?state.cfgRole:undefined,outName:same?state.cfgName:undefined,outAudits:[],outDeferred:[]});
 }
 function outProblem(issue){go('outIssue',{outIssue:issue,outResult:undefined})}
 function outRoleInfo(){return ROLES[state.outRole]}
+function sameConfigHandoff(){
+ return state.outHandoff&&state.cfgResult&&state.cfgRole===state.outRole&&state.cfgName?.toLowerCase()===state.outName?.toLowerCase();
+}
+function outAfterScope(patch){
+ const carry=sameConfigHandoff()&&state.cfgAudio==='local'&&state.outRole!=='input';
+ go(carry?'outPlan':'outMedia',{...patch,outMedia:carry?'yes':undefined,outMediaCarried:!!carry});
+}
 function outRouteSet(){return new Set(state.outRoutes||[])}
 function auditList(){return state.outAudits||[]}
 function covered(route){return auditList().some(a=>a.route===route)}
@@ -784,11 +792,16 @@ screens.outIdentity=()=>{
 screens.outSafety=()=>{
  const review=state.outIntent==='review';
  outputTitle(review?'Before reviewing controller configuration':'Before configuring controller outputs','Verify your software, hardware and existing configuration first.');
+ if(state.outHandoff){
+  callout('Continuing with '+state.outName,outRoleInfo().mode+' — '+outRoleInfo().label+'. '+state.cfgResult+'. Confirm this is still the same physical device.');
+  callout('Keep the jobs separate','FSEQ files contain lighting frames. MultiSync coordinates local sequence playback. UDP output definitions send live channel data, and local port settings control physical ports. Uploading one does not verify the others.');
+  if(['staging','localOnly'].includes(state.networkScope))callout('Network scope remains limited','The final show network is unverified. Plan or review only; do not deploy based on temporary access.',true);
+ }
  callout(review?'Read-only review':'Back up first and keep outputs idle',review?'Inspect existing xLights, FPP and controller settings; do not use Upload Input, Upload Output, FPP Connect Upload, save, restart or output-to-lights during review.':'On existing shows, back up the xLights show directory, FPP configuration and each affected controller’s settings using native/vendor tools. Keep backup files private. Work outside live playback, keep xLights Output to Lights and automatic test/auto-upload actions off, and change only the confirmed device when safe.',true);
- const checks=['I verified the correct FPP 10.x device and the actual version of xLights and controller firmware; if menus differ, I will consult the applicable official documentation.','I have identified the physical controller model/revision and the xLights show directory that belongs to this show.'];
+ const checks=[(state.outHandoff?'I confirmed '+state.outName+' is still the intended physical FPP 10.x device in '+outRoleInfo().mode+' mode; I verified actual xLights and controller firmware versions. If menus differ, I will consult the applicable official documentation.':'I verified the correct FPP 10.x device and the actual version of xLights and controller firmware; if menus differ, I will consult the applicable official documentation.'),'I have identified the physical controller model/revision and the xLights show directory that belongs to this show.'];
  if(!review)checks.push('This is an unused setup or I have preserved the prior settings/files, and changes are safe now without disrupting a live show.');
  gatedChecks(checks,'Continue to output routes',()=>go('outPaths'));
- actions(button('I cannot confirm these prerequisites',()=>outProblem('safety'),'secondary'));outSources('backup');
+ actions(button('I cannot confirm these prerequisites',()=>outProblem('safety'),'secondary'),...(state.outHandoff?[button('Choose another FPP device',()=>startOutputs(state.outIntent,false),'secondary')]:[]));outSources('backup','overview','multisync');
 };
 screens.outPaths=()=>{
  outputTitle('What must this FPP actually do?','Select every data path needed by this specific FPP instance. Do not choose a network output just because it appears in the xLights controller list.');
@@ -818,16 +831,16 @@ screens.outXLights=()=>{
  outputTitle('Check the xLights controller and model mapping','xLights should describe the real show before any mapping is uploaded. Do not use the upload control to discover what happens.');
  steps([['Controller identity','On the xLights Controllers tab, confirm each actual controller’s unique name, address if applicable, model/vendor/variant and supported protocol. Discover may help populate a controller, but it does not prove the port map or data route. For a local FPP controller, use its manufacturer’s documented xLights definition (for example, Kulp’s FPP protocol where offered/supported).'],['Models and physical ports','In Layout or Controller Visualizer, compare model assignment, port, pixel count, color order/protocol and chaining with the physical props. Confirm receiver IDs and board capacity where applicable. Auto Layout can calculate channels from model assignments; do not mix automatic and guessed manual start addresses.'],['Controller input and FPP output','For live network outputs, confirm sender and receiver agree on protocol, address, channel range and universe or DDP addressing convention. For local ports, inspect the exact FPP Pixel Strings or vendor controller output table.'],['Check for errors','Resolve Visualizer errors, unexplained overlapping channels, duplicate destinations and incorrect physical counts first. Deliberate shared mappings are advanced cases, not automatic errors.']]);
  callout('No output yet','A reachable controller and an error-free Visualizer do not prove the lights work. Do not activate testing or auto-upload while reviewing; do not interrupt an existing show.');
- gatedChecks(['I reviewed the real controller model, physical wiring/model assignments and xLights controller settings.','I know which data path belongs to each target; there are no unexplained conflicting mappings in the entries I intend to configure.'],'Continue to FPP Connect decisions',()=>go(outRouteSet().has('live')?'outScope':'outMedia',{outScope:outRouteSet().has('live')?undefined:'none'}));
+ gatedChecks(['I reviewed the real controller model, physical wiring/model assignments and xLights controller settings.','I know which data path belongs to each target; there are no unexplained conflicting mappings in the entries I intend to configure.'],'Continue to FPP Connect decisions',()=>outRouteSet().has('live')?go('outScope',{outScope:undefined}):outAfterScope({outScope:'none'}));
  actions(button('The controller or model mapping is uncertain',()=>outProblem('layout'),'secondary'));outSources();
 };
 screens.outScope=()=>{
  outputTitle('Which UDP outputs belong to THIS FPP?','UDP Out in FPP Connect is a configuration-upload choice, not the trigger for MultiSync or a requirement for every FPP device.');
  callout('Why All can be dangerous','All can upload and activate the eligible network output definitions in the xLights show. Only use it as a candidate when every included destination is intentionally driven by this particular FPP. A different FPP can own other controllers; local FSEQ Remotes should not receive redundant live data.');
  choices([
- ['All eligible network outputs belong to this FPP','I compared the full eligible xLights list and know that every destination is intentionally driven by this device.',()=>go('outMedia',{outScope:'all'})],
- ['Only a subset belongs to this FPP','Avoid a broad UDP upload. Plan/retain only the intended native FPP output rows, and verify them separately.',()=>go('outMedia',{outScope:'subset'})],
- ['This device is intended as a verified proxy host','Proxied is relevant only when the actual proxy topology and per-controller output ownership are already documented; this release does not configure it.',()=>go('outMedia',{outScope:'proxy',outDeferred:[...new Set([...(state.outDeferred||[]),'live'])]})],
+ ['All eligible network outputs belong to this FPP','I compared the full eligible xLights list and know that every destination is intentionally driven by this device.',()=>outAfterScope({outScope:'all'})],
+ ['Only a subset belongs to this FPP','Avoid a broad UDP upload. Plan/retain only the intended native FPP output rows, and verify them separately.',()=>outAfterScope({outScope:'subset'})],
+ ['This device is intended as a verified proxy host','Proxied is relevant only when the actual proxy topology and per-controller output ownership are already documented; this release does not configure it.',()=>outAfterScope({outScope:'proxy',outDeferred:[...new Set([...(state.outDeferred||[]),'live'])]})],
  ['I cannot confirm the complete list or ownership','Do not guess All, None or Proxied.',()=>outProblem('scope')]
  ]);outSources('netSeparate');
 };
@@ -835,8 +848,8 @@ screens.outMedia=()=>{
  outputTitle('Which media does THIS FPP need?','Sequence files, audio/video media and model data are separate upload choices.');
  if(state.cfgName?.toLowerCase()===state.outName?.toLowerCase()&&state.cfgAudio)para('Earlier audio plan: '+(state.cfgAudio==='local'?'this device plays local audio':state.cfgAudio==='elsewhere'?'another device handles audio':'local audio not required')+'. Verify whether this device also plays video or other media.');
  choices([
- ['This FPP plays local audio or video with its sequence','Select the associated media only for sequences and devices requiring it.',()=>state.outRole==='input'?outProblem('media'):go('outPlan',{outMedia:'yes'})],
- ['This FPP does not play local audio or video','Lighting sequence files, if required, are separate from media.',()=>state.cfgName?.toLowerCase()===state.outName?.toLowerCase()&&state.cfgAudio==='local'?outProblem('media'):go('outPlan',{outMedia:'no'})],
+ ['This FPP plays local audio or video with its sequence','Select the associated media only for sequences and devices requiring it.',()=>state.outRole==='input'?outProblem('media'):go('outPlan',{outMedia:'yes',outMediaCarried:false})],
+ ['This FPP does not play local audio or video','Lighting sequence files, if required, are separate from media.',()=>state.cfgName?.toLowerCase()===state.outName?.toLowerCase()&&state.cfgAudio==='local'?outProblem('media'):go('outPlan',{outMedia:'no',outMediaCarried:false})],
  ['Media responsibility is unclear','Resolve the intended audio/video source before deciding.',()=>outProblem('media')]
  ]);sources('fppConnect','xlightsConnect','settings');
 };
@@ -859,6 +872,7 @@ screens.outPlan=()=>{
  ['Pixel Hat/Cape',r.has('local')?'Only when supported, device/model/port map confirmed and intentionally uploading local settings':'Do not select solely to obtain network outputs'],
  ['Playlist','Leave unset for a configuration-only check; add content intentionally later']
  ]);
+ if(state.outMediaCarried)callout('Media plan carried forward','You confirmed local audio on this same FPP during foundational configuration, so associated media is required. This is the planned upload choice, not proof that media exists or plays. If the responsibility changed, return to foundational configuration and reconcile it before continuing.');
  callout('UDP Out explanation',why);
  if(remote||r.has('sync'))callout('MultiSync is independent of UDP Out','When the intended Remotes play local FSEQ files, the Player sends sync timing, not duplicated network pixel values to their local ports. Ensure matching sequence versions, names and timing; confirm actual MultiSync targeting and required local media later.');
  if(remote)para('Sparse FSEQ is useful only after the actual channel ranges are correct. If those ranges are uncertain, confirm them before using sparse files; full V2 requires sufficient storage and is an initial diagnostic option, not a universal setting.');
@@ -868,7 +882,7 @@ screens.outPlan=()=>{
  }else steps([['Prepare xLights','Verify the correct show directory, current Controller/Visualizer mapping and desired output definitions. Keep output-to-lights off during configuration.'],['Configure the intended physical output','For supported local FPP capes or network controllers, use the manufacturer-supported xLights Upload Outputs method or the verified native configuration. Use input upload only where required/supported by the specific protocol/controller. Inspect the resulting settings, not just the upload result.'],['Review Tools → FPP Connect','Confirm the hostname/IP/version of the intended FPP row. Select only the intended row(s) for the controlled operation, not all discovered devices. Use the plan above and review the destination and selected files before any upload.'],['Read settings back','In FPP, inspect Input/Output Setup → Channel Inputs and/or Channel Outputs for the intended routes. Confirm active rows and the exact start/end channels; inspect the receiving controller’s corresponding configuration.']]);
  if(!review)callout('An upload may change the working device','Only perform an intentional native upload with backups in place, during a safe maintenance period. If using a conditional All upload, verify its eligible destinations first. If the actual settings are uncertain, cancel rather than uploading blindly.',true);
  if(state.outScope==='proxy')callout('Proxy work is deferred','The following checks can review known mappings, but the intended proxy network cannot be declared configured by this release.',true);
- actions(button('Continue to actual mapping checks',()=>go('outReview')));outSources('channelIn','multisync');
+ actions(button('Continue to actual mapping checks',()=>go('outReview')),...(state.outMediaCarried?[button('Review media responsibility',()=>go('outMedia',{outMediaCarried:false}),'secondary')]:[]));outSources('channelIn','multisync');
 };
 screens.outReview=()=>{
  outputTitle('Check actual controller mappings','Compare values from xLights, FPP and the physical setup. Check every required route. You can add several representative ports or destination rows; the Assistant does not read the full layout or configuration.');
@@ -1039,19 +1053,22 @@ screens.outIssue=()=>{
  actions(button('Return to previous decision',back));outSources('channelIn','multisync');
 };
 // Operational validation: all evidence is user-reported; the page never contacts a device.
-const VALIDATION_SCREENS=new Set(['valEntry','valRole','valIdentity','valScope','valSafety','valHealth','valOutputTarget','valOutputRun','valOutputReview','valMedia','valFiles','valPlayback','valScheduleChoice','valClock','valSchedule','valIssue','valFinal']);
-const VALIDATION_FIELDS={valRole:undefined,valName:undefined,valScope:undefined,valEnvironment:undefined,valTargets:undefined,valChecks:undefined,valSamples:undefined,valTarget:undefined,valIncidents:undefined,valMedia:undefined,valTest:undefined,valIssue:undefined,valIssueNote:undefined,valResult:undefined};
+const VALIDATION_SCREENS=new Set(['valEntry','valRole','valIdentity','valScope','valHealth','valOutputTarget','valOutputRun','valOutputReview','valMedia','valFiles','valPlayback','valClock','valSchedule','valIssue','valFinal']);
+const VALIDATION_FIELDS={valHandoff:undefined,valMediaCarried:undefined,valRole:undefined,valName:undefined,valScope:undefined,valEnvironment:undefined,valTargets:undefined,valChecks:undefined,valSamples:undefined,valTarget:undefined,valIncidents:undefined,valMedia:undefined,valTest:undefined,valIssue:undefined,valIssueNote:undefined,valResult:undefined};
 const VAL_STAGES={health:'Device health',output:'Controlled output',files:'Sequence and media',playback:'Playback / live input',sync:'MultiSync',schedule:'Scheduling'};
 const VAL_RUNS=new Set(['valOutputRun','valPlayback','valSchedule']);
 function valTitle(label,detail){title(label,detail)}
 function valSync(){return ['sync','mixed','remote'].includes(state.valRole)}
 function valPlayer(){return ROLES[state.valRole]?.mode==='Player'}
-function valStart(handoff=false){go('valEntry',{...VALIDATION_FIELDS,valChecks:{},valSamples:[],valIncidents:[],...(handoff?{valRole:state.outRole,valName:state.outName}:{})})}
+function valStart(handoff=false){
+ const same=handoff&&!!state.outResult&&!!state.outRole&&validHostname(state.outName)&&!(state.outDeferred||[]).length;
+ go(same?'valIdentity':'valEntry',{...VALIDATION_FIELDS,valHandoff:!!same,valChecks:{},valSamples:[],valIncidents:[],...(handoff?{valRole:state.outRole,valName:state.outName}:{})});
+}
 function valMark(next,updates,patch={}){go(next,{valChecks:{...(state.valChecks||{}),...updates},valIssue:undefined,valIssueNote:undefined,valResult:undefined,...patch})}
 function valPass(detail){return {status:'Observed pass',detail}}
 function valNA(detail){return {status:'Not applicable',detail}}
 function valDeferred(detail){return {status:'Not tested',detail}}
-function valGuardedFields(fields,checks,label,callback,extra=()=>true){
+function valGuardedFields(fields,checks,label,callback,extra=()=>true,watch=[]){
  const inputs=fields.map(([id,name,placeholder,max,initial])=>textField(id,name,placeholder,max,initial||''));
  const boxes=checkboxBlock(checks.map((text,i)=>['v'+i,text]));
  const next=button(label,()=>{if(!next.disabled)callback(inputs.map(({i})=>i.value.trim()))});
@@ -1060,7 +1077,7 @@ function valGuardedFields(fields,checks,label,callback,extra=()=>true){
   next.disabled=!valid||!extra(inputs.map(({i})=>i.value.trim()))||!boxes.every(([,i])=>i.checked);
   for(const {feedback} of inputs)feedback.textContent='Enter a short label from your actual setup; no passwords or private file contents.';
  }
- for(const {i} of inputs)i.addEventListener('input',update);for(const [,i] of boxes)i.addEventListener('change',update);update();actions(next);
+ for(const {i} of inputs)i.addEventListener('input',update);for(const [,i] of boxes)i.addEventListener('change',update);for(const field of watch){field.addEventListener('input',update);field.addEventListener('change',update)}update();actions(next);
 }
 function valIssue(stage,kind,retry,active=false){
  // Clear the failed and dependent observations; never carry a previous pass across a failed recheck.
@@ -1096,30 +1113,33 @@ screens.valRole=()=>{
 };
 screens.valIdentity=()=>{
  valTitle('Confirm the validation target','Use the unique actual hostname shown in native FPP. The test must be for the intended device, not simply the first device on the network.');
+ if(state.valHandoff){
+  callout('Controller mapping handoff',state.outName+' — '+ROLES[state.outRole].label+'. '+state.outResult+'.');
+  para('Next, make controlled observations in the native interfaces and at the actual lights. No setting change or test is performed automatically by this Assistant.');
+ }
  valGuardedFields([['val-host','Confirmed device hostname','Example: ShowPlayer',63,state.valName]],[
   'I confirmed the physical FPP identity, actual role and FPP 10.x version in its native UI.',
-  'I have independently verified the relevant xLights/controller/FPP mapping and device foundation, including all intended active routes; no unresolved mapping is included in this test.'
+  state.valHandoff?'The checked mapping, device foundation and intended active routes are still current and unchanged for this test, with no unresolved mapping. If anything changed, I will return to the relevant review.':'I have independently verified the relevant xLights/controller/FPP mapping and device foundation, including all intended active routes; no unresolved mapping is included in this test.'
  ],'Continue to test scope',([host])=>go('valScope',{valName:host}),([host])=>validHostname(host)&&(!state.valName||host.toLowerCase()===state.valName.toLowerCase())&&!(state.outDeferred?.length&&state.outName?.toLowerCase()===host.toLowerCase()));
  actions(button('I cannot confirm these prerequisites',()=>valIssue('health','role','valIdentity'),'secondary'));sources('status','channelOut','fppConnect');
 };
 screens.valScope=()=>{
- valTitle('Define the scope of this test','What installation and actual outputs are you going to observe? A scoped test is not a certification of the entire show.');
- if(['staging','localOnly'].includes(state.networkScope))callout('Earlier connection was limited','Earlier access was a staging LAN or temporary tether. Test only an independently confirmed network and label bench results correctly; do not infer deployment readiness.',true);
- choices([
-  ['Test on the intended installed show network','The actual network, output targets and their physical locations have been independently confirmed.',()=>go('valSafety',{valEnvironment:'Installed show network'})],
-  ['Test a bench or staging setup','Only report operation on the bench/staging configuration. Results do not establish final network or installed show operation.',()=>go('valSafety',{valEnvironment:'Bench / staging only'})],
-  ['The actual network or targets are not confirmed','Resolve the connection and mapping first. Do not run a blind output test.',()=>valIssue('health','network','valScope')]
- ]);sources('netOverview','netSeparate','channelOut');
-};
-screens.valSafety=()=>{
- valTitle('Prepare a safe, controlled test','Agree on what should light up, which equipment is in scope, and how you will stop it. Use a test window away from the public and active show.');
+ valTitle('Define a safe, controlled test','Select where you will test, what should light up, and how you will stop it. This is a scoped observation, not a certificate of the entire show.');
+ if(['staging','localOnly'].includes(state.networkScope))callout('Earlier connection was limited','Earlier access was a staging LAN or temporary tether. Test only an independently confirmed network, and label bench results correctly; do not infer deployment readiness.',true);
+ const label=el('label','Test environment','field-label');label.htmlFor='val-environment';
+ const env=el('select',undefined,'address-input');env.id='val-environment';
+ for(const [value,description] of [['','Choose a test environment'],['Installed show network','Intended installed show network'],['Bench / staging only','Bench or staging only']]){
+  const option=el('option',description);option.value=value;env.append(option);
+ }
+ env.value=state.valEnvironment||'';$('screen').append(label,env);
+ para('Installed: the actual network, targets and physical locations are independently confirmed. Bench: observations do not establish final show operation.');
  valGuardedFields([['val-scope','Test scope (area or setup)','Example: Front-yard test',80,state.valScope],['val-targets','Intended output targets / paths','Example: tree port 1; YardRemote; DDP arch',160,state.valTargets]],[
   'I control this setup and have permission to test now; there is no running show, overlapping scheduler entry, other test mode, or competing output source.',
   'I saved the current settings and required show files, or this is a new unused test setup; I know how to stop each test and restore temporary settings.',
   'I independently confirmed the actual network and all in-scope output destinations; unexpected or unknown outputs are not acceptable.',
   'I verified the manufacturer’s power and wiring requirements for this equipment. I will not handle energized wiring, exceed equipment limits, use all-channel/full-white tests, or proceed with a damaged or unsafe setup.'
- ],'Continue to device health',([scope,targets])=>go('valHealth',{valScope:scope,valTargets:targets}));
- actions(button('I cannot safely establish a test window',()=>valIssue('health','safety','valSafety'),'secondary'));sources('backup','testing','kulpPower');
+ ],'Continue to device health',([scope,targets])=>go('valHealth',{valEnvironment:env.value,valScope:scope,valTargets:targets}),()=>['Installed show network','Bench / staging only'].includes(env.value),[env]);
+ actions(button('The actual network or targets are not confirmed',()=>valIssue('health','network','valScope'),'secondary'),button('I cannot safely establish a test window',()=>valIssue('health','safety','valScope'),'secondary'));sources('backup','testing','kulpPower','netOverview','netSeparate','channelOut');
 };
 screens.valHealth=()=>{
  valTitle('Check device health before testing','Compare the actual FPP Status page and the relevant health/diagnostic information. Check only the intended devices and use native, read-only observations.');
@@ -1150,11 +1170,19 @@ screens.valOutputRun=()=>{
  gatedChecks(['Only the selected intended output responded, including the expected count/range, position and colors; no unexpected lights or faults occurred.','I stopped the test at its source, confirmed test mode is off on affected devices and the outputs are safely idle.'],'Record this observed output test',()=>valMark('valOutputReview',{},{valSamples:[...(state.valSamples||[]),{...state.valTarget,detail:'Expected bounded output observed; test stopped.'}]}));
  actions(button('No output',()=>valIssue('output','noOutput','valOutputTarget',true),'secondary'),button('Partial output, wrong color or wrong target',()=>valIssue('output','wrongOutput','valOutputTarget',true),'secondary'),button('Unsafe, unexpected behavior or cannot stop',()=>valIssue('output','unsafe','valOutputTarget',true),'secondary'),button('Cancel without recording a pass',()=>valIssue('output','cancel','valOutputTarget',true),'secondary'));sources('testing','channelOut','kulpDocs');
 };
+function valPlaybackPreparation(){
+ const updates={output:valPass(state.valSamples.length+' representative target(s) checked; not a complete port or pixel audit.')};
+ const same=state.valHandoff&&state.valRole===state.outRole&&state.valName?.toLowerCase()===state.outName?.toLowerCase()&&state.outResult&&!(state.outDeferred||[]).length;
+ const media=same&&state.valRole!=='input'&&state.outMedia==='yes'?'local':
+  same&&sameConfigHandoff()&&state.valRole!=='input'&&state.outMedia==='no'&&state.cfgAudio==='elsewhere'?'elsewhere':
+  same&&sameConfigHandoff()&&state.valRole!=='input'&&state.outMedia==='no'&&state.cfgAudio==='none'?'none':undefined;
+ valMark(media?'valFiles':'valMedia',updates,{valMedia:media,valMediaCarried:!!media});
+}
 screens.valOutputReview=()=>{
  valTitle('Review your controlled output tests','The list reflects only the specific targets you reported testing.');
  for(const s of state.valSamples||[])callout(s.target,s.expected+' — '+s.detail);
  actions(button('Test another output target',()=>go('valOutputTarget'),'secondary'));
- gatedChecks(['Every relevant in-scope output path has a representative safe test recorded; remaining scopes are excluded, not assumed.','All tests are stopped; no unexpected response or unresolved fault remains.'],'Continue to playback preparation',()=>valMark('valMedia',{output:valPass(state.valSamples.length+' representative target(s) checked; not a complete port or pixel audit.')}));
+ gatedChecks(['Every relevant in-scope output path has a representative safe test recorded; remaining scopes are excluded, not assumed.','All tests are stopped; no unexpected response or unresolved fault remains.'],'Continue to playback preparation',()=>valPlaybackPreparation());
  sources('testing','channelOut');
 };
 screens.valMedia=()=>{
@@ -1163,14 +1191,18 @@ screens.valMedia=()=>{
   callout('Live data input, not local FSEQ playback','This FPP receives channel values from an intentional source. Local sequence/media and MultiSync tests are not applicable to this device’s receiving role. Any separate audio playback must be validated at its own source.');
   actions(button('Continue to incoming-data test',()=>valMark('valFiles',{files:valNA('Local FSEQ/media not required for streamed input role.'),sync:valNA('Live channel input is not MultiSync.')},{valMedia:'input'})));
  }else choices([
-  ['This FPP plays local audio/video','Verify the exact local media and sound/display device, including media transitions if used.',()=>go('valFiles',{valMedia:'local'})],
-  ['Audio/video is produced by another device','Verify matching local FSEQ here; explicitly check required media at the actual source during the playback test.',()=>go('valFiles',{valMedia:'elsewhere'})],
-  ['This test requires lighting only','No audio/video result will be claimed. Verify a known lighting sequence.',()=>go('valFiles',{valMedia:'none'})]
+  ['This FPP plays local audio/video','Verify the exact local media and sound/display device, including media transitions if used.',()=>go('valFiles',{valMedia:'local',valMediaCarried:false})],
+  ['Audio/video is produced by another device','Verify matching local FSEQ here; explicitly check required media at the actual source during the playback test.',()=>go('valFiles',{valMedia:'elsewhere',valMediaCarried:false})],
+  ['This test requires lighting only','No audio/video result will be claimed. Verify a known lighting sequence.',()=>go('valFiles',{valMedia:'none',valMediaCarried:false})]
  ]);sources('status','fileManager','playlists','multisync');
 };
 screens.valFiles=()=>{
  const input=state.valRole==='input';
  valTitle(input?'Prepare the actual live source':'Verify the test sequence and media first',input?'Report the actual sender and its intended target; do not start a second competing source.':'In xLights and native FPP, compare actual files before attempting playback. Do not upload or re-render merely because something might be missing.');
+ if(state.valMediaCarried){
+  callout('Media plan for this test',state.valMedia==='local'?'Earlier review confirmed this FPP needs local audio/video. Include its required media in the actual test.':state.valMedia==='elsewhere'?'Earlier review placed audio on another device. Confirm required media at that actual source.':'Earlier review identified no local media and no required audio. This is a proposed lighting-only test; explicitly confirm no audio or video is required in this scope.');
+  actions(button('Change test media scope',()=>go('valMedia',{valMediaCarried:false}),'secondary'));
+ }
  if(input){
   steps([['Inspect the sender','Confirm the actual source, destination, protocol and bounded channel range.'],['Inspect FPP','Confirm Channel Inputs and corresponding outputs. No competing sender or local playback.']]);
  }else{
@@ -1185,7 +1217,7 @@ screens.valFiles=()=>{
   'I inspected the sender and receiving configuration, confirmed exact intended bounded channels, and can start and stop this single source.'
  ]:[
   'I confirmed the required sequence file(s) and expected content/ranges on each relevant local playback device against the intended rendered files, not just the extension.',
-  'I confirmed the expected native playback entry and association; if media is required, its files and output source are verified.',
+  state.valMedia==='none'?'I confirmed the expected native playback entry and association; no audio or video is required for this scoped lighting-only test.':'I confirmed the expected native playback entry and association, required media files and their actual playback source.',
   'I selected safe short content and a controlled window, with repeat off and no conflicting scheduled playback.'
  ],input?'Continue to the live data test':'Record file checks and continue',([test])=>valMark('valPlayback',input?{}:{files:valPass('Reported sequence identity, compatible local coverage and required media/playlist associations checked.')},{valTest:test}));
  actions(button(input?'Sender or receiving configuration is not confirmed':'Missing, different or unverified sequence/media',()=>valIssue(input?'playback':'files',input?'input':'files','valFiles'),'secondary'));sources('fileManager','playlists','channelIn','fppConnect');
@@ -1215,7 +1247,7 @@ screens.valPlayback=()=>{
   ...(valSync()?['I verified every intended in-scope MultiSync Remote DURING this run against the actual Player, sequence, advancing timing/fresh sync activity and observed output.']:[]),
   'All controlled playback is finished/stopped; the intended safe idle state is confirmed on affected devices and test mode is off.'
  ];
- gatedChecks(checks,input?'Record observed live input test':'Record observed playback test',()=>valMark(valPlayer()?'valScheduleChoice':'valFinal',{
+ gatedChecks(checks,input?'Record observed live input test':'Record observed playback test',()=>valMark(valPlayer()?'valClock':'valFinal',{
   playback:valPass(input?'Actual incoming data and intended visible response observed; source stopped.':'Bounded content completed with expected in-scope visual response and '+(state.valMedia==='none'?'no required media.':'required media observed.')),
   sync:valSync()?valPass('In-scope actual Player/Remote identity, file/timing, fresh sync activity and visible response checked during playback.'):valNA('No MultiSync local playback role in this test.'),
   ...(valPlayer()?{}:{schedule:valNA('This device does not own show scheduling; validate the actual scheduling Player separately.')})
@@ -1223,16 +1255,13 @@ screens.valPlayback=()=>{
  actions(button(input?'No or incorrect incoming data':'Playback fails, freezes or wrong output',()=>valIssue('playback',input?'input':'playback','valPlayback',true),'secondary'),...(state.valMedia==='local'||state.valMedia==='elsewhere'?[button('Audio/video missing or incorrect',()=>valIssue('playback','media','valFiles',true),'secondary')]:[]),...(valSync()?[button('Remote is not synchronized',()=>valIssue('sync','sync','valFiles',true),'secondary')]:[]),button('Cannot safely stop the test',()=>valIssue('playback','unsafe','valPlayback',true),'secondary'),button('Cancel without recording a pass',()=>valIssue('playback','cancel','valPlayback',true),'secondary'));
  sources('status','testing','multisync','channelIn','playlists');
 };
-screens.valScheduleChoice=()=>{
- valTitle('Does this Player need scheduled playback?','Manual playback success is not a scheduler test. A clock, date rule, playlist or conflict can stop an otherwise working show from running automatically.');
+screens.valClock=()=>{
+ valTitle('Does this Player need scheduled playback?','Manual playback success is not a scheduler test. To verify automatic operation, first check the actual clock and a temporary test window.');
  choices([
-  ['Yes — verify automatic start and stop','Check the actual clock and a temporary bounded test schedule.',()=>go('valClock')],
   ['No — this is intentionally manual operation','Record the manual playback scope; do not claim scheduled operation.',()=>valMark('valFinal',{schedule:valNA('Intended manual-only playback; scheduler was not tested.')},{valResult:'Scoped manual playback tests completed'})],
   ['Scheduling is required but cannot be tested now','Retain the observed tests and clearly mark scheduling as unverified.',()=>valMark('valFinal',{schedule:valDeferred('Automatic scheduling is required but deferred.')},{valResult:'Limited validation — scheduling not tested'})]
- ]);sources('scheduler','settings');
-};
-screens.valClock=()=>{
- valTitle('Verify the scheduling Player’s clock','A schedule can be correctly configured and still fail when FPP has the wrong local time, time zone or unreliable clock.');
+ ]);
+ $('screen').append(el('h3','Verify automatic scheduling'));
  if(state.cfgTime==='manual'&&state.cfgName?.toLowerCase()===state.valName.toLowerCase())callout('Earlier time-source limitation','Manual clock persistence was not established during configuration. Revalidate a supported working time source before claiming reliable scheduling.',true);
  steps([['Compare time','Compare actual FPP date, local time, time zone and weekday with the intended schedule location and a reliable reference.'],['Check reliability','Confirm the actual reachable NTP or supported working RTC timekeeping arrangement. An unverified manually set clock is not enough. Use safe independent evidence of persistence; do not reboot an active show to test this.'],['Inspect the native Scheduler','Review existing rules, calendar/preview, priority and stop behavior. Preserve the existing schedule and choose an isolated short test window with no overlaps.']]);
  gatedChecks(['Actual date, time and time zone agree; a working reliable time source is established for this setup.','I have reviewed/backed up the actual existing schedule and can make, observe and remove a separate temporary test safely.','No active or competing schedule is expected during the test and cleanup.'],'Continue to scheduler test',()=>go('valSchedule'));
