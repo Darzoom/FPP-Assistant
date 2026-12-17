@@ -148,13 +148,13 @@ for(const [symptom,steps] of workflowExpectations){
   await page.getByRole('button',{name:symptom,exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();
   for(let i=0;i<steps.length;i++){
    await expect(page.getByText('Step '+(i+1)+' of '+steps.length,{exact:true})).toBeVisible();
-   await expect(page.getByText(steps[i],{exact:false})).toBeVisible();
+   await expect(page.locator('#as-verbal-step').getByText(steps[i],{exact:false})).toBeVisible();
    await page.getByRole('button',{name:'Not checked or not established'}).click();
    if(i<steps.length-1)await page.getByRole('button',{name:'Next check'}).click();
   }
   await expect(page.getByText('Verify whether the original symptom is resolved.',{exact:false})).toBeVisible();
   await page.getByRole('button',{name:'Previous',exact:true}).click();
-  await expect(page.getByText(steps[steps.length-2],{exact:false})).toBeVisible();
+  await expect(page.locator('#as-verbal-step').getByText(steps[steps.length-2],{exact:false})).toBeVisible();
   await page.getByRole('button',{name:'Choose another problem'}).click();
   await expect(page.getByRole('button',{name:'Guide a caller verbally'})).toBeVisible();
   expect(requests).toEqual([]);

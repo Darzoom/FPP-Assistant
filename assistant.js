@@ -410,7 +410,7 @@ function verbalSteps(symptom,option){
  el('p','Intended behavior: '+option.label);
  const focus=el('section','');focus.className='as-panel';el('h4','Start with this evidence',focus);el('p',option.next,focus);
  const steps=rules[symptom];let i=0,observations=[],outcome=outcomeChoices[0];
- const panel=el('div','');panel.className='as-panel';
+ const panel=el('div','');panel.className='as-panel';panel.id='as-verbal-step';
  function draw(){
   panel.replaceChildren();el('p','Step '+(i+1)+' of '+steps.length,panel).className='as-step';el('p',steps[i],panel);
   el('p','Record what the caller actually observed; do not infer a cause.',panel);
