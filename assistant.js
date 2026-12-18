@@ -173,7 +173,7 @@ function guidedChecks(parent,steps,context,verify,{id,observe=null,onOutcome=()=
  el('p',context,panel);
  let i=0;
  const counter=el('p','',panel);counter.className='as-step';counter.setAttribute('aria-live','polite');
- const check=el('p','',panel);
+ const check=el('p','',panel);check.className='as-current-check';
  let previous,next;
  const reset=verificationControl(panel,verify,onOutcome,{quick:true,addNavigation:actions=>{
   next=button('Still having problems — next check',()=>move(1),actions);next.classList.add('as-primary');
