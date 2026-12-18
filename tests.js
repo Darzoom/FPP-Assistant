@@ -434,3 +434,21 @@ assert.equal(handoffRecord({causeStatus:handoffOptions.causeStatus[2],cause:hand
 assert.deepEqual(handoffRecord({causeStatus:handoffOptions.causeStatus[2],cause:handoffOptions.cause[1],basis:handoffOptions.basis[1],action:handoffOptions.action[1],reason:handoffOptions.reason[1]}),{source:'User or caller report only; not confirmed by Assistant',causeStatus:handoffOptions.causeStatus[2],cause:handoffOptions.cause[1],basis:handoffOptions.basis[1],action:handoffOptions.action[1],reason:handoffOptions.reason[1]});
 assert.deepEqual(handoffRecord({cause:'192.0.2.10',basis:'private-file',action:'secret',reason:'secret'}),unknownHandoff);
 console.log('Observed-stage classification, safe scope and handoff normalization fixtures passed');
+const xl=require('./discovery.js').xlightsInventory;
+assert.equal(xl(null),null);
+assert.equal(xl({res:503,controllers:[]}),null);
+assert.equal(xl({res:200,controllers:[null]}),null);
+assert.equal(xl({res:200,controllers:[{name:'A'}]}),null);
+assert.deepEqual(xl({res:200,controllers:[]}),[]);
+const xlRows=xl({res:200,controllers:[
+ {name:'Test controller',type:'Ethernet',ip:'192.0.2.5',protocol:'DDP',startchannel:1,channels:150,active:true},
+ {name:'Serial',type:'Serial',ip:'192.0.2.6',channels:-5,active:'true'},
+ {name:'Unknown Ethernet',type:'Ethernet',ip:'malformed'}
+]});
+assert.equal(xlRows[0].address,'192.0.2.5');
+assert.equal(xlRows[0].channels,150);
+assert.equal(xlRows[1].address,null);
+assert.equal(xlRows[1].channels,null);
+assert.equal(xlRows[1].active,null);
+assert.equal(xlRows[2].address,null);
+console.log('xLights inventory contract fixtures passed');

@@ -609,3 +609,39 @@ test('cancellation stops queued diagnostic reads',async({page})=>{
  expect(paths).toHaveLength(3);
  await expect(page.getByRole('button',{name:'Download support report'})).toHaveCount(0);
 });
+
+test('explicit local xLights read compares saved FPP destinations without edit session',async({page})=>{
+ await scenario(page,'pixelConfig');
+ const seen=[];
+ await page.route('http://127.0.0.1:49914/xlDoAutomation',async route=>{
+  const r=route.request();if(r.method()==='OPTIONS'){await route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST','access-control-allow-headers':'content-type','access-control-allow-private-network':'true'}});return;}seen.push({method:r.method(),body:r.postDataJSON()});
+  await route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},json:{res:200,controllers:[
+   {name:'Private test controller',type:'Ethernet',ip:'203.0.113.20',protocol:'DDP',channels:300,active:true},
+   {name:'Scope review controller',type:'Ethernet',ip:'192.0.2.99',protocol:'DDP',channels:150,active:false}
+  ]}});
+ });
+ await page.locator('#as-trouble').click();await chooseObservedStage(page,'Some controllers do not respond');
+ await page.getByRole('button',{name:'Some controllers do not respond',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();
+ const read=page.getByRole('button',{name:'Read xLights configuration'});
+ await expect(read).toBeVisible();expect(seen).toEqual([]);
+ await page.getByLabel('xLights API port').selectOption('49914');await read.click();
+ await expect(page.locator('#as-work')).toContainText('Matching controller addresses: 1');
+ await expect(page.locator('#as-work')).toContainText('xLights addresses not present in this FPP unicast output list: 1');
+ expect(seen).toEqual([{method:'POST',body:{cmd:'getControllers'}}]);
+ await page.getByText('Controller inventory (local only)',{exact:true}).click();
+ await expect(page.getByText('Private test controller — DDP — 203.0.113.20 — 300 channels',{exact:true})).toBeVisible();
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report'}).click();
+ const report=await fs.readFile(await (await download).path(),'utf8');
+ expect(report).not.toContain('Private test controller');expect(report).not.toContain('203.0.113.20');
+ await page.locator('#as-helper').click();await expect(read).toHaveCount(0);expect(seen).toHaveLength(1);
+});
+test('xLights unavailable keeps manual comparison and does not infer a fault',async({page})=>{
+ await page.route('http://127.0.0.1:49913/xlDoAutomation',route=>route.fulfill({status:403,headers:{'access-control-allow-origin':'*'},body:'Denied'}));
+ await page.locator('#as-trouble').click();await chooseObservedStage(page,'Some controllers do not respond');
+ await page.getByRole('button',{name:'Some controllers do not respond',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();
+ await page.getByRole('button',{name:'Read xLights configuration'}).click();
+ await expect(page.getByText('Could not read xLights.',{exact:false})).toBeVisible();
+ await expect(page.getByText('Do not change security settings;', {exact:false})).toBeVisible();
+ await page.getByText('Show technical details',{exact:true}).click();
+ await expect(page.getByLabel('xLights network configuration')).toBeVisible();
+});

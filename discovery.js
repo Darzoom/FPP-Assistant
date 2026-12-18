@@ -304,6 +304,20 @@ function compareControllerAddresses(controllers,outputs){
  const expected=new Set(controllers.filter(x=>typeof x==='string'&&ip(x)!==null&&ip(x)!==0&&ip(x)!==4294967295));
  return {matched:[...expected].filter(x=>configured.has(x)),xlightsOnly:[...expected].filter(x=>!configured.has(x)),fppOnly:[...configured].filter(x=>!expected.has(x))};
 }
+// xLights Automation contract: inventory, not proof of ownership or reachability.
+function xlightsInventory(reply){
+ if(!reply||reply.res!==200||!Array.isArray(reply.controllers)||reply.controllers.length>5000)return null;
+ const str=v=>typeof v==='string'&&v.length<=256?v:'';
+ const count=v=>Number.isSafeInteger(v)&&v>=0?v:null;
+ const rows=[];
+ for(const c of reply.controllers){
+  if(!c||typeof c!=='object'||Array.isArray(c)||!str(c.name)||!str(c.type))return null;
+  const address=c.type==='Ethernet'&&ip(c.ip)!==null&&ip(c.ip)!==0&&ip(c.ip)!==4294967295?c.ip:null;
+  rows.push({name:str(c.name),type:str(c.type),vendor:str(c.vendor),model:str(c.model),protocol:str(c.protocol),address,
+   start:count(c.startchannel),channels:count(c.channels),active:typeof c.active==='boolean'?c.active:null});
+ }
+ return rows;
+}
 // Intent is supplied by the user; observations come only from the local read snapshot.
 function setupComparison(snapshot,intent,guided=true){
  const {role,topology,audio}=intent;
@@ -623,5 +637,5 @@ function normalizeResponse(r,path){
  if(validators[path]&&!validators[path](d))return {data:null,result:'Unsupported endpoint response format'};
  return {data:d,result:'JSON response received; configuration not yet validated'};
 }
-const api={validWorkflowKnowledge,workflowText,resolveWorkflow,validTriageKnowledge,handoffOptions,handoffRecord,validDiagnosticKnowledge,symptomComparison,affectedPortComparison,setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={validWorkflowKnowledge,workflowText,resolveWorkflow,validTriageKnowledge,handoffOptions,handoffRecord,validDiagnosticKnowledge,symptomComparison,affectedPortComparison,setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,xlightsInventory,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);

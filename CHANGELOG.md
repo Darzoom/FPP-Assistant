@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.0-preview (unreleased)
+- Separate experimental branch: optional read-only same-computer xLights controller inventory comparison; existing XML fallback preserved.
 - Align the native UI, plugin description and all native JSON support-report versions.
 - Correct context-specific output-navigation punctuation and adapt final troubleshooting advice to the Helper audience.
 - Preserve read-only operation and synchronize displayed guidance with exported reports.

@@ -13,14 +13,14 @@
   ],
   "allowUpdates": 0,
   "privacy": {
-    "summary": "Local FPP API reads and optional user-initiated redacted report downloads. No telemetry.",
+    "summary": "Local FPP API reads, optional same-computer xLights controller inventory and user-initiated redacted report downloads. No telemetry.",
     "sends": [],
     "collects": [],
     "sensors": [],
     "remoteAccess": "none",
     "systemChanges": [],
     "closedCode": false,
-    "other": "Reads local interface addresses and reported device names/types in browser memory; optional local JSON downloads contain selected answers, summarized findings and timestamps, not raw addresses or names. No external transmission by the plugin."
+    "other": "Reads local interface addresses and reported device names/types in browser memory; optional local JSON downloads contain selected answers, summarized findings and timestamps, not raw addresses or names. Optional xLights inventory is requested on loopback and held only in browser memory. No public-internet transmission by the plugin."
   },
   "srcURL": "https://github.com/Darzoom/FPP-Assistant.git",
   "homeURL": "https://github.com/Darzoom/FPP-Assistant",

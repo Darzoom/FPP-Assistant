@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..');
 const port=Number(process.env.PORT||8765);
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://127.0.0.1');
- const send=(code,type,body)=>{if(res.destroyed)return;res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"});res.end(body);};
+ const send=(code,type,body)=>{if(res.destroyed)return;res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:49913 http://127.0.0.1:49914; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"});res.end(body);};
  if(req.method!=='GET')return send(405,'text/plain','Read only simulator');
  if(u.pathname==='/'){
   const page=fs.readFileSync(path.join(root,'assistant.php'),'utf8').replace(/<script>[\s\S]*?<\/script>/,'<script src="/knowledge.js"></script><script src="/discovery.js"></script><script src="/assistant.js"></script>');

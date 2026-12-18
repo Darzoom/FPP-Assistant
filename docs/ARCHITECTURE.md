@@ -6,3 +6,6 @@ No AI provider is a runtime dependency. AI-specific contributor instructions are
 
 ## Native integration inventory
 Current local reads also include /api/network/gateway, /api/network/dns, /api/channel/output/universeOutputs, /api/settings/MultiSyncRemotes, /api/settings/MultiSyncEnabled, /api/channel/output/co-bbbStrings, /api/channel/output/co-pixelStrings, /api/system/info?simple=1. Optional explicit cape reads: /api/cape/strings and safe listed key. See NATIVE_FIRST_REVIEW.md for maintenance risks and dispositions. No upstream runtime dependency.
+
+## Optional same-computer xLights pilot
+One explicitly initiated POST to the fixed loopback xLights Automation endpoint and allowlisted read-only getControllers command. No arbitrary URL or command, edit session, cookies, redirects, background polling, remote scan, persistence or report inclusion. Bounded timeout and response size; native FPP evidence is reused. Caller-only Helper does not make this request. Browser security compatibility remains a live acceptance gate; see XLIGHTS_INTEGRATION.md.

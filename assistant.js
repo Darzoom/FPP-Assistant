@@ -23,6 +23,26 @@ function nextRun(){destination=root;controller?.abort();controller=new AbortCont
 // Native FPP read contracts: keep the allowlist in one place.
 const {FPP_READS,allowedRead,normalizeResponse}=AssistantDiscovery;
 async function request(path){if(!allowedRead(path))return {error:'Unsupported read endpoint'};const parent=controller.signal;const local=new AbortController();const abort=()=>local.abort();parent.addEventListener('abort',abort,{once:true});if(parent.aborted)abort();const timer=setTimeout(abort,5000);try{const r=await fetch(path,{method:'GET',credentials:'same-origin',cache:'no-store',signal:local.signal,redirect:'error'});if(!r.ok)return {error:'HTTP '+r.status};return {data:await r.json()};}catch{return {error:parent.aborted?'Cancelled':'Timeout, network or JSON error'};}finally{clearTimeout(timer);parent.removeEventListener('abort',abort);}}
+// Explicit read-only pilot: no arbitrary server URLs or commands, no cookies,
+ // redirects, edit-session requests, remote computer probing or background polling.
+async function readXlightsControllers(port,parent){
+ if(!['49913','49914'].includes(port)||parent.aborted)return null;
+ const local=new AbortController(),abort=()=>local.abort();
+ parent.addEventListener('abort',abort,{once:true});
+ const timer=setTimeout(abort,5000);
+ try{
+  const response=await fetch('http://127.0.0.1:'+port+'/xlDoAutomation',{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'getControllers'}),
+   credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:local.signal
+  });
+  if(!response.ok||!response.body)return null;
+  const reader=response.body.getReader(),decoder=new TextDecoder();let text='',size=0;
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;
+   if(size>2*1024*1024){await reader.cancel();return null;}text+=decoder.decode(value,{stream:true});}
+  text+=decoder.decode();
+  return AssistantDiscovery.xlightsInventory(JSON.parse(text));
+ }catch{return null;}finally{clearTimeout(timer);parent.removeEventListener('abort',abort);}
+}
 function setup(){
  view('as-setup');nextRun();let i=0,answers=[];
  function draw(){
@@ -320,6 +340,34 @@ if(symptomEvidence){
  button('Change observed stage',()=>showTriage(false),section);
  const reference=el('details','',section);el('summary','All troubleshooting checks (optional reference)',reference);reference.appendChild(list);
 }
+// Only native diagnostics for the device the user selected; never verbal Helper.
+const xlPanel=el('section','',overview);xlPanel.className='as-panel';
+el('h4','Compare with xLights (preview)',xlPanel);
+el('p','If xLights is running on this same computer with the intended show open, read its controller list and compare it with this FPP device. Nothing is changed.',xlPanel);
+const xlLabel=el('label','xLights API port: ',xlPanel),xlPort=el('select','',xlLabel);
+xlPort.setAttribute('aria-label','xLights API port');
+for(const [value,label] of [['49913','Port A (usual)'],['49914','Port B']]){const option=el('option',label,xlPort);option.value=value;}
+const xlResult=el('div','',xlPanel);xlResult.setAttribute('aria-live','polite');
+const xlConnect=button('Read xLights configuration',async()=>{
+ xlConnect.disabled=true;xlPort.disabled=true;xlResult.replaceChildren();
+ let p=el('p','Reading controller inventory from xLights…',xlResult);
+ const rows=await readXlightsControllers(xlPort.value,controller.signal);
+ if(run!==generation)return;
+ xlConnect.disabled=false;xlPort.disabled=false;xlResult.replaceChildren();
+ if(!rows){el('p','Could not read xLights. Check that xLights is open on this computer and the selected API port is enabled. Your browser may block the connection. Do not change security settings; use the xLights network XML comparison in technical details instead.',xlResult);return;}
+ el('p','xLights reported '+rows.length+' controller records. Confirm this is the intended show.',xlResult);
+ const ips=rows.map(r=>r.address).filter(Boolean);
+ const matches=ips.length?AssistantDiscovery.compareControllerAddresses(ips,snapshot.outputs):null;
+ if(matches){
+  el('p','Matching controller addresses: '+matches.matched.length+' (xLights and saved FPP unicast destinations).',xlResult);
+  el('p','xLights addresses not present in this FPP unicast output list: '+matches.xlightsOnly.length+'; FPP destinations not present in the xLights inventory: '+matches.fppOnly.length+'. Review only if this device should own those outputs.',xlResult);
+ }else{el('p','Address comparison unavailable: supported xLights IPv4 addresses or saved FPP network output evidence are missing.',xlResult);}
+ const detail=el('details','',xlResult);el('summary','Controller inventory (local only)',detail);
+ for(const row of rows)el('p',[row.name,row.vendor,row.model,row.protocol,row.address,row.channels===null?'':row.channels+' channels'].filter(Boolean).join(' — '),detail);
+ el('p','This is address presence only. Remotes, xLights Only controllers, proxies and other Players may legitimately differ. No channel mapping, connection, physical output or root cause has been verified. Inventory is not included in support reports.',xlResult);
+},xlPanel);
+xlPanel.insertBefore(xlConnect,xlResult);
+xlPort.onchange=()=>xlResult.replaceChildren();
 if(unavailable.length){
  el('h4','Some information could not be read',overview);
  el('p',unavailable.length+' requested checks did not return supported data. Available findings are still shown below. An unavailable check does not prove a configuration fault.',overview);
