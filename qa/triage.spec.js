@@ -9,7 +9,7 @@ test.beforeEach(async({page,context})=>{
 });
 function track(page){const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push({method:r.method(),path:new URL(r.url()).pathname});});return requests;}
 async function stage(page,id){await page.getByRole('button',{name:knowledge.triage.stages.find(s=>s.id===id).label,exact:true}).click();}
-async function report(page,name){const pending=page.waitForEvent('download');await page.getByRole('button',{name,exact:true}).click();const raw=await fs.readFile(await (await pending).path(),'utf8');expect(raw).not.toMatch(/192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|Simulated-Kulp/);return JSON.parse(raw);}
+async function report(page,name){const pending=page.waitForEvent('download');await page.getByRole('button',{name,exact:true}).click();const raw=await fs.readFile(await (await pending).path(),'utf8');expect(raw).not.toMatch(/192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|Simulated-Kulp/);const parsed=JSON.parse(raw);expect(parsed.version).toBe('0.3.0-preview');await expect(page.locator('.as-version')).toHaveText('v'+parsed.version);return parsed;}
 async function fillHandoff(page){
  const details=page.locator('details.as-case-details');
  if(!await details.evaluate(el=>el.open))await details.locator('summary').click();

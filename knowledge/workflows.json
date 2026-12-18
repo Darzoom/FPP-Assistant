@@ -82,7 +82,7 @@
           },
           {
             "what": "Observe whether incoming lighting data produces the expected output on the receiving device.",
-            "where": "FPP: Status/Control → Status Page. Inspect the receiving device during a safe controlled test, then inspect its actual output mapping in FPP: Input/Output Setup → Channel Outputs. if applicable. Do not alter settings simply to run this check.",
+            "where": "FPP: Status/Control → Status Page. Inspect the receiving device during a safe controlled test, then inspect its actual output mapping in FPP: Input/Output Setup → Channel Outputs, if applicable. Do not alter settings simply to run this check.",
             "why": "Data can arrive without reaching the intended lights. Comparing actual input and output behavior narrows the investigation; it does not establish a failing component."
           },
           {
@@ -109,7 +109,7 @@
           },
           {
             "what": "Verify the affected Remote’s actual sequence playback and local output when safe.",
-            "where": "FPP: Status/Control → Status Page. On the affected Remote, inspect playback and FPP: Input/Output Setup → Channel Outputs. for the actual connected output. Compare with the intended xLights mapping.",
+            "where": "FPP: Status/Control → Status Page. On the affected Remote, inspect playback and FPP: Input/Output Setup → Channel Outputs for the actual connected output. Compare with the intended xLights mapping.",
             "why": "A Remote can synchronize without lighting the intended prop if the local output mapping is wrong. Actual coordinated playback and output behavior must be checked separately."
           }
         ]
@@ -246,7 +246,7 @@
           },
           {
             "what": "Observe whether incoming lighting data produces the expected output on the receiving device.",
-            "where": "FPP: Status/Control → Status Page. Inspect the receiving device during a safe controlled test, then inspect its actual output mapping in FPP: Input/Output Setup → Channel Outputs. if applicable. Do not alter settings simply to run this check.",
+            "where": "FPP: Status/Control → Status Page. Inspect the receiving device during a safe controlled test, then inspect its actual output mapping in FPP: Input/Output Setup → Channel Outputs, if applicable. Do not alter settings simply to run this check.",
             "why": "Data can arrive without reaching the intended lights. Comparing actual input and output behavior narrows the investigation; it does not establish a failing component."
           }
         ]

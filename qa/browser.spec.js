@@ -1,5 +1,11 @@
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs/promises');
+const previewVersion='0.3.0-preview';
+async function expectPreviewVersion(page,report){
+ expect(report.version).toBe(previewVersion);
+ await expect(page.locator('.as-version')).toHaveText('v'+report.version);
+ expect(require('../pluginInfo.json').description).toContain('('+report.version+')');
+}
 async function chooseObservedStage(page,symptom){
  const stage=['Some controllers do not respond','Cannot upload from xLights'].includes(symptom)?'Network, controller access or upload':symptom==='Only part of a prop lights'?'Physical lights, props or timing':'FPP playback, music or scheduling';
  await page.getByRole('button',{name:stage,exact:true}).click();
@@ -34,7 +40,7 @@ for(const [name,expected] of [['daemonUnavailable','HTTP 503'],['invalidJson','T
  test('availability: '+name,async({page})=>{await scenario(page,name);await page.locator('#as-trouble').click();await chooseObservedStage(page,'Show stops or freezes');await page.getByRole('button',{name:'Show stops or freezes'}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();await expect(page.locator('#as-work')).toContainText(expected);});
 }
 test('cancel obsolete discovery',async({page})=>{await scenario(page,'timeout');await page.locator('#as-discover').click();await page.locator('#as-setup').click();await expect(page.locator('#as-work')).toContainText('Step 1');await page.waitForTimeout(5500);await expect(page.locator('#as-work')).toContainText('Step 1');});
-test('redacted report',async({page})=>{await discover(page);const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download redacted discovery report'}).click();const d=await pending;const raw=await fs.readFile(await d.path(),'utf8');expect(raw).not.toContain('192.0.2.');expect(raw).not.toContain('198.51.100.');expect(raw).not.toContain('Simulated-Kulp');expect(JSON.parse(raw).reportedDeviceCount).toBe(1);});
+test('redacted report',async({page})=>{await discover(page);const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download redacted discovery report'}).click();const d=await pending;const raw=await fs.readFile(await d.path(),'utf8');expect(raw).not.toContain('192.0.2.');expect(raw).not.toContain('198.51.100.');expect(raw).not.toContain('Simulated-Kulp');const report=JSON.parse(raw);expect(report.reportedDeviceCount).toBe(1);await expectPreviewVersion(page,report);});
 
 for(const [name,expected] of [['daemonStopped','daemon is not running'],['emptySequences','No local FSEQ sequences reported'],['daemonUnavailable','daemon health cannot be established']]){
  test('diagnostic: '+name,async({page})=>{await scenario(page,name);await page.locator('#as-trouble').click();await chooseObservedStage(page,'Show stops or freezes');await page.getByRole('button',{name:'Show stops or freezes'}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await expect(page.getByRole('heading',{name:'Diagnostic findings'})).toBeVisible();await expect(page.locator('#as-work')).toContainText(expected);});
@@ -244,6 +250,15 @@ for(const [symptom,steps] of workflowExpectations){
 
 const contextKnowledge=require('../knowledge/workflows.json');
 const {resolveWorkflow,workflowText}=require('../discovery');
+test('context guidance has correctly punctuated output navigation',()=>{
+ const rules=['My lights do not work','My remotes do not play'];
+ for(const symptom of rules){
+  const stream=contextKnowledge.diagnostics[symptom].options.find(o=>o.guidance==='stream');
+  const plan=resolveWorkflow(contextKnowledge,symptom,stream);
+  expect(plan.some(step=>step.where.includes('Channel Outputs, if applicable.'))).toBe(true);
+ }
+ expect(JSON.stringify(contextKnowledge)).not.toMatch(/Channel Outputs\. (?:if applicable|for the actual connected output)/);
+});
 for(const [symptom,profile] of Object.entries(contextKnowledge.diagnostics)){
  for(const option of profile.options.filter(o=>o.guidance!=='default')){
   test('selected context coherent guidance: '+symptom+' / '+option.guidance,async({page})=>{
@@ -264,7 +279,12 @@ for(const [symptom,profile] of Object.entries(contextKnowledge.diagnostics)){
    const support=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report',exact:true}).click();
    const report=JSON.parse(await fs.readFile(await (await support).path(),'utf8'));
    expect(report.recommendations).toEqual(text);
+   await expectPreviewVersion(page,report);
    expect(report.userReportedVerification).toBe('Not tested / unsafe to test');
+   for(let i=1;i<expected.length;i++){
+    await page.getByRole('button',{name:'Still having problems — next check',exact:true}).click();await checkStep(native,i);
+   }
+   await expect(native).toContainText('review the evidence with a helper');
    const before=requests.length;expect(before).toBeGreaterThan(0);
    await page.locator('#as-helper').click();
    await page.getByRole('button',{name:'Guide a caller verbally',exact:true}).click();
@@ -278,6 +298,9 @@ for(const [symptom,profile] of Object.entries(contextKnowledge.diagnostics)){
    await expect(page.getByRole('button',{name:'Still having problems — next check',exact:true})).toBeHidden();
    const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download caller observations',exact:true}).click();
    const caller=JSON.parse(await fs.readFile(await (await pending).path(),'utf8'));
+   await expectPreviewVersion(page,caller);
+   await expect(verbal).toContainText('review the evidence with the caller and escalate if needed');
+   await expect(verbal).not.toContainText('review the evidence with a helper');
    expect(caller.observations.map(o=>o.check)).toEqual(text);
    expect(caller.observations.map(o=>o.result)).toEqual(Array(text.length).fill('Not checked or not established'));
    expect(caller.userReportedVerification).toBe('Not tested / unsafe to test');

@@ -1,5 +1,7 @@
 (()=>{'use strict';
+const ASSISTANT_VERSION='0.3.0-preview';
 const root=document.getElementById('as-work');
+document.querySelector('#fpp-assistant .as-version').textContent='v'+ASSISTANT_VERSION;
 let destination=root;
 const el=(tag,txt,parent=destination)=>{const n=document.createElement(tag);n.textContent=txt;parent.appendChild(n);return n;};
 const button=(txt,fn,parent=destination)=>{const n=el('button',txt,parent);n.type='button';n.className='btn btn-outline-primary me-2 mb-2';n.onclick=fn;return n;};
@@ -114,7 +116,7 @@ function manualTriage(stageId,id,verbal){
  if(id==='timing'||id==='mixed')patternControl(root,null,value=>{pattern=value;resetOutcome();resetManualHandoff();});
  const actionArea=el('section','');actionArea.className='as-panel';resetManualHandoff=handoffControl(actionArea,value=>{handoff=value;resetOutcome();});
  resetOutcome=verificationControl(root,manual.verify,value=>{outcome=value;});
- button('Download manual guidance report',()=>downloadJson({version:'0.2.1-dev',symptom:manual.label,observedStage:stage.label,failurePattern:pattern?.label||'Not recorded',source:verbal?'Caller-reported manual guidance; no FPP API reads':'User-reported manual guidance; no FPP API reads',checks:manual.steps,reportedHandoff:handoff,userReportedVerification:outcome,limitations:'Guidance only; no automated diagnosis, root cause confirmation or actual device test.'},'fpp-assistant-manual-guidance.json'));
+ button('Download manual guidance report',()=>downloadJson({symptom:manual.label,observedStage:stage.label,failurePattern:pattern?.label||'Not recorded',source:verbal?'Caller-reported manual guidance; no FPP API reads':'User-reported manual guidance; no FPP API reads',checks:manual.steps,reportedHandoff:handoff,userReportedVerification:outcome,limitations:'Guidance only; no automated diagnosis, root cause confirmation or actual device test.'},'fpp-assistant-manual-guidance.json'));
  el('h4','If you identify a more specific stage');
  const choices=el('div','');choices.className='as-choices';
  manual.handoffs.forEach(next=>button(stageFor(next).label,()=>showStage(next,verbal),choices));
@@ -201,7 +203,9 @@ function guidedChecks(parent,steps,option,{id,observe=null,onOutcome=()=>{},onRe
   counter.textContent='Suggested check '+(i+1)+' of '+steps.length;
   what.textContent=steps[i].what;where.textContent=steps[i].where;why.textContent=steps[i].why;
   previous.hidden=i===0;next.hidden=i===steps.length-1;
-  end.textContent=i===steps.length-1?'No further suggested checks. If the problem remains, review the evidence with a helper. Do not make unrelated changes.':'If the problem is fixed after a safe retest, stop here. Otherwise, move to the next check.';
+  end.textContent=i===steps.length-1?
+   (observe?'No further suggested checks. If the problem remains, review the evidence with the caller and escalate if needed. Do not make unrelated changes.':'No further suggested checks. If the problem remains, review the evidence with a helper. Do not make unrelated changes.'):
+   'If the problem is fixed after a safe retest, stop here. Otherwise, move to the next check.';
   observationButtons.forEach(b=>b.setAttribute('aria-pressed',String(observe[i]===b.dataset.observation)));
  }
  function move(delta){if(i+delta<0||i+delta>=steps.length)return;i+=delta;onNavigate();if(optional)optional.open=false;scopeDetails.open=false;draw();counter.focus();}
@@ -209,7 +213,7 @@ function guidedChecks(parent,steps,option,{id,observe=null,onOutcome=()=>{},onRe
  return reset;
 }
 function downloadJson(data,name){
- const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ const url=URL.createObjectURL(new Blob([JSON.stringify({version:ASSISTANT_VERSION,...data},null,2)],{type:'application/json'}));
  const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function renderComparison(section,rows){
@@ -562,9 +566,9 @@ async function compareLayout(){
 }
 layout.onchange=compareLayout;controller.onchange=compareLayout;
 el('p','Model inventory is local only. Multi-string port allocation, receiver mapping and non-custom node counts are not resolved.');
-el('p','Findings are based on reported data, not confirmed root causes. No raw configuration is included in the report.');destination=root;button('Download support report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),symptom,answers,...(setupIntent?{setupIntent,setupComparison:intentComparison}:{}),...(diagnosticOption?{symptomContext:diagnosticOption.label,...scopeReport(scope),focusedEvidence:symptomEvidence,affectedPortComparison:portEvidence,reportedHandoff,userReportedVerification:symptomOutcome}:{}),elapsedMs,checks:results.map(({name,result,elapsedMs})=>({name,result,elapsedMs:elapsedMs??null})),findings,recommendations,limitations:'Limited reported-data checks; no root cause confirmed.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},reportArea||root);}
+el('p','Findings are based on reported data, not confirmed root causes. No raw configuration is included in the report.');destination=root;button('Download support report',()=>{const report={time:new Date().toISOString(),symptom,answers,...(setupIntent?{setupIntent,setupComparison:intentComparison}:{}),...(diagnosticOption?{symptomContext:diagnosticOption.label,...scopeReport(scope),focusedEvidence:symptomEvidence,affectedPortComparison:portEvidence,reportedHandoff,userReportedVerification:symptomOutcome}:{}),elapsedMs,checks:results.map(({name,result,elapsedMs})=>({name,result,elapsedMs:elapsedMs??null})),findings,recommendations,limitations:'Limited reported-data checks; no root cause confirmed.'};downloadJson(report,'fpp-assistant-report.json');},reportArea||root);}
 async function read(path){const r=await request(path);return normalizeResponse(r,path).data;}
-async function discover(){view('as-discover');const run=nextRun();root.replaceChildren();el('h3','Equipment and network discovery');el('p','Reading existing FPP information; no active network scan.');const [net,remotes]=await Promise.all([read('/api/network/interface'),read('/api/fppd/multiSyncSystems')]);if(run!==generation)return;const result=AssistantDiscovery.analyze(net), devices=AssistantDiscovery.devices(remotes);el('h4','Local network interfaces');result.interfaces.forEach(x=>el('p',x.name+' — '+x.state+' — '+(x.addresses.map(a=>a.ip+'/'+a.prefix).join(', ')||'No IPv4 address')+(x.signal===null?'':' — '+x.signal+' dBm')));el('h4','Network findings');result.findings.forEach(x=>el('p',x.level+': '+x.message));el('h4','Devices reported by FPP');if(!devices||!devices.length)el('p','No recognizable remote records. This does not establish that devices are missing or offline.');else devices.forEach(x=>el('p',x.name+' — '+x.address+' — '+x.type));el('p','Reported devices may be configured or cached, not currently reachable. Confirm your expected equipment. Physical topology and third-party controllers are not automatically verified.');button('Guide my setup',setup);button('Troubleshoot my show',trouble);button('Download redacted discovery report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),interfaces:result.interfaces.map(x=>({state:['UP','DOWN','UNKNOWN'].includes(x.state)?x.state:'Unknown',addressCount:x.addresses.length,signal:x.signal})),findings:result.findings,reportedDeviceCount:devices===null?null:devices.length,limitations:'Passive inventory only; no reachability or routing validation.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-discovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
+async function discover(){view('as-discover');const run=nextRun();root.replaceChildren();el('h3','Equipment and network discovery');el('p','Reading existing FPP information; no active network scan.');const [net,remotes]=await Promise.all([read('/api/network/interface'),read('/api/fppd/multiSyncSystems')]);if(run!==generation)return;const result=AssistantDiscovery.analyze(net), devices=AssistantDiscovery.devices(remotes);el('h4','Local network interfaces');result.interfaces.forEach(x=>el('p',x.name+' — '+x.state+' — '+(x.addresses.map(a=>a.ip+'/'+a.prefix).join(', ')||'No IPv4 address')+(x.signal===null?'':' — '+x.signal+' dBm')));el('h4','Network findings');result.findings.forEach(x=>el('p',x.level+': '+x.message));el('h4','Devices reported by FPP');if(!devices||!devices.length)el('p','No recognizable remote records. This does not establish that devices are missing or offline.');else devices.forEach(x=>el('p',x.name+' — '+x.address+' — '+x.type));el('p','Reported devices may be configured or cached, not currently reachable. Confirm your expected equipment. Physical topology and third-party controllers are not automatically verified.');button('Guide my setup',setup);button('Troubleshoot my show',trouble);button('Download redacted discovery report',()=>{const report={time:new Date().toISOString(),interfaces:result.interfaces.map(x=>({state:['UP','DOWN','UNKNOWN'].includes(x.state)?x.state:'Unknown',addressCount:x.addresses.length,signal:x.signal})),findings:result.findings,reportedDeviceCount:devices===null?null:devices.length,limitations:'Passive inventory only; no reachability or routing validation.'};downloadJson(report,'fpp-assistant-discovery.json');});}
 function verbalSteps(symptom,option,scope){
  nextRun();root.replaceChildren();el('h3',symptom);el('p','Caller-reported information only. No local FPP checks will run.');
  el('p','Observed stage: '+scope.stageLabel);el('p','Intended behavior: '+option.label);
@@ -578,7 +582,7 @@ function verbalSteps(symptom,option,scope){
  const reportArea=el('div','',closure);reportArea.className='as-report-ready';
  el('p','Download the current observations at any time. Unchecked steps remain unknown; nothing is saved automatically.',reportArea);
  button('Download caller observations',()=>{
-  downloadJson({version:'0.2.1-dev',symptom,context:option.label,...scopeReport(scope),reportedHandoff,source:'Caller-reported; no FPP API reads',observations:steps.map((check,j)=>({check:AssistantDiscovery.workflowText(check),result:observations[j]||'Not checked or not established'})),userReportedVerification:outcome,limitations:'No root cause confirmed by Assistant; no caller identity or raw configuration.'},'fpp-assistant-caller-observations.json');
+  downloadJson({symptom,context:option.label,...scopeReport(scope),reportedHandoff,source:'Caller-reported; no FPP API reads',observations:steps.map((check,j)=>({check:AssistantDiscovery.workflowText(check),result:observations[j]||'Not checked or not established'})),userReportedVerification:outcome,limitations:'No root cause confirmed by Assistant; no caller identity or raw configuration.'},'fpp-assistant-caller-observations.json');
  },reportArea);
  resetHandoff=handoffControl(closure,value=>{reportedHandoff=value;resetVerification('Cause or action details changed');},{showDefaultStatus:false});
  button('Change observed stage',()=>showTriage(true));button('Choose another problem',helper);

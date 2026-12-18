@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0-preview (unreleased)
+- Align the native UI, plugin description and all native JSON support-report versions.
+- Correct context-specific output-navigation punctuation and adapt final troubleshooting advice to the Helper audience.
+- Preserve read-only operation and synchronize displayed guidance with exported reports.
+
 ## 0.2.1-dev (unreleased)
 - Align repository metadata and menu link with Darzoom/FPP-Assistant.
 - Cancel obsolete API requests and enforce timeouts.
