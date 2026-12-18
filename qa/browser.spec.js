@@ -103,7 +103,7 @@ test('local inherited capabilities and exact network match',async({page})=>{awai
 test('capability comparison requires local controller confirmation',async({page})=>{await scenario(page,'pixelConfig');await page.locator('#as-trouble').click();await chooseObservedStage(page,'Only part of a prop lights');await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await page.getByText('Show technical details',{exact:true}).click();await page.getByLabel('xLights capability definition').setInputFiles({name:'demo.xcontroller',mimeType:'text/xml',buffer:Buffer.from('<Vendor Name="Demo"><Controller Name="Board"><Variant Name="v1"><MaxPixelPort>1</MaxPixelPort><MaxPixelPortChannels>200</MaxPixelPortChannels></Variant></Controller></Vendor>')});await page.getByLabel('Capability variant').selectOption('0');await expect(page.locator('#as-work')).not.toContainText('300 summed sequence channels versus declared 200');await page.getByLabel('Confirm capability applies to local controller').check();await expect(page.locator('#as-work')).toContainText('300 summed sequence channels versus declared 200');});
 
 test('beginner details collapsed by default',async({page})=>{await page.locator('#as-trouble').click();await chooseObservedStage(page,'Music is missing');await page.getByRole('button',{name:'Music is missing',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await expect(page.getByRole('heading',{name:'What to do next'})).toBeVisible();await expect(page.getByLabel('xLights capability definition')).toBeHidden();await expect(page.getByRole('button',{name:'List local cape definitions'})).toBeHidden();await expect(page.getByRole('button',{name:'Match configured cape'})).toBeHidden();await page.getByText('Show technical details',{exact:true}).click();await expect(page.getByLabel('xLights capability definition')).toBeVisible();});
-test('verbal helper does not query local FPP',async({page})=>{const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push(r.url());});await page.locator('#as-helper').click();await page.getByRole('button',{name:'Guide a caller verbally'}).click();await chooseObservedStage(page,'My remotes do not play');await page.getByRole('button',{name:'My remotes do not play',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await expect(page.locator('#as-work')).toContainText('Step 1 of 3');await page.getByRole('button',{name:'Not checked or not established'}).click();await page.getByRole('button',{name:'Next check'}).click();await expect(page.locator('#as-work')).toContainText('Step 2 of 3');expect(requests).toEqual([]);});
+test('verbal helper does not query local FPP',async({page})=>{const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push(r.url());});await page.locator('#as-helper').click();await page.getByRole('button',{name:'Guide a caller verbally'}).click();await chooseObservedStage(page,'My remotes do not play');await page.getByRole('button',{name:'My remotes do not play',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await expect(page.locator('#as-work')).toContainText('Suggested check 1 of 3');await page.getByRole('button',{name:'Still having problems — next check'}).click();await expect(page.locator('#as-work')).toContainText('Suggested check 2 of 3');expect(requests).toEqual([]);});
 
 test('beginner sees unrelated review findings without technical details',async({page})=>{await scenario(page,'badRouting');await page.locator('#as-trouble').click();await chooseObservedStage(page,'Music is missing');await page.getByRole('button',{name:'Music is missing',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await expect(page.getByRole('heading',{name:'Diagnostic findings',exact:true})).toBeVisible();await expect(page.getByText('The saved address used to reach other networks is outside the reported local network ranges.',{exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Technical diagnostic evidence'})).toBeHidden();await expect(page.getByRole('heading',{name:'Could not verify'})).toBeVisible();});
 
@@ -179,6 +179,21 @@ for(const [symptom,steps] of workflowExpectations){
   await page.locator('#as-trouble').click();
   await chooseObservedStage(page,symptom);await page.getByRole('button',{name:symptom,exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();
   await expect(page.getByRole('button',{name:'Download support report'})).toBeVisible();
+  // A successful safe retest can be recorded immediately without completing the other checks.
+  await page.getByRole('button',{name:'Problem solved — verified',exact:true}).click();
+  await expect(page.locator('#as-native-step')).toContainText('No more checks required for this symptom.');
+  await expect(page.locator('#as-native-step')).toContainText('Suggested check 1 of '+steps.length);
+  const early=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report'}).click();
+  const earlyReport=JSON.parse(await fs.readFile(await (await early).path(),'utf8'));
+  expect(earlyReport.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
+  expect(earlyReport.reportedHandoff.causeStatus).toBe('Not established');
+  // Every rule can still be followed one at a time, with the full reference optional.
+  for(let i=0;i<steps.length;i++){
+   await expect(page.locator('#as-native-step')).toContainText('Suggested check '+(i+1)+' of '+steps.length);
+   await expect(page.locator('#as-native-step').getByText(steps[i],{exact:false})).toBeVisible();
+   if(i<steps.length-1)await page.getByRole('button',{name:'Still having problems — next check',exact:true}).click();
+  }
+  await page.getByText('All troubleshooting checks (optional reference)',{exact:true}).click();
   for(const step of steps)await expect(page.locator('#as-work li').filter({hasText:step}).first()).toBeVisible();
  });
  test('verbal helper educational workflow: '+symptom,async({page})=>{
@@ -186,13 +201,28 @@ for(const [symptom,steps] of workflowExpectations){
   await page.locator('#as-helper').click();
   await page.getByRole('button',{name:'Guide a caller verbally'}).click();
   await chooseObservedStage(page,symptom);await page.getByRole('button',{name:symptom,exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();
+  const downloadReport=async()=>{
+   const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download caller observations',exact:true}).click();
+   return JSON.parse(await fs.readFile(await (await pending).path(),'utf8'));
+  };
+  const untouched=await downloadReport();
+  expect(untouched.observations.map(o=>o.result)).toEqual(Array(steps.length).fill('Not checked or not established'));
+  expect(untouched.userReportedVerification).toBe('Not tested / unsafe to test');
+  await expect(page.getByLabel('Reported cause status',{exact:true})).not.toBeVisible();
+  await page.getByRole('button',{name:'Problem solved — verified',exact:true}).click();
+  await expect(page.locator('#as-verbal-step')).toContainText('No more checks required for this symptom.');
+  const solved=await downloadReport();
+  expect(solved.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
+  expect(solved.reportedHandoff.causeStatus).toBe('Not established');
+  expect(solved.observations).toEqual(untouched.observations);
   for(let i=0;i<steps.length;i++){
-   await expect(page.getByText('Step '+(i+1)+' of '+steps.length,{exact:true})).toBeVisible();
+   await expect(page.getByText('Suggested check '+(i+1)+' of '+steps.length,{exact:true})).toBeVisible();
    await expect(page.locator('#as-verbal-step').getByText(steps[i],{exact:false})).toBeVisible();
-   await page.getByRole('button',{name:'Not checked or not established'}).click();
-   if(i<steps.length-1)await page.getByRole('button',{name:'Next check'}).click();
+   if(i<steps.length-1)await page.getByRole('button',{name:'Still having problems — next check'}).click();
   }
-  await expect(page.getByText('Verify whether the original symptom is resolved.',{exact:false})).toBeVisible();
+  expect((await downloadReport()).userReportedVerification).toBe('Not tested / unsafe to test');
+  await expect(page.getByText('Did that solve the problem?',{exact:true})).toBeVisible();
+  await expect(page.getByText('No further suggested checks.',{exact:false})).toBeVisible();
   await page.getByRole('button',{name:'Previous',exact:true}).click();
   await expect(page.locator('#as-verbal-step').getByText(steps[steps.length-2],{exact:false})).toBeVisible();
   await page.getByRole('button',{name:'Choose another problem'}).click();
@@ -349,6 +379,7 @@ test('affected port comparison requires confirmed full physical pixel count and 
  await expect(page.locator('#as-symptom-evidence')).not.toContainText('44 pixel discrepancy');
  await page.getByLabel('Confirm actual affected port and count').check();
  await expect(page.locator('#as-symptom-evidence')).toContainText('44 pixel discrepancy');
+ await page.getByText('Record other test result (optional)',{exact:true}).click();
  await page.getByRole('button',{name:'Original symptom still occurs',exact:true}).click();
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report'}).click();
  const raw=await fs.readFile(await (await download).path(),'utf8');
@@ -358,7 +389,7 @@ test('affected port comparison requires confirmed full physical pixel count and 
  expect(report.userReportedVerification).toBe('Original symptom still occurs');
  await page.getByLabel('Physical pixels on affected port').fill('100');
  await expect(page.getByLabel('Confirm actual affected port and count')).not.toBeChecked();
- await expect(page.getByRole('button',{name:'Not tested / unsafe to test',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('button[data-outcome="Not tested / unsafe to test"]')).toHaveAttribute('aria-pressed','true');
  await page.getByLabel('Confirm actual affected port and count').check();
  await expect(page.locator('#as-symptom-evidence')).toContainText('Consistent — physical and configured data pixel counts match');
 });
@@ -375,11 +406,12 @@ test('audio on another device and unavailable status do not infer fault',async({
  await expect(evidence.getByRole('article',{name:'Audio responsibility'})).toHaveAttribute('data-state','Unknown');
  await expect(evidence.getByRole('article',{name:'FPP playback service'})).toHaveCount(0);
  await expect(evidence).toContainText('Do not change audio settings on this device');
+ await page.getByText('Record other test result (optional)',{exact:true}).click();
  await page.getByRole('button',{name:'Original symptom still occurs',exact:true}).click();
  await scenario(page,'pixelConfig');
  await page.getByRole('button',{name:'Retry read-only checks'}).click();
  await expect(evidence).toContainText('Another device should play the music');
- await expect(page.getByRole('button',{name:'Not tested / unsafe to test',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('button[data-outcome="Not tested / unsafe to test"]')).toHaveAttribute('aria-pressed','true');
 });
 test('verbal context and documented observation never read helpers own FPP',async({page})=>{
  const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push(r.url());});
@@ -387,12 +419,14 @@ test('verbal context and documented observation never read helpers own FPP',asyn
  await page.getByRole('button',{name:'Guide a caller verbally'}).click();
  await chooseObservedStage(page,'My remotes do not play');await page.getByRole('button',{name:'My remotes do not play',exact:true}).click();
  await page.getByRole('button',{name:'An affected FPP Remote intended to play local sequences',exact:true}).click();
- await expect(page.getByRole('button',{name:'Next check'})).toBeDisabled();
- await expect(page.locator('#as-verbal-step')).toContainText('After the last check');
+ await expect(page.getByRole('button',{name:'Still having problems — next check'})).toBeEnabled();
+ await expect(page.getByRole('button',{name:'Download caller observations'})).toBeVisible();
  for(const [i,observation] of ['Possible discrepancy reported','Not checked or not established','No discrepancy reported'].entries()){
+  await page.getByText('Record check observation (optional)',{exact:true}).click();
   await page.getByRole('button',{name:observation,exact:true}).click();
-  if(i<2)await page.getByRole('button',{name:'Next check'}).click();
+  if(i<2)await page.getByRole('button',{name:'Still having problems — next check'}).click();
  }
+ await page.getByText('Record other test result (optional)',{exact:true}).click();
  await page.getByRole('button',{name:'Original symptom still occurs',exact:true}).click();
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download caller observations'}).click();
  const report=JSON.parse(await fs.readFile(await (await download).path(),'utf8'));
@@ -400,9 +434,14 @@ test('verbal context and documented observation never read helpers own FPP',asyn
  expect(report.userReportedVerification).toBe('Original symptom still occurs');
  expect(report.source).toContain('no FPP API reads');
  await page.getByRole('button',{name:'Previous',exact:true}).click();
+ await page.getByText('Record check observation (optional)',{exact:true}).click();
  await page.getByRole('button',{name:'Possible discrepancy reported'}).click();
- await page.getByRole('button',{name:'Next check'}).click();
- await expect(page.getByRole('button',{name:'Download caller observations'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Still having problems — next check'}).click();
+ await expect(page.getByRole('button',{name:'Download caller observations'})).toBeVisible();
+ await expect(page.locator('button[data-outcome="Not tested / unsafe to test"]')).toHaveAttribute('aria-pressed','true');
+ const revisedDownload=page.waitForEvent('download');await page.getByRole('button',{name:'Download caller observations'}).click();
+ const revised=JSON.parse(await fs.readFile(await (await revisedDownload).path(),'utf8'));
+ expect(revised.observations.map(r=>r.result)).toEqual(['Possible discrepancy reported','Possible discrepancy reported','Not checked or not established']);
  expect(requests).toEqual([]);
 });
 

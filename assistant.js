@@ -120,22 +120,30 @@ function manualTriage(stageId,id,verbal){
  button('Change observed stage',()=>showTriage(verbal));if(verbal)button('Return to Helper',helper);
 }
 const outcomeChoices=['Not tested / unsafe to test','Original symptom still occurs','Original symptom no longer occurs in a controlled test'];
-function verificationControl(parent,verify,onChange){
- const section=el('section','',parent);section.className='as-panel';el('h4','Verify the original symptom',section);
+function verificationControl(parent,verify,onChange,{quick=false,addNavigation=null}={}){
+ const section=el('section','',parent);section.className=quick?'as-quick-verification':'as-panel';el('h4',quick?'Did that solve the problem?':'Verify the original symptom',section);
  el('p',verify,section);el('p','Only choose a tested result after an actual safe test. This records your observation, not a confirmed root cause or full show readiness.',section);
- const choices=el('div','',section);const buttons=[];const result=el('p','Recorded observation: '+outcomeChoices[0],section);
+ const choices=el('div','',section);const buttons=[];
+ const optional=quick?el('details','',section):choices;if(quick)el('summary','Record other test result (optional)',optional);
+ const result=el('p','Recorded observation: '+outcomeChoices[0],section);
  result.setAttribute('aria-live','polite');
  const notice=el('p','',section);notice.className='as-reset-notice';notice.setAttribute('role','status');notice.hidden=true;
  let selected=outcomeChoices[0];
- function set(value){selected=value;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===value)));result.textContent='Recorded observation: '+value;notice.hidden=true;onChange(value);}
- outcomeChoices.forEach(value=>buttons.push(button(value,()=>set(value),choices)));set(outcomeChoices[0]);
+ function set(value){selected=value;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.outcome===value)));result.textContent='Recorded observation: '+value+(quick&&value===outcomeChoices[2]?' — No more checks required for this symptom. Other findings may still need attention.':'');notice.hidden=true;onChange(value);}
+ const values=quick?[outcomeChoices[2],outcomeChoices[1],outcomeChoices[0]]:outcomeChoices;
+ for(const value of values){
+  const b=button(quick&&value===outcomeChoices[2]?'Problem solved — verified':value,()=>set(value),quick&&value!==outcomeChoices[2]?optional:choices);
+  b.dataset.outcome=value;buttons.push(b);
+ }
+ if(addNavigation)addNavigation(choices);
+ set(outcomeChoices[0]);
  return (reason='Case details changed')=>{
   const didReset=selected!==outcomeChoices[0],priorNotice=notice.hidden?'':notice.textContent;
   set(outcomeChoices[0]);
   if(didReset||priorNotice){notice.textContent=didReset?reason+'. Previous verification cleared; record a new result only after a safe retest.':priorNotice;notice.hidden=false;}
  };
 }
-function handoffControl(parent,onChange,{expanded=false}={}){
+function handoffControl(parent,onChange,{expanded=false,showDefaultStatus=true}={}){
  const options=AssistantDiscovery.handoffOptions;
  const details=el('details','',parent);details.open=expanded;details.className='as-case-details';el('summary','Record cause, action and reason (optional)',details);
  el('p','Record only what the user or caller reports. A cleared symptom does not itself confirm a cause. These structured selections are limited to categories, do not include names or raw settings, and are not saved automatically.',details);
@@ -149,12 +157,50 @@ function handoffControl(parent,onChange,{expanded=false}={}){
   const record=AssistantDiscovery.handoffRecord(raw);
   message.textContent=record.causeStatus==='Confirmation details not established'?'Recorded cause status: Confirmation details not established. Cause not recorded as confirmed: choose a reported cause category and evidence basis.':'Recorded cause status: '+record.causeStatus;
   message.dataset.state=record.causeStatus==='Confirmation details not established'?'Review':'Observed';
+  message.hidden=!showDefaultStatus&&record.causeStatus==='Not established'&&record.action==='No change reported';
   if(record.action!==options.action[0]&&record.reason===options.reason[0])message.textContent+='; reason for the reported action not established.';
   onChange(record);
  }
  for(const k of Object.keys(labels)){raw[k]=options[k][0];selects[k]=choiceSelect(details,labels[k],options[k],raw[k],v=>{raw[k]=v;publish();});}
  const message=el('p','',parent);message.className='as-case-status';message.setAttribute('role','status');publish();
  return ()=>{for(const k of Object.keys(labels)){raw[k]=options[k][0];selects[k].value='0';}publish();};
+}
+// One suggested check at a time. Navigation never establishes an observation or
+// requires case documentation; only explicit safe retests establish a reported outcome.
+function guidedChecks(parent,steps,context,verify,{id,observe=null,onOutcome=()=>{},onRevise=()=>{},onNavigate=()=>{}}={}){
+ const panel=el('section','',parent);panel.className='as-panel';panel.id=id;
+ const heading=el('h4','Start here',panel);
+ el('p',context,panel);
+ let i=0;
+ const counter=el('p','',panel);counter.className='as-step';counter.setAttribute('aria-live','polite');
+ const check=el('p','',panel);
+ let previous,next;
+ const reset=verificationControl(panel,verify,onOutcome,{quick:true,addNavigation:actions=>{
+  next=button('Still having problems — next check',()=>move(1),actions);next.classList.add('as-primary');
+  previous=button('Previous',()=>move(-1),actions);
+ }});
+ const end=el('p','',panel);end.className='as-muted';
+ const optional=observe?el('details','',panel):null;
+ let observationButtons=[];
+ if(optional){
+  el('summary','Record check observation (optional)',optional);
+  el('p','Record only what the caller actually observed. You can skip this.',optional);
+  for(const value of ['No discrepancy reported','Possible discrepancy reported','Not checked or not established']){
+   const b=button(value,()=>{if(observe[i]===value)return;observe.length=Math.min(observe.length,i);observe[i]=value;onRevise();draw();},optional);
+   b.dataset.observation=value;observationButtons.push(b);
+  }
+ }
+ function draw(){
+  heading.textContent=i===0?'Start here':'Next suggested check';
+  counter.textContent='Suggested check '+(i+1)+' of '+steps.length;
+  check.textContent=steps[i];
+  previous.hidden=i===0;next.hidden=i===steps.length-1;
+  end.textContent=i===steps.length-1?'No further suggested checks. If the problem remains, review the evidence with a helper. Do not make unrelated changes.':'If the problem is fixed after a safe retest, stop here. Otherwise, move to the next check.';
+  observationButtons.forEach(b=>b.setAttribute('aria-pressed',String(observe[i]===b.dataset.observation)));
+ }
+ function move(delta){if(i+delta<0||i+delta>=steps.length)return;i+=delta;onNavigate();if(optional)optional.open=false;draw();counter.focus();}
+ draw();counter.tabIndex=-1;
+ return reset;
 }
 function downloadJson(data,name){
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
@@ -223,7 +269,7 @@ const diagnosticRole=dashboard?'Not sure':diagnosticOption?(diagnosticOption.rol
 const findings=AssistantDiscovery.diagnose(snapshot,expected||diagnosticExpected,undefined,diagnosticRole);
 const intentComparison=setupIntent?AssistantDiscovery.setupComparison(snapshot,setupIntent):null;
 const symptomEvidence=diagnosticOption?AssistantDiscovery.symptomComparison(snapshot,diagnosticOption):null;
-let symptomOutcome=outcomeChoices[0],portEvidence=null,resetVerification=()=>{},resetHandoff=()=>{},reportedHandoff=AssistantDiscovery.handoffRecord();
+let symptomOutcome=outcomeChoices[0],portEvidence=null,resetVerification=()=>{},resetHandoff=()=>{},reportedHandoff=AssistantDiscovery.handoffRecord(),reportArea=null;
 
 if(dashboard){
  const put=(id,value)=>document.getElementById(id).textContent=value;
@@ -250,17 +296,19 @@ if(intentComparison){
 }
 if(symptomEvidence){
  const section=el('section','',overview);section.id='as-symptom-evidence';
- el('h4','Compare intended behavior with FPP evidence',section);
  el('p','Observed stage: '+(scope?.stageLabel||'Not recorded'),section);el('p','Selected context: '+diagnosticOption.label,section);
  if(scope?.pattern){el('p','Reported occurrence: '+scope.pattern.label,section);el('p',scope.pattern.guidance,section);}
+ resetVerification=guidedChecks(section,rules[symptom],diagnosticOption.next,diagnosticOption.verify,{id:'as-native-step',onOutcome:value=>{symptomOutcome=value;},onNavigate:()=>{resetVerification('Troubleshooting continued');}});
+ reportArea=el('div','',section);reportArea.className='as-report-ready';
+ el('p','Optional: download a redacted report at any point, even if the problem is unresolved. No additional entries are required.',reportArea);
+ resetHandoff=handoffControl(section,value=>{reportedHandoff=value;resetVerification('Cause or action details changed');},{showDefaultStatus:false});
+ el('h4','Compare intended behavior with FPP evidence',section);
  el('p','Review findings are discrepancies to investigate. Observed means reported, not verified. Unknown requires more evidence. Consistent means only that the supported comparison agrees.',section);
  renderComparison(section,symptomEvidence);
  if(symptom==='Only part of a prop lights'&&diagnosticOption.path==='pixel')renderAffectedPort(section,snapshot,value=>{portEvidence=value;resetVerification();resetHandoff();});
  button('Revise symptom context',()=>selectSymptomContext(symptom,false,scope?.stageId,scope?.pattern),section);
  button('Change observed stage',()=>showTriage(false),section);
- resetHandoff=handoffControl(section,value=>{reportedHandoff=value;resetVerification();});
- resetVerification=verificationControl(section,diagnosticOption.verify,value=>{symptomOutcome=value;});
- el('h4','Troubleshooting steps',section);section.appendChild(list);
+ const reference=el('details','',section);el('summary','All troubleshooting checks (optional reference)',reference);reference.appendChild(list);
 }
 if(unavailable.length){
  el('h4','Some information could not be read',overview);
@@ -282,8 +330,7 @@ if(unavailable.length){
  el('p','Retry when ready and confirm the affected checks return usable information. No settings will be changed.',overview);
  button('Retry read-only checks',()=>diagnose(symptom,[...answers],diagnosticOption,scope),overview);
 }
-el('h4','What to do next',overview);
-el('p',diagnosticOption?diagnosticOption.next:(rules[symptom]||['Review your setup answers.'])[0],overview);
+if(!diagnosticOption){el('h4','What to do next',overview);el('p',(rules[symptom]||['Review your setup answers.'])[0],overview);}
 el('h4','Diagnostic findings',overview);
 const reviews=findings.filter(f=>f.level==='Review');
 const unknown=findings.filter(f=>f.level==='Unknown');
@@ -509,44 +556,26 @@ async function compareLayout(){
 }
 layout.onchange=compareLayout;controller.onchange=compareLayout;
 el('p','Model inventory is local only. Multi-string port allocation, receiver mapping and non-custom node counts are not resolved.');
-el('p','Findings are based on reported data, not confirmed root causes. No raw configuration is included in the report.');destination=root;button('Download support report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),symptom,answers,...(setupIntent?{setupIntent,setupComparison:intentComparison}:{}),...(diagnosticOption?{symptomContext:diagnosticOption.label,...scopeReport(scope),focusedEvidence:symptomEvidence,affectedPortComparison:portEvidence,reportedHandoff,userReportedVerification:symptomOutcome}:{}),elapsedMs,checks:results.map(({name,result,elapsedMs})=>({name,result,elapsedMs:elapsedMs??null})),findings,recommendations:rules[symptom]||[],limitations:'Limited reported-data checks; no root cause confirmed.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
+el('p','Findings are based on reported data, not confirmed root causes. No raw configuration is included in the report.');destination=root;button('Download support report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),symptom,answers,...(setupIntent?{setupIntent,setupComparison:intentComparison}:{}),...(diagnosticOption?{symptomContext:diagnosticOption.label,...scopeReport(scope),focusedEvidence:symptomEvidence,affectedPortComparison:portEvidence,reportedHandoff,userReportedVerification:symptomOutcome}:{}),elapsedMs,checks:results.map(({name,result,elapsedMs})=>({name,result,elapsedMs:elapsedMs??null})),findings,recommendations:rules[symptom]||[],limitations:'Limited reported-data checks; no root cause confirmed.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},reportArea||root);}
 async function read(path){const r=await request(path);return normalizeResponse(r,path).data;}
 async function discover(){view('as-discover');const run=nextRun();root.replaceChildren();el('h3','Equipment and network discovery');el('p','Reading existing FPP information; no active network scan.');const [net,remotes]=await Promise.all([read('/api/network/interface'),read('/api/fppd/multiSyncSystems')]);if(run!==generation)return;const result=AssistantDiscovery.analyze(net), devices=AssistantDiscovery.devices(remotes);el('h4','Local network interfaces');result.interfaces.forEach(x=>el('p',x.name+' — '+x.state+' — '+(x.addresses.map(a=>a.ip+'/'+a.prefix).join(', ')||'No IPv4 address')+(x.signal===null?'':' — '+x.signal+' dBm')));el('h4','Network findings');result.findings.forEach(x=>el('p',x.level+': '+x.message));el('h4','Devices reported by FPP');if(!devices||!devices.length)el('p','No recognizable remote records. This does not establish that devices are missing or offline.');else devices.forEach(x=>el('p',x.name+' — '+x.address+' — '+x.type));el('p','Reported devices may be configured or cached, not currently reachable. Confirm your expected equipment. Physical topology and third-party controllers are not automatically verified.');button('Guide my setup',setup);button('Troubleshoot my show',trouble);button('Download redacted discovery report',()=>{const report={version:'0.2.1-dev',time:new Date().toISOString(),interfaces:result.interfaces.map(x=>({state:['UP','DOWN','UNKNOWN'].includes(x.state)?x.state:'Unknown',addressCount:x.addresses.length,signal:x.signal})),findings:result.findings,reportedDeviceCount:devices===null?null:devices.length,limitations:'Passive inventory only; no reachability or routing validation.'};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='fpp-assistant-discovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});}
 function verbalSteps(symptom,option,scope){
  nextRun();root.replaceChildren();el('h3',symptom);el('p','Caller-reported information only. No local FPP checks will run.');
  el('p','Observed stage: '+scope.stageLabel);el('p','Intended behavior: '+option.label);
  if(scope.pattern){el('p','Reported occurrence: '+scope.pattern.label);el('p',scope.pattern.guidance);}
- const focus=el('section','');focus.className='as-panel';el('h4','Start with this evidence',focus);el('p',option.next,focus);
- const steps=rules[symptom];let i=0,observations=[],outcome=outcomeChoices[0],reportedHandoff=AssistantDiscovery.handoffRecord(),revisionNotice='';
- const panel=el('div','');panel.className='as-panel';panel.id='as-verbal-step';
- function draw(){
-  panel.replaceChildren();el('p','Step '+(i+1)+' of '+steps.length,panel).className='as-step';el('p',steps[i],panel);
-  el('p',i===steps.length-1?'Select the final observation to make the optional case closure and report download available.':'After the last check, you can record an optional case outcome and download the report.',panel).className='as-muted';
-  if(revisionNotice){const note=el('p',revisionNotice,panel);note.className='as-reset-notice';note.setAttribute('role','status');}
-  el('p','Record what the caller actually observed; do not infer a cause.',panel);
-  const choices=el('div','',panel);
-  for(const value of ['No discrepancy reported','Possible discrepancy reported','Not checked or not established']){
-   const b=button(value,()=>{if(outcome!==outcomeChoices[0]||reportedHandoff.causeStatus!=='Not established'||reportedHandoff.action!=='No change reported')revisionNotice='An observation was revised. Previous case closure and verification were cleared.';observations=observations.slice(0,i);observations[i]=value;outcome=outcomeChoices[0];reportedHandoff=AssistantDiscovery.handoffRecord();draw();},choices);
-   b.setAttribute('aria-pressed',String(observations[i]===value));
-  }
-  if(i>0)button('Previous',()=>{if(outcome!==outcomeChoices[0]||reportedHandoff.causeStatus!=='Not established'||reportedHandoff.action!=='No change reported')revisionNotice='Earlier observations reopened. Case closure and verification will need to be recorded again.';i--;outcome=outcomeChoices[0];reportedHandoff=AssistantDiscovery.handoffRecord();draw();},panel);
-  if(i<steps.length-1){const next=button('Next check',()=>{i++;draw();},panel);next.disabled=!observations[i];}
-  else if(observations[i]){
-   const closure=el('section','',panel);closure.className='as-case-closure';closure.setAttribute('aria-label','Finish caller case');
-   el('h4','Finish caller case',closure);
-   el('p','All '+steps.length+' checks have a recorded observation. You may leave the cause, action and verification unknown and still download the report.',closure);
-   let clearVerification=()=>{};
-   handoffControl(closure,value=>{reportedHandoff=value;clearVerification('Cause or action details changed');},{expanded:true});
-   el('p','Verify whether the original symptom is resolved. If not, review the evidence with the caller.',closure);
-   clearVerification=verificationControl(closure,option.verify,value=>{outcome=value;});
-   const reportArea=el('div','',closure);reportArea.className='as-report-ready';
-   el('p','Report ready. Download the current observations and optional closure details; nothing is saved automatically.',reportArea);
-   const download=button('Download caller observations',()=>{
-    downloadJson({version:'0.2.1-dev',symptom,context:option.label,...scopeReport(scope),reportedHandoff,source:'Caller-reported; no FPP API reads',observations:steps.map((check,j)=>({check,result:observations[j]||'Not checked or not established'})),userReportedVerification:outcome,limitations:'No root cause confirmed by Assistant; no caller identity or raw configuration.'},'fpp-assistant-caller-observations.json');
-   },reportArea);download.classList.add('as-primary');
-  }
- }
- draw();button('Change observed stage',()=>showTriage(true));button('Choose another problem',helper);
+ const steps=rules[symptom],observations=[];
+ let outcome=outcomeChoices[0],reportedHandoff=AssistantDiscovery.handoffRecord(),resetVerification=()=>{},resetHandoff=()=>{};
+ function clearCase(reason){const hadDetails=reportedHandoff.causeStatus!=='Not established'||reportedHandoff.action!=='No change reported';resetVerification(reason);resetHandoff();if(hadDetails){note.textContent='An observation was revised. Optional cause and action details were cleared.';note.hidden=false;}}
+ resetVerification=guidedChecks(root,steps,option.next,option.verify,{id:'as-verbal-step',observe:observations,onOutcome:value=>{outcome=value;},onRevise:()=>clearCase('An observation was revised'),onNavigate:()=>resetVerification('Troubleshooting continued')});
+ const closure=el('section','',root);closure.className='as-case-closure';closure.setAttribute('aria-label','Optional caller report');
+ const note=el('p','',closure);note.hidden=true;note.className='as-reset-notice';note.setAttribute('role','status');
+ const reportArea=el('div','',closure);reportArea.className='as-report-ready';
+ el('p','Download the current observations at any time. Unchecked steps remain unknown; nothing is saved automatically.',reportArea);
+ button('Download caller observations',()=>{
+  downloadJson({version:'0.2.1-dev',symptom,context:option.label,...scopeReport(scope),reportedHandoff,source:'Caller-reported; no FPP API reads',observations:steps.map((check,j)=>({check,result:observations[j]||'Not checked or not established'})),userReportedVerification:outcome,limitations:'No root cause confirmed by Assistant; no caller identity or raw configuration.'},'fpp-assistant-caller-observations.json');
+ },reportArea);
+ resetHandoff=handoffControl(closure,value=>{reportedHandoff=value;resetVerification('Cause or action details changed');},{showDefaultStatus:false});
+ button('Change observed stage',()=>showTriage(true));button('Choose another problem',helper);
 }
 function helper(){
  view('as-helper');nextRun();root.replaceChildren();el('h3','Zoom Room Helper');

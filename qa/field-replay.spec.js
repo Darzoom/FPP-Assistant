@@ -64,7 +64,7 @@ test('FIELD-01 actual port mismatch and user-reported retest replay',async({page
  await page.getByLabel('Confirm actual affected port and count').check();
  await expect(evidence).toContainText('Consistent — physical and configured data pixel counts match');
  await expect(evidence.getByRole('article',{name:'Symptom verification'})).toHaveAttribute('data-state','Unknown');
- await page.getByRole('button',{name:'Original symptom no longer occurs in a controlled test',exact:true}).click();
+ await page.getByRole('button',{name:'Problem solved — verified',exact:true}).click();
  report=await supportReport(page);
  expect(report.affectedPortComparison).toEqual({port:7,expected:212,configured:212,difference:0,state:'Consistent'});
  expect(report.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
@@ -111,8 +111,7 @@ test('FIELD-03 verbal Helper preserves unresolved caller-reported evidence',asyn
  await page.getByRole('button',{name:c.context,exact:true}).click();
  // The reported presence of files does not establish matching files.
  for(let step=0;step<3;step++){
-  await page.getByRole('button',{name:'Not checked or not established',exact:true}).click();
-  if(step<2)await page.getByRole('button',{name:'Next check',exact:true}).click();
+  if(step<2)await page.getByRole('button',{name:'Still having problems — next check',exact:true}).click();
  }
  const report=await supportReport(page,'Download caller observations');
  expect(report.observations.map(o=>o.result)).toEqual(Array(3).fill('Not checked or not established'));
@@ -138,6 +137,6 @@ test('FIELD-04 reported freeze with synthetic currently-running daemon does not 
  await expect(daemon).toContainText('does not establish playback');
  await expect(evidence.getByRole('article',{name:'Symptom verification'})).toHaveAttribute('data-state','Unknown');
  await expect(evidence).toContainText('logs around the observed stop');
- await expect(page.getByRole('button',{name:'Not tested / unsafe to test',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('button[data-outcome="Not tested / unsafe to test"]')).toHaveAttribute('aria-pressed','true');
  verifyReadOnly(requests);
 });

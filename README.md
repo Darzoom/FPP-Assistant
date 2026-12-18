@@ -22,3 +22,6 @@ Use Discover my equipment to read local interface and remote inventory APIs. No 
 
 ## License
 GPL-2.0-only, approved by the repository owner. See [LICENSE](LICENSE).
+
+## Resolution-first troubleshooting
+For each of the seven symptoms, Diagnostics and the verbal Zoom Room Helper present a suggested check and its purpose. Choose **Problem solved — verified** only after a safe retest of the original symptom, or **Still having problems — next check** to continue without answering a form. A redacted report is available at any stage; unchecked caller observations remain unknown. Cause, action, reason and evidence details are optional and collapsed by default. In native Diagnostics, all actionable findings and relevant FPP comparisons remain visible even when the reported symptom is resolved. Manual guidance and guided setup retain their existing flows. No automatic storage or new APIs are introduced.

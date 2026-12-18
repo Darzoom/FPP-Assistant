@@ -99,7 +99,7 @@ test('FIELD-04 same transition observation carried on retry; outcome and action 
  await page.getByRole('button',{name:'This FPP should play the music',exact:true}).click();
  const e=page.locator('#as-symptom-evidence');await expect(e).toContainText('Reported occurrence: At the same sequence, transition or show time');
  await fillHandoff(page);
- await page.getByRole('button',{name:'Original symptom no longer occurs in a controlled test',exact:true}).click();
+ await page.getByRole('button',{name:'Problem solved — verified',exact:true}).click();
  let r=await report(page,'Download support report');
  expect(r.observedStage).toBe('FPP playback, music or scheduling');
  expect(r.failurePattern).toBe('At the same sequence, transition or show time');
@@ -110,7 +110,7 @@ test('FIELD-04 same transition observation carried on retry; outcome and action 
  expect(r.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
  // Changing the reported action clears the recorded retest.
  await page.getByLabel('Corrective action actually taken',{exact:true}).selectOption({label:handoffOptions.action[2]});
- await expect(page.getByRole('button',{name:'Not tested / unsafe to test',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('button[data-outcome="Not tested / unsafe to test"]')).toHaveAttribute('aria-pressed','true');
  await page.getByRole('button',{name:'Retry read-only checks',exact:true}).click();
  await expect(e).toContainText('Reported occurrence: At the same sequence, transition or show time');
  r=await report(page,'Download support report');
@@ -123,18 +123,17 @@ test('verbal handoff records caller cause/action only with explicit evidence bas
  await page.locator('#as-helper').click();await page.getByRole('button',{name:'Guide a caller verbally',exact:true}).click();
  await stage(page,'physical');await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();
  await page.getByRole('button',{name:'A pixel port on this FPP device',exact:true}).click();
- for(let i=0;i<3;i++){await page.getByRole('button',{name:'Possible discrepancy reported',exact:true}).click();if(i<2)await page.getByRole('button',{name:'Next check',exact:true}).click();}
- const closure=page.getByRole('region',{name:'Finish caller case'});
+ for(let i=0;i<3;i++){await page.getByText('Record check observation (optional)',{exact:true}).click();await page.getByRole('button',{name:'Possible discrepancy reported',exact:true}).click();if(i<2)await page.getByRole('button',{name:'Still having problems — next check',exact:true}).click();}
+ const closure=page.getByRole('region',{name:'Optional caller report'});
  await expect(closure).toBeVisible();
- await expect(closure.locator('details')).toHaveAttribute('open','');
- await expect(closure.getByLabel('Reported cause status',{exact:true})).toBeVisible();
- await expect(closure).toContainText('Report ready.');
- await expect(closure).toContainText('Recorded cause status: Not established');
+ await expect(closure.locator('details')).not.toHaveAttribute('open','');
+ await expect(closure.getByLabel('Reported cause status',{exact:true})).not.toBeVisible();
+ await expect(closure).toContainText('Download the current observations at any time.');
  // No closure details are required to export.
  let initial=await report(page,'Download caller observations');
  expect(initial.reportedHandoff.causeStatus).toBe('Not established');
  await fillHandoff(page);
- await page.getByRole('button',{name:'Original symptom no longer occurs in a controlled test',exact:true}).click();
+ await page.getByRole('button',{name:'Problem solved — verified',exact:true}).click();
  const r=await report(page,'Download caller observations');
  expect(r.observedStage).toBe('Physical lights, props or timing');
  expect(r.reportedHandoff.causeStatus).toBe(handoffOptions.causeStatus[2]);
@@ -144,8 +143,8 @@ test('verbal handoff records caller cause/action only with explicit evidence bas
  // Reproduce the native Helper-003 evidence withdrawal, without a new operational test.
  await page.getByLabel('Evidence supporting the cause',{exact:true}).selectOption({label:'Not recorded'});
  await expect(closure).toContainText('Recorded cause status: Confirmation details not established');
- await expect(closure).toContainText('Previous verification cleared; record a new result only after a safe retest.');
- await expect(page.getByRole('button',{name:'Not tested / unsafe to test',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#as-verbal-step')).toContainText('Previous verification cleared; record a new result only after a safe retest.');
+ await expect(page.locator('button[data-outcome="Not tested / unsafe to test"]')).toHaveAttribute('aria-pressed','true');
  await closure.locator('summary').click();
  await expect(closure).toContainText('Recorded cause status: Confirmation details not established');
  await expect(closure.locator('.as-case-status')).toBeVisible();
@@ -156,9 +155,14 @@ test('verbal handoff records caller cause/action only with explicit evidence bas
  expect(revised.userReportedVerification).toBe('Not tested / unsafe to test');
  expect(requests).toEqual([]);
  await page.getByRole('button',{name:'Previous',exact:true}).click();
+ await page.getByText('Record check observation (optional)',{exact:true}).click();
  await page.getByRole('button',{name:'Not checked or not established',exact:true}).click();
- await page.getByRole('button',{name:'Next check',exact:true}).click();
- await expect(page.getByRole('button',{name:'Download caller observations',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Still having problems — next check',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Download caller observations',exact:true})).toBeVisible();
+ const reopened=await report(page,'Download caller observations');
+ expect(reopened.reportedHandoff.causeStatus).toBe('Not established');
+ expect(reopened.userReportedVerification).toBe('Not tested / unsafe to test');
+ expect(reopened.observations[2].result).toBe('Not checked or not established');
 });
 test('cause cannot become confirmed merely because retest appears successful',async({page})=>{
  await page.locator('#as-trouble').click();await stage(page,'playback');
@@ -167,7 +171,7 @@ test('cause cannot become confirmed merely because retest appears successful',as
  await expect(page.locator('#as-symptom-evidence')).toBeVisible();
  await page.getByText('Record cause, action and reason (optional)',{exact:true}).click();
  await page.getByLabel('Reported cause status',{exact:true}).selectOption({label:handoffOptions.causeStatus[2]});
- await page.getByRole('button',{name:'Original symptom no longer occurs in a controlled test',exact:true}).click();
+ await page.getByRole('button',{name:'Problem solved — verified',exact:true}).click();
  const r=await report(page,'Download support report');
  expect(r.reportedHandoff.causeStatus).toBe('Confirmation details not established');
  expect(r.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
