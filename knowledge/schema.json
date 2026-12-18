@@ -10,7 +10,7 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": {
-      "const": 3
+      "const": 4
     },
     "workflows": {
       "type": "object",
@@ -29,56 +29,49 @@
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "string",
-            "pattern": "\\S"
+            "$ref": "#/$defs/guidedCheck"
           }
         },
         "Some controllers do not respond": {
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "string",
-            "pattern": "\\S"
+            "$ref": "#/$defs/guidedCheck"
           }
         },
         "My remotes do not play": {
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "string",
-            "pattern": "\\S"
+            "$ref": "#/$defs/guidedCheck"
           }
         },
         "Music is missing": {
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "string",
-            "pattern": "\\S"
+            "$ref": "#/$defs/guidedCheck"
           }
         },
         "Show stops or freezes": {
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "string",
-            "pattern": "\\S"
+            "$ref": "#/$defs/guidedCheck"
           }
         },
         "Cannot upload from xLights": {
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "string",
-            "pattern": "\\S"
+            "$ref": "#/$defs/guidedCheck"
           }
         },
         "Only part of a prop lights": {
           "type": "array",
           "minItems": 1,
           "items": {
-            "type": "string",
-            "pattern": "\\S"
+            "$ref": "#/$defs/guidedCheck"
           }
         }
       }
@@ -395,6 +388,54 @@
           "pattern": "\\S"
         },
         "guidance": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    },
+    "guidedCheck": {
+      "type": "object",
+      "required": [
+        "what",
+        "where",
+        "why"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "what": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "where": {
+          "type": "object",
+          "required": [
+            "default"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "default": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "pixel": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "network": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "sync": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "stream": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        },
+        "why": {
           "type": "string",
           "pattern": "\\S"
         }

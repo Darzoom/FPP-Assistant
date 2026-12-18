@@ -10,8 +10,9 @@ const questions=[
 ];
 const knowledge=window.AssistantKnowledge;
 const expectedSymptoms=["My lights do not work","Some controllers do not respond","My remotes do not play","Music is missing","Show stops or freezes","Cannot upload from xLights","Only part of a prop lights"];
-const validKnowledge=knowledge?.schemaVersion===3&&knowledge.workflows&&Object.keys(knowledge.workflows).length===expectedSymptoms.length&&expectedSymptoms.every(k=>Array.isArray(knowledge.workflows[k])&&knowledge.workflows[k].length>0&&knowledge.workflows[k].every(s=>typeof s==='string'&&s.trim().length>0))&&AssistantDiscovery.validDiagnosticKnowledge(knowledge,expectedSymptoms)&&AssistantDiscovery.validTriageKnowledge(knowledge,expectedSymptoms);
-const rules=validKnowledge?knowledge.workflows:{};
+const validKnowledge=AssistantDiscovery.validWorkflowKnowledge(knowledge,expectedSymptoms)&&AssistantDiscovery.validDiagnosticKnowledge(knowledge,expectedSymptoms)&&AssistantDiscovery.validTriageKnowledge(knowledge,expectedSymptoms);
+const rules=validKnowledge?Object.fromEntries(Object.entries(knowledge.workflows).map(([key,steps])=>[key,steps.map(AssistantDiscovery.workflowText)])):{};
+
 function knowledgeUnavailable(){el('p','Troubleshooting knowledge is missing or invalid. Contact the plugin maintainer or restore an approved plugin release. No settings have been changed.');}
 let generation=0, controller;
 const home=document.getElementById('as-home');
@@ -167,19 +168,24 @@ function handoffControl(parent,onChange,{expanded=false,showDefaultStatus=true}=
 }
 // One suggested check at a time. Navigation never establishes an observation or
 // requires case documentation; only explicit safe retests establish a reported outcome.
-function guidedChecks(parent,steps,context,verify,{id,observe=null,onOutcome=()=>{},onRevise=()=>{},onNavigate=()=>{}}={}){
+function guidedChecks(parent,steps,option,{id,observe=null,onOutcome=()=>{},onRevise=()=>{},onNavigate=()=>{}}={}){
  const panel=el('section','',parent);panel.className='as-panel';panel.id=id;
  const heading=el('h4','Start here',panel);
- el('p',context,panel);
  let i=0;
  const counter=el('p','',panel);counter.className='as-step';counter.setAttribute('aria-live','polite');
- const check=el('p','',panel);check.className='as-current-check';
+ const check=el('div','',panel);check.className='as-current-check';
+ el('h5','What to check',check);const what=el('p','',check);
+ el('h5','Where to check',check);const where=el('p','',check);where.className='as-check-location';
+ el('h5','Why it matters',check);const why=el('p','',check);
  let previous,next;
- const reset=verificationControl(panel,verify,onOutcome,{quick:true,addNavigation:actions=>{
+ const reset=verificationControl(panel,option.verify,onOutcome,{quick:true,addNavigation:actions=>{
   next=button('Still having problems — next check',()=>move(1),actions);next.classList.add('as-primary');
   previous=button('Previous',()=>move(-1),actions);
  }});
  const end=el('p','',panel);end.className='as-muted';
+ const scopeDetails=el('details','',panel);el('summary','Guidance for your selected situation (optional)',scopeDetails);
+ el('p',option.next,scopeDetails);
+ el('small','FPP menu names are verified against version 10.6; menu availability and tab names can vary by hardware and version. If a page is absent, do not create or change settings just to find it.',scopeDetails);
  const optional=observe?el('details','',panel):null;
  let observationButtons=[];
  if(optional){
@@ -193,12 +199,12 @@ function guidedChecks(parent,steps,context,verify,{id,observe=null,onOutcome=()=
  function draw(){
   heading.textContent=i===0?'Start here':'Next suggested check';
   counter.textContent='Suggested check '+(i+1)+' of '+steps.length;
-  check.textContent=steps[i];
+  what.textContent=steps[i].what;where.textContent=AssistantDiscovery.workflowLocation(steps[i],option);why.textContent=steps[i].why;
   previous.hidden=i===0;next.hidden=i===steps.length-1;
   end.textContent=i===steps.length-1?'No further suggested checks. If the problem remains, review the evidence with a helper. Do not make unrelated changes.':'If the problem is fixed after a safe retest, stop here. Otherwise, move to the next check.';
   observationButtons.forEach(b=>b.setAttribute('aria-pressed',String(observe[i]===b.dataset.observation)));
  }
- function move(delta){if(i+delta<0||i+delta>=steps.length)return;i+=delta;onNavigate();if(optional)optional.open=false;draw();counter.focus();}
+ function move(delta){if(i+delta<0||i+delta>=steps.length)return;i+=delta;onNavigate();if(optional)optional.open=false;scopeDetails.open=false;draw();counter.focus();}
  draw();counter.tabIndex=-1;
  return reset;
 }
@@ -298,7 +304,7 @@ if(symptomEvidence){
  const section=el('section','',overview);section.id='as-symptom-evidence';
  el('p','Observed stage: '+(scope?.stageLabel||'Not recorded'),section);el('p','Selected context: '+diagnosticOption.label,section);
  if(scope?.pattern){el('p','Reported occurrence: '+scope.pattern.label,section);el('p',scope.pattern.guidance,section);}
- resetVerification=guidedChecks(section,rules[symptom],diagnosticOption.next,diagnosticOption.verify,{id:'as-native-step',onOutcome:value=>{symptomOutcome=value;},onNavigate:()=>{resetVerification('Troubleshooting continued');}});
+ resetVerification=guidedChecks(section,knowledge.workflows[symptom],diagnosticOption,{id:'as-native-step',onOutcome:value=>{symptomOutcome=value;},onNavigate:()=>{resetVerification('Troubleshooting continued');}});
  reportArea=el('div','',section);reportArea.className='as-report-ready';
  el('p','Optional: download a redacted report at any point, even if the problem is unresolved. No additional entries are required.',reportArea);
  resetHandoff=handoffControl(section,value=>{reportedHandoff=value;resetVerification('Cause or action details changed');},{showDefaultStatus:false});
@@ -566,7 +572,7 @@ function verbalSteps(symptom,option,scope){
  const steps=rules[symptom],observations=[];
  let outcome=outcomeChoices[0],reportedHandoff=AssistantDiscovery.handoffRecord(),resetVerification=()=>{},resetHandoff=()=>{};
  function clearCase(reason){const hadDetails=reportedHandoff.causeStatus!=='Not established'||reportedHandoff.action!=='No change reported';resetVerification(reason);resetHandoff();if(hadDetails){note.textContent='An observation was revised. Optional cause and action details were cleared.';note.hidden=false;}}
- resetVerification=guidedChecks(root,steps,option.next,option.verify,{id:'as-verbal-step',observe:observations,onOutcome:value=>{outcome=value;},onRevise:()=>clearCase('An observation was revised'),onNavigate:()=>resetVerification('Troubleshooting continued')});
+ resetVerification=guidedChecks(root,knowledge.workflows[symptom],option,{id:'as-verbal-step',observe:observations,onOutcome:value=>{outcome=value;},onRevise:()=>clearCase('An observation was revised'),onNavigate:()=>resetVerification('Troubleshooting continued')});
  const closure=el('section','',root);closure.className='as-case-closure';closure.setAttribute('aria-label','Optional caller report');
  const note=el('p','',closure);note.hidden=true;note.className='as-reset-notice';note.setAttribute('role','status');
  const reportArea=el('div','',closure);reportArea.className='as-report-ready';

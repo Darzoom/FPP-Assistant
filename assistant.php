@@ -40,7 +40,7 @@
 #fpp-assistant .as-stage-choice small{display:block;margin-top:6px;color:#a9bdd3;font-weight:normal}
 #fpp-assistant #as-triage{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 #fpp-assistant #as-work details label{display:block;margin:10px 0}
-#fpp-assistant .as-quick-verification{border-top:1px solid #456078;margin-top:16px;padding-top:8px}
+#fpp-assistant .as-current-check h5{margin:12px 0 4px;font-size:15px;color:#93c5fd}\n#fpp-assistant .as-current-check p{margin:0 0 8px}\n#fpp-assistant .as-quick-verification{border-top:1px solid #456078;margin-top:16px;padding-top:8px}
 #fpp-assistant .as-case-closure{margin-top:16px;padding:16px;border:1px solid #34465c;border-radius:10px;background:#182a40}
 #fpp-assistant .as-case-closure h4{margin-top:0}
 #fpp-assistant .as-case-details select{display:block;width:100%;margin-top:4px}

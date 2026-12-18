@@ -65,6 +65,8 @@ test('zero group count is ungrouped for summary and confirmed affected port comp
  await page.getByRole('button',{name:'Only part of a prop lights',exact:true}).click();
  await page.getByRole('button',{name:'A pixel port on this FPP device',exact:true}).click();
  await expect(page.getByLabel('Affected saved port').locator('option')).toContainText(['Choose port','Port 1 — 100 configured data pixels']);
+ await expect(page.locator('#as-native-step .as-check-location')).toContainText('Input/Output Setup → Channel Outputs');
+ await expect(page.locator('#as-native-step .as-check-location')).toContainText('pixel-string tab');
  await page.getByLabel('Affected saved port').selectOption('0');
  await page.getByLabel('Physical pixels on affected port').fill('100');
  await page.getByLabel('Confirm actual affected port and count').check();
@@ -191,6 +193,10 @@ for(const [symptom,steps] of workflowExpectations){
   for(let i=0;i<steps.length;i++){
    await expect(page.locator('#as-native-step')).toContainText('Suggested check '+(i+1)+' of '+steps.length);
    await expect(page.locator('#as-native-step .as-current-check')).toContainText(steps[i]);
+   const current=page.locator('#as-native-step .as-current-check');
+   for(const label of ['What to check','Where to check','Why it matters'])await expect(current.getByRole('heading',{name:label,exact:true})).toBeVisible();
+   await expect(current.locator('.as-check-location')).not.toBeEmpty();
+   await expect(page.locator('#as-native-step details').filter({has:page.getByText('Guidance for your selected situation (optional)',{exact:true})})).not.toHaveAttribute('open','');
    if(i<steps.length-1)await page.getByRole('button',{name:'Still having problems — next check',exact:true}).click();
   }
   await page.getByText('All troubleshooting checks (optional reference)',{exact:true}).click();
@@ -218,6 +224,11 @@ for(const [symptom,steps] of workflowExpectations){
   for(let i=0;i<steps.length;i++){
    await expect(page.getByText('Suggested check '+(i+1)+' of '+steps.length,{exact:true})).toBeVisible();
    await expect(page.locator('#as-verbal-step .as-current-check')).toContainText(steps[i]);
+   const current=page.locator('#as-verbal-step .as-current-check');
+   for(const label of ['What to check','Where to check','Why it matters'])await expect(current.getByRole('heading',{name:label,exact:true})).toBeVisible();
+   await expect(current.locator('.as-check-location')).not.toBeEmpty();
+   await expect(page.locator('#as-verbal-step details').filter({has:page.getByText('Guidance for your selected situation (optional)',{exact:true})})).not.toHaveAttribute('open','');
+   if(i===0)await page.getByText('Guidance for your selected situation (optional)',{exact:true}).click();
    if(i<steps.length-1)await page.getByRole('button',{name:'Still having problems — next check'}).click();
   }
   expect((await downloadReport()).userReportedVerification).toBe('Not tested / unsafe to test');
@@ -396,6 +407,7 @@ test('affected port comparison requires confirmed full physical pixel count and 
 test('partial prop external controller does not offer misleading local port comparison',async({page})=>{
  await scenario(page,'pixelConfig');
  await focusSymptom(page,'Only part of a prop lights','An external network controller');
+ await expect(page.locator('#as-native-step .as-check-location')).toContainText('actual external controller');
  await expect(page.getByLabel('Affected saved port')).toHaveCount(0);
  await expect(page.locator('#as-symptom-evidence')).toContainText("This FPP cannot establish the external controller's pixels.");
 });

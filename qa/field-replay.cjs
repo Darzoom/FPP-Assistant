@@ -42,7 +42,7 @@ run('FIELD-02 stopped daemon is evidence, failed upgrade is not inferred',()=>{
  assert.match(e['FPP playback service'].reason,/cause has not been established/);
  assert.match(e['FPP playback service'].next,/logs.*do not restart or reinstall/i);
  assert.equal(e['Symptom verification'].state,'Unknown');
- assert(knowledge.workflows[c.symptom].some(v=>/incomplete upgrade.*not a confirmed diagnosis/i.test(v)));
+ assert(knowledge.workflows[c.symptom].some(v=>/incomplete upgrade.*not a confirmed diagnosis/i.test(v.why)));
  assert.equal(evidenceOf(c,{...snapshotOf(c),status:null})['FPP playback service'].state,'Unknown');
 });
 run('FIELD-03 Player scope: required sync evidence missing, not a demand for pixel UDP',()=>{

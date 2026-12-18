@@ -458,6 +458,20 @@ function validSymptomOption(o){
  const str=v=>typeof v==='string'&&v.trim().length>0;
  return !!o&&str(o.label)&&Object.hasOwn(symptomRole,o.role)&&['pixel','network','sync','unknown'].includes(o.path)&&Array.isArray(o.checks)&&o.checks.length>0&&new Set(o.checks).size===o.checks.length&&o.checks.every(k=>evidenceKeys.includes(k))&&str(o.next)&&str(o.verify);
 }
+// Versioned structured guidance; render and export from one maintained rule.
+function validWorkflowKnowledge(knowledge,symptoms){
+ const workflows=knowledge?.workflows,str=v=>typeof v==='string'&&v.trim().length>0;
+ const paths=['default','pixel','network','sync','stream'];
+ return knowledge?.schemaVersion===4&&!!workflows&&typeof workflows==='object'&&!Array.isArray(workflows)&&Object.keys(workflows).length===symptoms.length&&symptoms.every(k=>{
+  const steps=workflows[k];
+  return Array.isArray(steps)&&steps.length>0&&steps.every(step=>step&&typeof step==='object'&&!Array.isArray(step)&&Object.keys(step).length===3&&str(step.what)&&str(step.why)&&step.where&&typeof step.where==='object'&&!Array.isArray(step.where)&&Object.hasOwn(step.where,'default')&&Object.entries(step.where).every(([path,value])=>paths.includes(path)&&str(value)));
+ });
+}
+function workflowText(step){return step.what+' '+step.why;}
+function workflowLocation(step,option){
+ const path=option.role==='stream'?'stream':option.path;
+ return step.where[path]||step.where.default;
+}
 function validDiagnosticKnowledge(knowledge,symptoms){
  const profiles=knowledge?.diagnostics;
  return !!profiles&&typeof profiles==='object'&&!Array.isArray(profiles)&&Object.keys(profiles).length===symptoms.length&&symptoms.every(k=>{
@@ -593,5 +607,5 @@ function normalizeResponse(r,path){
  if(validators[path]&&!validators[path](d))return {data:null,result:'Unsupported endpoint response format'};
  return {data:d,result:'JSON response received; configuration not yet validated'};
 }
-const api={validTriageKnowledge,handoffOptions,handoffRecord,validDiagnosticKnowledge,symptomComparison,affectedPortComparison,setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={validWorkflowKnowledge,workflowText,workflowLocation,validTriageKnowledge,handoffOptions,handoffRecord,validDiagnosticKnowledge,symptomComparison,affectedPortComparison,setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);

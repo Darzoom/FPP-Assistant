@@ -333,6 +333,29 @@ const {validDiagnosticKnowledge,symptomComparison,affectedPortComparison}=requir
 const knowledge=require('./knowledge/workflows.json');
 const allSymptoms=Object.keys(knowledge.workflows);
 assert(validDiagnosticKnowledge(knowledge,allSymptoms));
+const {validWorkflowKnowledge,workflowText,workflowLocation}=require('./discovery');
+assert(validWorkflowKnowledge(knowledge,allSymptoms));
+assert.equal(Object.values(knowledge.workflows).flat().length,22);
+for(const [symptom,steps] of Object.entries(knowledge.workflows)){
+ for(const step of steps){
+  assert.equal(workflowText(step),step.what+' '+step.why);
+  for(const option of knowledge.diagnostics[symptom].options)assert(workflowLocation(step,option).trim().length>0);
+ }
+}
+const partialCheck=knowledge.workflows['Only part of a prop lights'][0];
+assert.match(workflowLocation(partialCheck,{path:'pixel',role:'unknown'}),/Input\/Output Setup → Channel Outputs/);
+assert.match(workflowLocation(partialCheck,{path:'network',role:'unknown'}),/actual external controller/);
+const remoteCheck=knowledge.workflows['My remotes do not play'][1];
+assert.match(workflowLocation(remoteCheck,{path:'sync',role:'coordinator'}),/MultiSync/);
+assert.match(workflowLocation(remoteCheck,{path:'network',role:'stream'}),/Channel Inputs/);
+for(const change of [
+ k=>k.schemaVersion=3,
+ k=>delete k.workflows['Music is missing'][0].where.default,
+ k=>k.workflows['Music is missing'][0].what=' ',
+ k=>k.workflows['Music is missing'][0].where.extra='unexpected',
+ k=>k.workflows['Music is missing'][0].why=123
+]){const bad=structuredClone(knowledge);change(bad);assert(!validWorkflowKnowledge(bad,allSymptoms));}
+console.log('Structured guidance, context routing and fail-closed validation passed');
 for(const [symptom,profile] of Object.entries(knowledge.diagnostics)){
  for(const option of profile.options){
   const evidence=symptomComparison({},option);

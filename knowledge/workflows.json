@@ -1,41 +1,193 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "workflows": {
     "My lights do not work": [
-      "Check FPP status and sequence playback. This separates a playback problem from a possible output problem; a running daemon alone does not prove lighting data is being sent.",
-      "Verify channel outputs are enabled and match xLights. A mismatch can prevent data reaching the intended pixels; compare before editing.",
-      "Use the built-in display test only when the show is stopped and it is safe to illuminate the props. If pixels respond, the tested output path works independently of sequence playback; if not, investigate that path.",
-      "Check controller power, data direction and pixel count. These establish whether the physical installation matches the configured output; disconnect power before handling wiring."
+      {
+        "what": "Check the playback device’s FPP status and sequence playback, or the actual incoming stream for a live-data receiver.",
+        "where": {
+          "default": "FPP: Status/Control → Status Page. Identify the device that starts playback; inspect its current playback status before any test.",
+          "stream": "On the receiving FPP: Input/Output Setup → Channel Inputs; inspect the intended sender, input and channel mapping. Check the sending device separately. Do not require local files or MultiSync for a live-data receiver."
+        },
+        "why": "This separates a playback problem from a possible output problem; a running daemon alone does not prove lighting data is being sent."
+      },
+      {
+        "what": "Verify channel outputs are enabled and match xLights.",
+        "where": {
+          "default": "FPP: Input/Output Setup → Channel Outputs. Identify the actual output path first; xLights: Layout → select the affected model; inspect its controller, port, chaining and start channels as applicable.",
+          "pixel": "FPP: Input/Output Setup → Channel Outputs → the pixel-string tab, if available (its name is hardware-specific). xLights: Layout → select the affected model; inspect its controller, port, chaining and start channels as applicable.",
+          "network": "FPP: Input/Output Setup → Channel Outputs. Inspect the E1.31 / ArtNet / DDP / KiNet tab for the intended destination, protocol and channels; compare with xLights Controllers.",
+          "sync": "On the Remote actually driving the lights, FPP: Input/Output Setup → Channel Outputs. Compare its own output mapping with xLights; on the Player, inspect Status/Control → MultiSync separately.",
+          "stream": "On the receiving FPP: Input/Output Setup → Channel Inputs; inspect the intended sender, input and channel mapping. Check the sending device separately. Do not require local files or MultiSync for a live-data receiver."
+        },
+        "why": "A mismatch can prevent data reaching the intended pixels; compare before editing."
+      },
+      {
+        "what": "Use the built-in display test only when the show is stopped and it is safe to illuminate the props.",
+        "where": {
+          "default": "On the actual device driving the lights, FPP: Status/Control → Display Testing, if available. Select only the intended output; follow the native test controls and stop the test when finished. If this FPP does not drive the lights, use the actual controller’s documented test instead.",
+          "sync": "On the affected Remote that drives the lights, FPP: Status/Control → Display Testing, if available. Scope and stop the test there, not on an unrelated Player.",
+          "stream": "Use the actual receiving controller’s documented test, only when safe. If the receiving FPP drives the lights, its Status/Control → Display Testing may be available. Stop any test when finished."
+        },
+        "why": "If pixels respond, the tested output path works independently of sequence playback; if not, investigate that path."
+      },
+      {
+        "what": "Check controller power, data direction and pixel count.",
+        "where": {
+          "default": "At the affected controller or prop. Confirm the actual port, preceding props, physical placement and data direction. Power off before handling wiring. xLights: Layout → select the affected model; inspect its controller, port, chaining and start channels as applicable."
+        },
+        "why": "These establish whether the physical installation matches the configured output; disconnect power before handling wiring."
+      }
     ],
     "Some controllers do not respond": [
-      "Verify controller power and link lights where applicable. Missing indicators suggest a local power or connection issue; lit indicators do not establish data delivery.",
-      "Compare controller addresses and subnets with FPP network settings. This establishes whether direct communication or intentional routing is required; address changes may disconnect devices.",
-      "Check unicast destination addresses or remote synchronization mode as appropriate. Live data and local remote playback require different delivery paths. A failed ping alone does not prove a controller is offline."
+      {
+        "what": "Verify controller power and link lights where applicable.",
+        "where": {
+          "default": "At the affected physical controller or receiver. Check its power and applicable link indicators without disconnecting or handling live wiring."
+        },
+        "why": "Missing indicators suggest a local power or connection issue; lit indicators do not establish data delivery."
+      },
+      {
+        "what": "For network controllers, compare controller addresses and subnets with FPP network settings. For direct pixel receivers, compare the port/receiver mapping instead.",
+        "where": {
+          "default": "FPP: Status/Control → Network. Compare the active address and subnet with the intended network. Use the actual network-connected device, not a direct pixel receiver with no IP of its own.",
+          "pixel": "A directly connected receiver may not have an IP address. FPP: Input/Output Setup → Channel Outputs → the pixel-string tab, if available (its name is hardware-specific). Confirm the receiver/port mapping instead of assigning a network address."
+        },
+        "why": "This establishes whether direct communication or intentional routing is required; address changes may disconnect devices."
+      },
+      {
+        "what": "Check the delivery path: unicast destinations for live data, MultiSync for local Remote playback, or the actual port/receiver mapping for directly connected receivers.",
+        "where": {
+          "default": "First identify whether the device receives live data, local FPP synchronization or direct pixel data; use the matching path only.",
+          "network": "FPP: Input/Output Setup → Channel Outputs. Inspect the E1.31 / ArtNet / DDP / KiNet tab for the intended destination, protocol and channels; compare with xLights Controllers.",
+          "sync": "On the intended Player, FPP: Status/Control → MultiSync. Check each affected Remote on its own Status Page.",
+          "pixel": "FPP: Input/Output Setup → Channel Outputs → the pixel-string tab, if available (its name is hardware-specific). Inspect the corresponding port and applicable receiver configuration; network destinations may not apply.",
+          "stream": "On the receiving FPP: Input/Output Setup → Channel Inputs; inspect the intended sender, input and channel mapping. Check the sending device separately. Do not require local files or MultiSync for a live-data receiver."
+        },
+        "why": "Live data and local remote playback require different delivery paths. A failed ping alone does not prove a controller is offline."
+      }
     ],
     "My remotes do not play": [
-      "Confirm Player and Remote roles. The roles determine which device initiates playback and which follows synchronization; do not change modes until the intended architecture is known.",
-      "Check that MultiSync is configured for the intended remotes. This establishes whether synchronization is directed appropriately; inventory absence alone does not prove a remote is offline.",
-      "Confirm matching FSEQ files exist on each remote; remote playback does not require continuous pixel UDP from the player. Matching files are necessary for local playback but do not establish synchronization; verify coordinated playback when safe."
+      {
+        "what": "For devices that play local files, confirm Player and Remote roles. For a streamed receiver, confirm the input and sender instead.",
+        "where": {
+          "default": "Identify each intended FPP device. FPP: Status/Control → Status Page. Compare its reported mode on the actual Player and Remote.",
+          "stream": "On the receiving FPP: Input/Output Setup → Channel Inputs; inspect the intended sender, input and channel mapping. Check the sending device separately. Do not require local files or MultiSync for a live-data receiver. Player/Remote mode checks are not the appropriate test for a streamed receiver."
+        },
+        "why": "The roles determine which device initiates playback and which follows synchronization; do not change modes until the intended architecture is known."
+      },
+      {
+        "what": "Check MultiSync for intended FPP Remotes that play local sequences. For streamed receivers, check the live-data sender and input instead.",
+        "where": {
+          "default": "On the intended Player, FPP: Status/Control → MultiSync. Check each affected Remote on its own Status Page. If the device receives live data rather than local files, inspect Channel Inputs instead.",
+          "stream": "On the receiving FPP: Input/Output Setup → Channel Inputs; inspect the intended sender, input and channel mapping. Check the sending device separately. Do not require local files or MultiSync for a live-data receiver. MultiSync is not required for this path."
+        },
+        "why": "This establishes whether synchronization is directed appropriately; inventory absence alone does not prove a remote is offline."
+      },
+      {
+        "what": "For local Remote playback, confirm matching FSEQ files exist on each Remote. For streamed receivers, check actual received data instead.",
+        "where": {
+          "default": "On the device intended to play local files, FPP: Content Setup → File Manager → Sequences. Compare the intended sequence with the Player’s playlist and confirm the file is present on each affected Remote.",
+          "stream": "On the receiving FPP: Input/Output Setup → Channel Inputs; inspect the intended sender, input and channel mapping. Check the sending device separately. Do not require local files or MultiSync for a live-data receiver. Matching local FSEQ files are not required for this path."
+        },
+        "why": "Matching files are necessary for local playback but do not establish synchronization; verify coordinated playback when safe."
+      }
     ],
     "Music is missing": [
-      "Check selected audio device and volume on the device intended to play music. This distinguishes an output selection or volume issue from a missing media file; avoid changing a remote that is not intended to play audio.",
-      "Confirm the playlist references the correct media file. A missing or incorrect reference can prevent audio even while lights play; verify the file before replacing it.",
-      "Check audio output after a sequence transition; review audio-related plugins without disabling them during a show. If audio works initially but fails at transitions, focus on playlist and audio lifecycle evidence rather than assuming the speakers are faulty."
+      {
+        "what": "Check selected audio device and volume on the device intended to play music.",
+        "where": {
+          "default": "On the device intended to play sound, FPP: Status/Control → FPP Settings → Audio/Video. Check the volume on Status Page. If another device should play music, inspect that device, not the silent controller."
+        },
+        "why": "This distinguishes an output selection or volume issue from a missing media file; avoid changing a remote that is not intended to play audio."
+      },
+      {
+        "what": "Confirm the playlist references the correct media file.",
+        "where": {
+          "default": "On the device that plays the playlist, FPP: Content Setup → Playlists; inspect the affected playlist. Compare its media reference with File Manager → Audio. Inspect the device responsible for audio, not an unrelated Remote."
+        },
+        "why": "A missing or incorrect reference can prevent audio even while lights play; verify the file before replacing it."
+      },
+      {
+        "what": "Check audio output after a sequence transition; review audio-related plugins without disabling them during a show.",
+        "where": {
+          "default": "On the device that plays the playlist, FPP: Content Setup → Playlists; inspect the affected playlist. Compare its media reference with File Manager → Audio. Observe the affected transition when safe. FPP: Content Setup → File Manager → Logs. Read relevant logs around the symptom. If audio-related plugins are used, inspect their settings only; do not disable them during playback."
+        },
+        "why": "If audio works initially but fails at transitions, focus on playlist and audio lifecycle evidence rather than assuming the speakers are faulty."
+      }
     ],
     "Show stops or freezes": [
-      "Review FPP status, storage space and logs. These can distinguish reported daemon failure, storage constraints and playback errors; an unavailable status response alone proves none of them.",
-      "Check whether the problem follows a particular sequence. A repeatable failure at the same sequence or transition narrows the investigation; test only outside scheduled playback.",
-      "If fppd is unavailable after an upgrade, review upgrade logs before reinstalling. An incomplete upgrade is one possible cause, not a confirmed diagnosis; preserve configuration and avoid reinstalling or restarting during a show."
+      {
+        "what": "Review FPP status, storage space and logs.",
+        "where": {
+          "default": "FPP: Status/Control → Status Page. FPP: Status/Control → FPP Settings → Storage, if shown; inspect available storage without changing or expanding it. FPP: Content Setup → File Manager → Logs. Read relevant logs around the symptom."
+        },
+        "why": "These can distinguish reported daemon failure, storage constraints and playback errors; an unavailable status response alone proves none of them."
+      },
+      {
+        "what": "Check whether the problem follows a particular sequence.",
+        "where": {
+          "default": "On the device that plays the playlist, FPP: Content Setup → Playlists; inspect the affected playlist. Compare its media reference with File Manager → Audio. For a safe retest, use Status Page on the intended playback device; note the specific sequence or transition.",
+          "stream": "On the receiving FPP: Input/Output Setup → Channel Inputs; inspect the intended sender, input and channel mapping. Check the sending device separately. Do not require local files or MultiSync for a live-data receiver. Note whether the sender stops at the same point; inspect the receiving Status Page."
+        },
+        "why": "A repeatable failure at the same sequence or transition narrows the investigation; test only outside scheduled playback."
+      },
+      {
+        "what": "If fppd is unavailable after an upgrade, review upgrade logs before reinstalling.",
+        "where": {
+          "default": "FPP: Content Setup → File Manager → Logs. Read relevant logs around the symptom. If the issue began after an upgrade, inspect its upgrade log if available. Do not use upgrade or restart controls during a show."
+        },
+        "why": "An incomplete upgrade is one possible cause, not a confirmed diagnosis; preserve configuration and avoid reinstalling or restarting during a show."
+      }
     ],
     "Cannot upload from xLights": [
-      "Confirm the computer and FPP can communicate. Opening the intended native FPP page from the xLights computer helps distinguish basic connectivity from upload-specific failure.",
-      "Verify FPP Connect target address and credentials. This checks that xLights is addressing the intended device with authorized access; do not disable security to bypass an error.",
-      "Check storage availability and file permissions using native FPP diagnostics. Insufficient space or denied access can prevent uploads even when connectivity works; verify the actual error before deleting files or changing permissions."
+      {
+        "what": "Confirm the computer and FPP can communicate.",
+        "where": {
+          "default": "From the computer running xLights, open the intended FPP address in its browser. On that FPP, Status/Control → Status Page; check that it is the intended device."
+        },
+        "why": "Opening the intended native FPP page from the xLights computer helps distinguish basic connectivity from upload-specific failure."
+      },
+      {
+        "what": "Verify FPP Connect target address and credentials.",
+        "where": {
+          "default": "xLights: Tools → FPP Connect. Inspect the intended device, which upload option failed, and the actual error. Do not start a new upload just to inspect the selection."
+        },
+        "why": "This checks that xLights is addressing the intended device with authorized access; do not disable security to bypass an error."
+      },
+      {
+        "what": "Check storage availability and file permissions using native FPP diagnostics.",
+        "where": {
+          "default": "FPP: Status/Control → FPP Settings → Storage, if shown; inspect available storage without changing or expanding it. FPP: Content Setup → File Manager → Logs. Read relevant logs around the symptom. Compare the upload error with storage and authorized access; do not modify permissions or delete files solely to make this check pass."
+        },
+        "why": "Insufficient space or denied access can prevent uploads even when connectivity works; verify the actual error before deleting files or changing permissions."
+      }
     ],
     "Only part of a prop lights": [
-      "Compare physical pixel counts with configured port counts, including preceding props. A mismatch can shift or truncate data; verify physical model placement before changing the configured count.",
-      "Check for swapped models, incorrect start channels and receiver settings. These can direct data to the wrong physical pixels; compare against xLights and the actual wiring before editing.",
-      "With power off, inspect wiring; use a pixel tester to isolate the prop. Disconnect it from the controller before connecting a compatible tester and use the correct voltage. A successful isolated test narrows the problem to the installed path or configuration, but does not prove either is faulty."
+      {
+        "what": "Compare physical pixel counts with configured port counts, including preceding props.",
+        "where": {
+          "default": "Identify the controller and actual physical port first. Use that controller’s output configuration. xLights: Layout → select the affected model; inspect its controller, port, chaining and start channels as applicable.",
+          "pixel": "FPP: Input/Output Setup → Channel Outputs → the pixel-string tab, if available (hardware-specific name). Locate the affected port and its saved data pixel count; exclude null pixels when comparing.",
+          "network": "Open the actual external controller’s own configuration; inspect its affected port’s saved data pixel count. A local FPP pixel count does not describe that controller."
+        },
+        "why": "A mismatch can shift or truncate data; verify physical model placement before changing the configured count."
+      },
+      {
+        "what": "Check for swapped models, incorrect start channels and receiver settings.",
+        "where": {
+          "default": "xLights: Layout → select the affected model; inspect its controller, port, chaining and start channels as applicable. Compare with the actual controller’s saved port settings and physical model order before editing.",
+          "pixel": "xLights: Layout → select the affected model; inspect its controller, port, chaining and start channels as applicable. FPP: Input/Output Setup → Channel Outputs → the pixel-string tab, if available (its name is hardware-specific). Compare the same port’s saved order, start channels and applicable receiver settings.",
+          "network": "xLights: Layout → select the affected model; inspect its controller, port, chaining and start channels as applicable. Open the actual external controller’s own configuration; use its model-specific output/receiver page. Do not interpret this FPP’s local pixel counts as that controller’s counts. Compare model order and start channels there."
+        },
+        "why": "These can direct data to the wrong physical pixels; compare against xLights and the actual wiring before editing."
+      },
+      {
+        "what": "With power off, inspect wiring; use a pixel tester to isolate the prop. Disconnect it from the controller before connecting a compatible tester and use the correct voltage.",
+        "where": {
+          "default": "At the affected port and prop. With power off, trace the wiring and identify the prop’s input end."
+        },
+        "why": "A successful isolated test narrows the problem to the installed path or configuration, but does not prove either is faulty."
+      }
     ]
   },
   "diagnostics": {
