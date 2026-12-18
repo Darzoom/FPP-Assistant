@@ -242,6 +242,49 @@ for(const [symptom,steps] of workflowExpectations){
  });
 }
 
+const contextKnowledge=require('../knowledge/workflows.json');
+const {resolveWorkflow,workflowText}=require('../discovery');
+for(const [symptom,profile] of Object.entries(contextKnowledge.diagnostics)){
+ for(const option of profile.options.filter(o=>o.guidance!=='default')){
+  test('selected context coherent guidance: '+symptom+' / '+option.guidance,async({page})=>{
+   const expected=resolveWorkflow(contextKnowledge,symptom,option),text=expected.map(workflowText);
+   // Verify the native path and its report, then the caller-only path and report.
+   const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push(r.method());});
+   await scenario(page,'pixelConfig');await focusSymptom(page,symptom,option.label);
+   const native=page.locator('#as-native-step');
+   async function checkStep(panel,i){
+    await expect(panel).toContainText('Suggested check '+(i+1)+' of '+expected.length);
+    const rows=panel.locator('.as-current-check p');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toHaveText(expected[i].what);
+    await expect(rows.nth(1)).toHaveText(expected[i].where);
+    await expect(rows.nth(2)).toHaveText(expected[i].why);
+   }
+   await checkStep(native,0);
+   const support=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report',exact:true}).click();
+   const report=JSON.parse(await fs.readFile(await (await support).path(),'utf8'));
+   expect(report.recommendations).toEqual(text);
+   expect(report.userReportedVerification).toBe('Not tested / unsafe to test');
+   const before=requests.length;expect(before).toBeGreaterThan(0);
+   await page.locator('#as-helper').click();
+   await page.getByRole('button',{name:'Guide a caller verbally',exact:true}).click();
+   await chooseObservedStage(page,symptom);await page.getByRole('button',{name:symptom,exact:true}).click();
+   await page.getByRole('button',{name:option.label,exact:true}).click();
+   const verbal=page.locator('#as-verbal-step');
+   for(let i=0;i<expected.length;i++){
+    await checkStep(verbal,i);
+    if(i<expected.length-1)await page.getByRole('button',{name:'Still having problems — next check',exact:true}).click();
+   }
+   await expect(page.getByRole('button',{name:'Still having problems — next check',exact:true})).toBeHidden();
+   const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download caller observations',exact:true}).click();
+   const caller=JSON.parse(await fs.readFile(await (await pending).path(),'utf8'));
+   expect(caller.observations.map(o=>o.check)).toEqual(text);
+   expect(caller.observations.map(o=>o.result)).toEqual(Array(text.length).fill('Not checked or not established'));
+   expect(caller.userReportedVerification).toBe('Not tested / unsafe to test');
+   expect(requests.length).toBe(before);expect(requests.every(method=>method==='GET')).toBe(true);
+  });
+ }
+}
 for(const data of [null,{schemaVersion:99,workflows:{}}]){
  test('invalid local knowledge fails safely '+JSON.stringify(data),async({page})=>{
  await page.route('**/knowledge.js',route=>route.fulfill({contentType:'text/javascript',body:'window.AssistantKnowledge='+JSON.stringify(data)+';'}));

@@ -458,20 +458,36 @@ function validSymptomOption(o){
  const str=v=>typeof v==='string'&&v.trim().length>0;
  return !!o&&str(o.label)&&Object.hasOwn(symptomRole,o.role)&&['pixel','network','sync','unknown'].includes(o.path)&&Array.isArray(o.checks)&&o.checks.length>0&&new Set(o.checks).size===o.checks.length&&o.checks.every(k=>evidenceKeys.includes(k))&&str(o.next)&&str(o.verify);
 }
-// Versioned structured guidance; render and export from one maintained rule.
+// One structured plan is selected from the operator's stated context. Known
+// contexts cannot silently fall back to generic instructions. A profile may
+// reuse a complete default check by zero-based index rather than copy its text.
+function validGuidedCheck(step){
+ const str=v=>typeof v==='string'&&v.trim().length>0;
+ return !!step&&typeof step==='object'&&!Array.isArray(step)&&Object.keys(step).length===3&&str(step.what)&&str(step.where)&&str(step.why);
+}
+function resolveWorkflow(knowledge,symptom,option){
+ const plan=knowledge?.workflows?.[symptom],key=option?.guidance;
+ if(!plan||!Array.isArray(plan.default)||typeof key!=='string')return [];
+ const selected=key==='default'?plan.default:Object.hasOwn(plan.profiles||{},key)?plan.profiles[key]:null;
+ if(!Array.isArray(selected)||!selected.length)return [];
+ const steps=selected.map(step=>Number.isSafeInteger(step)&&step>=0?plan.default[step]:step);
+ return steps.every(validGuidedCheck)?steps:[];
+}
 function validWorkflowKnowledge(knowledge,symptoms){
- const workflows=knowledge?.workflows,str=v=>typeof v==='string'&&v.trim().length>0;
- const paths=['default','pixel','network','sync','stream'];
- return knowledge?.schemaVersion===4&&!!workflows&&typeof workflows==='object'&&!Array.isArray(workflows)&&Object.keys(workflows).length===symptoms.length&&symptoms.every(k=>{
-  const steps=workflows[k];
-  return Array.isArray(steps)&&steps.length>0&&steps.every(step=>step&&typeof step==='object'&&!Array.isArray(step)&&Object.keys(step).length===3&&str(step.what)&&str(step.why)&&step.where&&typeof step.where==='object'&&!Array.isArray(step.where)&&Object.hasOwn(step.where,'default')&&Object.entries(step.where).every(([path,value])=>paths.includes(path)&&str(value)));
+ const workflows=knowledge?.workflows,object=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+ return knowledge?.schemaVersion===5&&object(workflows)&&Object.keys(workflows).length===symptoms.length&&symptoms.every(symptom=>{
+  const plan=workflows[symptom],options=knowledge.diagnostics?.[symptom]?.options;
+  if(!object(plan)||Object.keys(plan).length!==2||!Array.isArray(plan.default)||!plan.default.length||!plan.default.every(validGuidedCheck)||!object(plan.profiles)||!Array.isArray(options)||!options.length)return false;
+  const keys=options.map(o=>o?.guidance);
+  if(!keys.every(k=>typeof k==='string'&&/^[a-z][a-z0-9-]*$/.test(k))||new Set(keys).size!==keys.length||!options.every(o=>(o.label==='Not sure')===(o.guidance==='default')))return false;
+  if(Object.keys(plan.profiles).length!==keys.length-1||!keys.filter(k=>k!=='default').every(k=>Object.hasOwn(plan.profiles,k)))return false;
+  return options.every(o=>{
+   const steps=resolveWorkflow(knowledge,symptom,o);
+   return steps.length>0&&new Set(steps.map(workflowText)).size===steps.length;
+  });
  });
 }
-function workflowText(step){return step.what+' '+step.why;}
-function workflowLocation(step,option){
- const path=option.role==='stream'?'stream':option.path;
- return step.where[path]||step.where.default;
-}
+function workflowText(step){return step.what+' Where to check: '+step.where+' Why it matters: '+step.why;}
 function validDiagnosticKnowledge(knowledge,symptoms){
  const profiles=knowledge?.diagnostics;
  return !!profiles&&typeof profiles==='object'&&!Array.isArray(profiles)&&Object.keys(profiles).length===symptoms.length&&symptoms.every(k=>{
@@ -607,5 +623,5 @@ function normalizeResponse(r,path){
  if(validators[path]&&!validators[path](d))return {data:null,result:'Unsupported endpoint response format'};
  return {data:d,result:'JSON response received; configuration not yet validated'};
 }
-const api={validWorkflowKnowledge,workflowText,workflowLocation,validTriageKnowledge,handoffOptions,handoffRecord,validDiagnosticKnowledge,symptomComparison,affectedPortComparison,setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
+const api={validWorkflowKnowledge,workflowText,resolveWorkflow,validTriageKnowledge,handoffOptions,handoffRecord,validDiagnosticKnowledge,symptomComparison,affectedPortComparison,setupComparison,FPP_READS,allowedRead,normalizeResponse,analyze,devices,diagnose,routing,configuration,syncRoles,outputChecks,targetChecks,protocolChecks,pixelChecks,selectPixels,portDetails,comparePixels,compareControllerAddresses,controllerGuidance,capeKeys,capeCapabilities,configuredCape,compareCape,resolveCapability,matchCapability,capabilityReview};if(typeof module!=='undefined')module.exports=api;else g.AssistantDiscovery=api;
 })(globalThis);

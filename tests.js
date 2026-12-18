@@ -333,29 +333,50 @@ const {validDiagnosticKnowledge,symptomComparison,affectedPortComparison}=requir
 const knowledge=require('./knowledge/workflows.json');
 const allSymptoms=Object.keys(knowledge.workflows);
 assert(validDiagnosticKnowledge(knowledge,allSymptoms));
-const {validWorkflowKnowledge,workflowText,workflowLocation}=require('./discovery');
+const {validWorkflowKnowledge,workflowText,resolveWorkflow}=require('./discovery');
 assert(validWorkflowKnowledge(knowledge,allSymptoms));
-assert.equal(Object.values(knowledge.workflows).flat().length,22);
-for(const [symptom,steps] of Object.entries(knowledge.workflows)){
- for(const step of steps){
-  assert.equal(workflowText(step),step.what+' '+step.why);
-  for(const option of knowledge.diagnostics[symptom].options)assert(workflowLocation(step,option).trim().length>0);
+assert.equal(Object.values(knowledge.workflows).flatMap(p=>p.default).length,22);
+let contextCount=0;
+for(const [symptom,profile] of Object.entries(knowledge.diagnostics)){
+ for(const option of profile.options){
+  const steps=resolveWorkflow(knowledge,symptom,option);contextCount++;
+  assert(steps.length>0);
+  assert.equal(new Set(steps.map(workflowText)).size,steps.length);
+  for(const step of steps){
+   assert(step.what.trim()&&step.where.trim()&&step.why.trim());
+   assert.equal(workflowText(step),step.what+' Where to check: '+step.where+' Why it matters: '+step.why);
+  }
+  if(option.guidance==='default')assert.deepEqual(steps,knowledge.workflows[symptom].default);
  }
 }
-const partialCheck=knowledge.workflows['Only part of a prop lights'][0];
-assert.match(workflowLocation(partialCheck,{path:'pixel',role:'unknown'}),/Input\/Output Setup → Channel Outputs/);
-assert.match(workflowLocation(partialCheck,{path:'network',role:'unknown'}),/actual external controller/);
-const remoteCheck=knowledge.workflows['My remotes do not play'][1];
-assert.match(workflowLocation(remoteCheck,{path:'sync',role:'coordinator'}),/MultiSync/);
-assert.match(workflowLocation(remoteCheck,{path:'network',role:'stream'}),/Channel Inputs/);
+assert.equal(contextCount,27);
+const plan=(symptom,key)=>resolveWorkflow(knowledge,symptom,knowledge.diagnostics[symptom].options.find(o=>o.guidance===key));
+const partialCheck=plan('Only part of a prop lights','pixel')[0];
+assert.match(partialCheck.where,/Input\/Output Setup → Channel Outputs/);
+assert.match(plan('Only part of a prop lights','network')[0].where,/actual external controller/);
+assert.match(plan('My remotes do not play','player')[1].where,/MultiSync/);
+const streamed=plan('My remotes do not play','stream');
+assert.match(streamed[0].what,/sending device/);
+assert.match(streamed[0].why,/live stream/);
+assert.match(streamed[1].where,/Channel Inputs/);
+assert.match(streamed[2].what,/incoming lighting data produces the expected output/);
+assert(!streamed.map(workflowText).join(' ').match(/MultiSync|matching FSEQ|Player\/Remote|local sequence files/i));
+assert.match(plan('Music is missing','other')[0].what,/Do not change audio settings on this silent FPP/);
+assert.match(plan('Cannot upload from xLights','configuration')[1].what,/configuration upload/);
+assert.match(plan('Cannot upload from xLights','files')[1].what,/sequence\/media transfer/);
+assert.equal(resolveWorkflow(knowledge,'My remotes do not play',{guidance:'missing'}).length,0);
 for(const change of [
- k=>k.schemaVersion=3,
- k=>delete k.workflows['Music is missing'][0].where.default,
- k=>k.workflows['Music is missing'][0].what=' ',
- k=>k.workflows['Music is missing'][0].where.extra='unexpected',
- k=>k.workflows['Music is missing'][0].why=123
+ k=>k.schemaVersion=4,
+ k=>delete k.workflows['Music is missing'].profiles.other,
+ k=>k.workflows['Music is missing'].default[0].what=' ',
+ k=>k.workflows['Music is missing'].profiles.local[0].why=123,
+ k=>k.workflows['Music is missing'].profiles.local[0]=999,
+ k=>k.workflows['Music is missing'].profiles.local[0]=-1,
+ k=>k.workflows['Music is missing'].profiles.local[0]=k.workflows['Music is missing'].profiles.local[1],
+ k=>k.diagnostics['Music is missing'].options[0].guidance='default',
+ k=>k.diagnostics['Music is missing'].options[0].guidance='missing'
 ]){const bad=structuredClone(knowledge);change(bad);assert(!validWorkflowKnowledge(bad,allSymptoms));}
-console.log('Structured guidance, context routing and fail-closed validation passed');
+console.log('All 27 selected-context plans, shared references and fail-closed validation passed');
 for(const [symptom,profile] of Object.entries(knowledge.diagnostics)){
  for(const option of profile.options){
   const evidence=symptomComparison({},option);
