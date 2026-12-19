@@ -20,6 +20,7 @@
 #fpp-assistant .as-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 #fpp-assistant .as-actions button{text-align:left;padding:18px}
 #fpp-assistant .as-actions small{display:block;margin-top:4px}
+#fpp-assistant .as-actions .as-primary small{color:#fff}
 #fpp-assistant #as-work button{margin:4px 6px 4px 0}
 #fpp-assistant #as-work details{background:#182a40;border:1px solid #34465c;border-radius:8px;padding:14px;margin:14px 0}
 #fpp-assistant summary{cursor:pointer;font-weight:600}
@@ -46,7 +47,9 @@
 #fpp-assistant .as-stage-choice small{display:block;margin-top:6px;color:#a9bdd3;font-weight:normal}
 #fpp-assistant #as-triage{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 #fpp-assistant #as-work details label{display:block;margin:10px 0}
-#fpp-assistant .as-current-check h5{margin:12px 0 4px;font-size:15px;color:#93c5fd}\n#fpp-assistant .as-current-check p{margin:0 0 8px}\n#fpp-assistant .as-quick-verification{border-top:1px solid #456078;margin-top:16px;padding-top:8px}
+#fpp-assistant .as-current-check h5{margin:12px 0 4px;font-size:15px;color:#93c5fd}
+#fpp-assistant .as-current-check p{margin:0 0 8px}
+#fpp-assistant .as-quick-verification{border-top:1px solid #456078;margin-top:16px;padding-top:8px}
 #fpp-assistant .as-case-closure{margin-top:16px;padding:16px;border:1px solid #34465c;border-radius:10px;background:#182a40}
 #fpp-assistant .as-case-closure h4{margin-top:0}
 #fpp-assistant .as-case-details select{display:block;width:100%;margin-top:4px}
@@ -66,10 +69,12 @@
 <div id="fpp-assistant">
 <header class="as-brand"><span class="as-logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></span><div><strong>FPP Assistant</strong><small>Show configuration &amp; diagnostics</small></div><small class="as-version">Development preview</small></header>
 <nav class="as-nav" aria-label="Assistant workflows"><button id="as-overview" type="button" aria-pressed="true">Overview</button><button id="as-setup" type="button" aria-pressed="false">Setup</button><button id="as-trouble" type="button" aria-pressed="false">Diagnostics</button><button id="as-helper" type="button" aria-pressed="false">Helper</button></nav>
-<section id="as-home"><h2>Show overview</h2><p class="as-muted">Your configuration at a glance. Run a read-only check to populate this dashboard.</p>
+<section id="as-home"><h2>What would you like to do?</h2>
+<div class="as-actions"><button type="button" id="as-home-setup">Set up my FPP<small>Step-by-step guided setup</small></button><button type="button" id="as-home-trouble" class="as-primary">Fix a show problem<small>Find the next thing to check</small></button><button id="as-primary" type="button">Check my configuration<small>Read-only review of this FPP</small></button></div>
+<h3>Show overview</h3><p class="as-muted">Your current configuration findings appear here after a check.</p>
 <div class="as-status" aria-live="polite"><article><small>FPP Player</small><strong id="as-status-player">Not checked</strong><small>Reported daemon status</small></article><article><small>Network</small><strong id="as-status-network">Not checked</strong><small>Reported interfaces</small></article><article><small>Reported devices</small><strong id="as-status-devices">Not checked</strong><small>Inventory, not reachability</small></article><article><small>Configuration</small><strong id="as-status-config">Not checked</strong><small>Review findings</small></article></div>
-<section class="as-panel"><h3>Configuration findings</h3><div id="as-summary" aria-live="polite"><p>No diagnostic checks have been run.</p></div><button id="as-primary" class="as-primary" type="button">Run read-only checks</button></section>
-<div class="as-actions"><button type="button" id="as-home-setup">Guided setup<small>Configure your show</small></button><button type="button" id="as-discover">Discover my equipment<small>Network and reported devices</small></button><button type="button" id="as-home-helper">Zoom Room Helper<small>Assist another hobbyist</small></button></div></section>
+<section class="as-panel"><h3>Configuration findings</h3><div id="as-summary" aria-live="polite"><p>No diagnostic checks have been run.</p></div></section>
+<div class="as-actions"><button type="button" id="as-discover">Discover my equipment<small>Network and reported devices</small></button><button type="button" id="as-home-helper">Zoom Room Helper<small>Assist another hobbyist</small></button></div></section>
 <section id="as-work" aria-label="Workflow workspace"></section>
 <footer class="as-footer">Read-only diagnostics &middot; Local troubleshooting knowledge &middot; No settings changed</footer></div>
 <script>

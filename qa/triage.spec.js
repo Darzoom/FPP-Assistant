@@ -47,6 +47,8 @@ test('FIELD-05 delayed or intermittent prop starts with stage comparison, not a 
  await stage(page,'physical');
  await page.getByRole('button',{name:'Lights start late, run intermittently or are out of sync',exact:true}).click();
  await expect(page.locator('#as-work')).toContainText('correct preview does not prove the rendered file');
+ await expect(page.getByLabel('When does the problem occur?',{exact:true})).toBeHidden();
+ await page.getByText('Add when the problem occurs (optional)',{exact:true}).click();
  await page.getByLabel('When does the problem occur?',{exact:true}).selectOption({label:'At the same sequence, transition or show time'});
  await expect(page.locator('#as-work')).toContainText('Compare the same sequence or transition with a working one');
  const r=await report(page,'Download manual guidance report');
@@ -177,4 +179,56 @@ test('cause cannot become confirmed merely because retest appears successful',as
  const r=await report(page,'Download support report');
  expect(r.reportedHandoff.causeStatus).toBe('Confirmation details not established');
  expect(r.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
+});
+
+test('candidate home offers direct beginner goals without automatic API reads',async({page})=>{
+ const requests=track(page);
+ await expect(page.getByRole('heading',{name:'What would you like to do?'})).toBeVisible();
+ for(const id of ['as-home-setup','as-home-trouble','as-primary','as-home-helper','as-discover'])await expect(page.locator('#'+id)).toBeVisible();
+ await page.locator('#as-home-setup').click();
+ await expect(page.getByRole('heading',{name:/What should this FPP device do/})).toBeVisible();
+ await page.locator('#as-overview').click();await page.locator('#as-home-trouble').click();
+ await expect(page.getByRole('heading',{name:'Where are you seeing the problem?'})).toBeVisible();
+ await page.locator('#as-overview').click();await page.locator('#as-home-helper').click();
+ await expect(page.getByRole('button',{name:'Guide a caller verbally',exact:true})).toBeVisible();
+ expect(requests).toEqual([]);
+ await page.locator('#as-overview').click();await page.locator('#as-primary').click();
+ await expect(page.locator('#as-device-findings')).toBeVisible();
+ expect(requests.length).toBeGreaterThan(0);expect(requests.every(r=>r.method==='GET')).toBe(true);
+});
+for(const [stageId,id] of [['physical','timing'],['service','access'],['xlights','desktop'],['unsure','mixed']]){
+ test('candidate manual '+id+' reveals one check, preserves complete export and stays read-free',async({page})=>{
+  const requests=track(page),manual=knowledge.triage.manual[id];
+  await page.locator('#as-home-trouble').click();await stage(page,stageId);
+  if(knowledge.triage.stages.find(s=>s.id===stageId).symptoms.length)await page.getByRole('button',{name:manual.label,exact:true}).click();
+  const panel=page.locator('#as-manual-step'),current=panel.locator('.as-current-check'),reference=panel.locator('details').filter({hasText:'All manual checks (optional reference)'});
+  await expect(current.locator('p')).toHaveText(manual.steps[0]);
+  await expect(reference.locator('li').first()).toBeHidden();
+  await expect(panel.getByRole('button',{name:'Previous',exact:true})).toBeHidden();
+  let r=await report(page,'Download manual guidance report');
+  expect(r.checks).toEqual(manual.steps);expect(r.userReportedVerification).toBe('Not tested / unsafe to test');
+  await panel.getByRole('button',{name:'Problem solved — verified',exact:true}).click();
+  r=await report(page,'Download manual guidance report');
+  expect(r.userReportedVerification).toBe('Original symptom no longer occurs in a controlled test');
+  // Synthetic retest; continuing invalidates the prior reported outcome.
+  for(let i=1;i<manual.steps.length;i++){
+   await panel.getByRole('button',{name:'Still having problems — next check',exact:true}).click();
+   await expect(current.locator('p')).toHaveText(manual.steps[i]);
+  }
+  await expect(panel.getByRole('button',{name:'Still having problems — next check',exact:true})).toBeHidden();
+  r=await report(page,'Download manual guidance report');
+  expect(r.checks).toEqual(manual.steps);expect(r.userReportedVerification).toBe('Not tested / unsafe to test');
+  await reference.locator('summary').click();await expect(reference.locator('li')).toHaveText(manual.steps);
+  await expect(reference.locator('li').first()).toBeVisible();
+  await panel.getByRole('button',{name:'Previous',exact:true}).click();
+  await expect(current.locator('p')).toHaveText(manual.steps[manual.steps.length-2]);
+  await expect(reference.locator('li').first()).toBeHidden();
+  expect(requests).toEqual([]);
+ });
+}
+test('candidate retains full manual list for verbal Helper with no FPP reads',async({page})=>{
+ const requests=track(page);await page.locator('#as-home-helper').click();await page.getByRole('button',{name:'Guide a caller verbally',exact:true}).click();await stage(page,'unsure');
+ const list=page.locator('#as-work > ol li');await expect(list).toHaveText(knowledge.triage.manual.mixed.steps);
+ for(const li of await list.all())await expect(li).toBeVisible();
+ const r=await report(page,'Download manual guidance report');expect(r.source).toContain('Caller-reported');expect(r.checks).toEqual(knowledge.triage.manual.mixed.steps);expect(requests).toEqual([]);
 });

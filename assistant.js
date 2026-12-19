@@ -115,11 +115,20 @@ function manualTriage(stageId,id,verbal){
  if(!stage||!stage.manual.includes(id)||!manual){showTriage(verbal);return;}
  el('h3',manual.label);el('p','Observed stage: '+stage.label);el('p',manual.description);
  el('p','Manual guidance only — no FPP API reads will run. No root cause is established.');
- const list=el('ol','');manual.steps.forEach(step=>el('li',step,list));
+ if(!verbal)el('p','Do not change settings or bypass security just to complete a check.');
  let pattern=null,outcome=outcomeChoices[0],handoff=AssistantDiscovery.handoffRecord(),resetOutcome=()=>{},resetManualHandoff=()=>{};
- if(id==='timing'||id==='mixed')patternControl(root,null,value=>{pattern=value;resetOutcome();resetManualHandoff();});
- const actionArea=el('section','');actionArea.className='as-panel';resetManualHandoff=handoffControl(actionArea,value=>{handoff=value;resetOutcome();});
- resetOutcome=verificationControl(root,manual.verify,value=>{outcome=value;});
+ if(verbal){
+  const list=el('ol','');manual.steps.forEach(step=>el('li',step,list));
+ }else{
+  resetOutcome=guidedChecks(root,manual.steps,manual,{id:'as-manual-step',manual:true,onOutcome:value=>{outcome=value;},onNavigate:()=>resetOutcome('Troubleshooting continued')});
+ }
+ if(id==='timing'||id==='mixed'){
+  const container=verbal?root:el('details','',root);
+  if(!verbal)el('summary','Add when the problem occurs (optional)',container);
+  patternControl(container,null,value=>{pattern=value;resetOutcome();resetManualHandoff();});
+ }
+ const actionArea=el('section','');actionArea.className='as-panel';resetManualHandoff=handoffControl(actionArea,value=>{handoff=value;resetOutcome();},{showDefaultStatus:verbal});
+ if(verbal)resetOutcome=verificationControl(root,manual.verify,value=>{outcome=value;});
  button('Download manual guidance report',()=>downloadJson({symptom:manual.label,observedStage:stage.label,failurePattern:pattern?.label||'Not recorded',source:verbal?'Caller-reported manual guidance; no FPP API reads':'User-reported manual guidance; no FPP API reads',checks:manual.steps,reportedHandoff:handoff,userReportedVerification:outcome,limitations:'Guidance only; no automated diagnosis, root cause confirmation or actual device test.'},'fpp-assistant-manual-guidance.json'));
  el('h4','If you identify a more specific stage');
  const choices=el('div','');choices.className='as-choices';
@@ -174,24 +183,33 @@ function handoffControl(parent,onChange,{expanded=false,showDefaultStatus=true}=
 }
 // One suggested check at a time. Navigation never establishes an observation or
 // requires case documentation; only explicit safe retests establish a reported outcome.
-function guidedChecks(parent,steps,option,{id,observe=null,onOutcome=()=>{},onRevise=()=>{},onNavigate=()=>{}}={}){
+function guidedChecks(parent,steps,option,{id,manual=false,observe=null,onOutcome=()=>{},onRevise=()=>{},onNavigate=()=>{}}={}){
  const panel=el('section','',parent);panel.className='as-panel';panel.id=id;
  const heading=el('h4','Start here',panel);
  let i=0;
  const counter=el('p','',panel);counter.className='as-step';counter.setAttribute('aria-live','polite');
  const check=el('div','',panel);check.className='as-current-check';
  el('h5','What to check',check);const what=el('p','',check);
- el('h5','Where to check',check);const where=el('p','',check);where.className='as-check-location';
- el('h5','Why it matters',check);const why=el('p','',check);
+ let where,why;
+ if(!manual){
+  el('h5','Where to check',check);where=el('p','',check);where.className='as-check-location';
+  el('h5','Why it matters',check);why=el('p','',check);
+ }
  let previous,next;
  const reset=verificationControl(panel,option.verify,onOutcome,{quick:true,addNavigation:actions=>{
   next=button('Still having problems — next check',()=>move(1),actions);next.classList.add('as-primary');
   previous=button('Previous',()=>move(-1),actions);
  }});
  const end=el('p','',panel);end.className='as-muted';
- const scopeDetails=el('details','',panel);el('summary','Guidance for your selected situation (optional)',scopeDetails);
- el('p',option.next,scopeDetails);
- el('small','FPP menu names are verified against version 10.6; menu availability and tab names can vary by hardware and version. If a page is absent, do not create or change settings just to find it.',scopeDetails);
+ const scopeDetails=el('details','',panel);
+ if(manual){
+  el('summary','All manual checks (optional reference)',scopeDetails);
+  const list=el('ol','',scopeDetails);steps.forEach(step=>el('li',step,list));
+ }else{
+  el('summary','Guidance for your selected situation (optional)',scopeDetails);
+  el('p',option.next,scopeDetails);
+  el('small','FPP menu names are verified against version 10.6; menu availability and tab names can vary by hardware and version. If a page is absent, do not create or change settings just to find it.',scopeDetails);
+ }
  const optional=observe?el('details','',panel):null;
  let observationButtons=[];
  if(optional){
@@ -205,7 +223,7 @@ function guidedChecks(parent,steps,option,{id,observe=null,onOutcome=()=>{},onRe
  function draw(){
   heading.textContent=i===0?'Start here':'Next suggested check';
   counter.textContent='Suggested check '+(i+1)+' of '+steps.length;
-  what.textContent=steps[i].what;where.textContent=steps[i].where;why.textContent=steps[i].why;
+  what.textContent=manual?steps[i]:steps[i].what;if(!manual){where.textContent=steps[i].where;why.textContent=steps[i].why;}
   previous.hidden=i===0;next.hidden=i===steps.length-1;
   end.textContent=i===steps.length-1?
    (observe?'No further suggested checks. If the problem remains, review the evidence with the caller and escalate if needed. Do not make unrelated changes.':'No further suggested checks. If the problem remains, review the evidence with a helper. Do not make unrelated changes.'):
@@ -615,6 +633,7 @@ function helper(){
 document.getElementById('as-overview').onclick=()=>{nextRun();root.replaceChildren();view('as-overview');};
 document.getElementById('as-primary').onclick=()=>diagnose('Configuration review');
 document.getElementById('as-home-setup').onclick=setup;
+document.getElementById('as-home-trouble').onclick=trouble;
 document.getElementById('as-home-helper').onclick=helper;
 view('as-overview');
 document.getElementById('as-helper').onclick=helper;
