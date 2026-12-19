@@ -65,7 +65,7 @@ function scopeReport(scope){return scope?{observedStage:scope.stageLabel,failure
 function showTriage(verbal=false){
  nextRun();root.replaceChildren();el('h3','Where are you seeing the problem?');
  if(!validKnowledge){knowledgeUnavailable();return;}
- el('p',verbal?'Ask the caller where the problem is observed. This is not a diagnosis. No local FPP checks will run.':'Select where the problem is observed, not where you assume the fault is. No FPP reads will run until you select a supported symptom and its intended context.');
+ el('p',verbal?'Ask the caller where the problem is observed. This is not a diagnosis. No local FPP checks will run.':'Choose where you notice the problem. Checks will not run until you choose what is affected.');
  const choices=el('div','');choices.className='as-choices';choices.id='as-triage';
  for(const stage of knowledge.triage.stages){
   const b=button(stage.label,()=>showStage(stage.id,verbal),choices);
@@ -94,7 +94,11 @@ function selectSymptomContext(symptom,verbal=false,stageId,previousPattern=null)
  el('h4',profile.question);
  el('p',verbal?'Ask the caller about intended behavior. No local FPP checks will run.':'Choose the intended behavior or affected device, not a guessed cause. Only continue if this page belongs to the intended FPP; your selection starts read-only checks here.');
  let pattern=null;
- if(['Music is missing','Show stops or freezes'].includes(symptom))patternControl(root,previousPattern,value=>{pattern=value;});
+ if(['Music is missing','Show stops or freezes'].includes(symptom)){
+  const patternArea=verbal?root:el('details','',root);
+  if(!verbal){el('summary','Add when the problem occurs (optional)',patternArea);patternArea.open=!!previousPattern&&previousPattern.label!==knowledge.triage.patterns[0].label;}
+  patternControl(patternArea,previousPattern,value=>{pattern=value;});
+ }
  const choices=el('div','');choices.className='as-choices';
  profile.options.forEach(option=>button(option.label,()=>{
   const scope={stageId,stageLabel:stage.label,pattern};verbal?verbalSteps(symptom,option,scope):diagnose(symptom,[],option,scope);
@@ -222,11 +226,21 @@ function renderComparison(section,rows){
  for(const row of [...rows].sort((a,b)=>order[a.state]-order[b.state])){
   const card=el('article','',cards);card.className='as-comparison-card';card.dataset.state=row.state;card.setAttribute('aria-label',row.label);
   const state=el('strong',row.state,card);state.className='as-comparison-state';
-  el('h5',row.label,card);el('p','Intended: '+row.intended,card);el('p','Reported: '+row.observed,card);
-  el('p',row.reason,card);
-  const details=el('details','',card);el('summary','Next check and verification',details);
-  el('p','Next step: '+row.next,details);el('p','Verify: '+row.verify,details);el('small','Source: '+row.source,details);
-  if(row.state==='Review'||row.label==='Symptom verification')details.open=true;
+  el('h5',row.label,card);
+  // Keep every meaningful comparison visible. Defer supporting fields rather
+  // than hiding review/unknown findings or requiring a separate results mode.
+  const attention=row.state==='Review'||row.state==='Unknown';
+  el('p',row.reason,card).className='as-comparison-reason';
+  if(row.state==='Review'){
+   el('p','Intended: '+row.intended,card).className='as-comparison-reported';
+   el('p','Reported: '+row.observed,card).className='as-comparison-reported';
+  }else if(!attention)el('p','Reported: '+row.observed,card).className='as-comparison-reported';
+  if(attention)el('p','Next step: '+row.next,card).className='as-comparison-next';
+  const details=el('details','',card);details.className='as-comparison-evidence';el('summary','Evidence and verification',details);
+  if(row.state!=='Review')el('p','Intended: '+row.intended,details);
+  if(row.state==='Unknown')el('p','Reported: '+row.observed,details);
+  if(!attention)el('p','Next step: '+row.next,details);
+  el('p','Verify: '+row.verify,details);el('small','Source: '+row.source,details);
  }
 }
 function renderAffectedPort(parent,snapshot,onChange){
@@ -250,7 +264,7 @@ function renderAffectedPort(parent,snapshot,onChange){
  select.onchange=()=>{count.value='';confirm.checked=false;compare();};
  count.oninput=()=>{confirm.checked=false;compare();};confirm.onchange=compare;
 }
-async function diagnose(symptom,answers=[],diagnosticOption=null,scope=null){const dashboard=symptom==='Configuration review';if(dashboard)view('as-trouble');const run=nextRun();root.replaceChildren();el('h3',symptom);const steps=diagnosticOption?guidanceFor(symptom,diagnosticOption):[];const recommendations=steps.map(AssistantDiscovery.workflowText);const list=el('ul','');(recommendations.length?recommendations:['Review the recommended setup against the existing configuration.']).forEach(s=>el('li',s,list));const progress=el('p','Checking this device in small batches. No settings will be changed.');
+async function diagnose(symptom,answers=[],diagnosticOption=null,scope=null){const dashboard=symptom==='Configuration review';if(dashboard)view('as-trouble');const run=nextRun();root.replaceChildren();el('h3',symptom);const steps=diagnosticOption?guidanceFor(symptom,diagnosticOption):[];const recommendations=steps.map(AssistantDiscovery.workflowText);const list=document.createElement('ul');recommendations.forEach(s=>el('li',s,list));const progress=el('p','Checking this device in small batches. No settings will be changed.');
 const technical=el('details','');el('summary','Show technical details',technical);destination=technical;
 el('h4','Read-only API availability checks');const started=performance.now();const endpoints=FPP_READS;const rows=endpoints.map(([name])=>el('p',name+': checking…'));const results=new Array(endpoints.length);
 async function check(i){const began=performance.now();const [name,path]=endpoints[i];const {result,data}=normalizeResponse(await request(path),path);if(run===generation)rows[i].textContent=name+': '+result;results[i]={name,result,data,elapsedMs:Math.round(performance.now()-began)};}
@@ -297,57 +311,42 @@ if(dashboard){
 const unavailable=results.filter(r=>r.data===null&&!r.result.startsWith('Not checked:'));
 progress.textContent='Checks complete. These results are from this device only; they do not establish a root cause.';
 const overview=el('div','',root);overview.className='as-results';root.insertBefore(overview,technical);
+let findingsArea=diagnosticOption?null:el('section','',overview);
 if(intentComparison){
  const section=el('section','',overview);section.id='as-setup-comparison';
  el('h4','Your intent vs. FPP reported configuration',section);
- el('p','Consistent means only that the supported field agrees with your answer. Observed means the setting or record was reported, not that it is correct. Review needs investigation; Unknown needs more evidence.',section);
+ el('p','Review: investigate. Unknown: more evidence needed. Observed: reported, not verified. Consistent: the supported comparison agrees with your answer.',section);
  renderComparison(section,intentComparison);
  button('Revise intended setup',setup,section);
 }
 if(symptomEvidence){
  const section=el('section','',overview);section.id='as-symptom-evidence';
  el('p','Observed stage: '+(scope?.stageLabel||'Not recorded'),section);el('p','Selected context: '+diagnosticOption.label,section);
- if(scope?.pattern){el('p','Reported occurrence: '+scope.pattern.label,section);el('p',scope.pattern.guidance,section);}
+ if(scope?.pattern&&scope.pattern.label!==knowledge.triage.patterns[0].label){el('p','Reported occurrence: '+scope.pattern.label,section);el('p',scope.pattern.guidance,section);}
  resetVerification=guidedChecks(section,steps,diagnosticOption,{id:'as-native-step',onOutcome:value=>{symptomOutcome=value;},onNavigate:()=>{resetVerification('Troubleshooting continued');}});
  reportArea=el('div','',section);reportArea.className='as-report-ready';
  el('p','Optional: download a redacted report at any point, even if the problem is unresolved. No additional entries are required.',reportArea);
- resetHandoff=handoffControl(section,value=>{reportedHandoff=value;resetVerification('Cause or action details changed');},{showDefaultStatus:false});
- el('h4','Compare intended behavior with FPP evidence',section);
- el('p','Review findings are discrepancies to investigate. Observed means reported, not verified. Unknown requires more evidence. Consistent means only that the supported comparison agrees.',section);
- renderComparison(section,symptomEvidence);
  if(symptom==='Only part of a prop lights'&&diagnosticOption.path==='pixel')renderAffectedPort(section,snapshot,value=>{portEvidence=value;resetVerification();resetHandoff();});
+ // The suggested check stays first. Put all actionable device findings before
+ // the more detailed symptom comparison and optional case documentation.
+ findingsArea=el('section','',section);
+ el('h4','Compare intended behavior with FPP evidence',section);
+ el('p','Review: investigate. Unknown: more evidence needed. Observed: reported, not verified. Consistent: the supported comparison agrees.',section);
+ renderComparison(section,symptomEvidence);
+ resetHandoff=handoffControl(section,value=>{reportedHandoff=value;resetVerification('Cause or action details changed');},{showDefaultStatus:false});
  button('Revise symptom context',()=>selectSymptomContext(symptom,false,scope?.stageId,scope?.pattern),section);
  button('Change observed stage',()=>showTriage(false),section);
  const reference=el('details','',section);el('summary','All troubleshooting checks (optional reference)',reference);reference.appendChild(list);
 }
-if(unavailable.length){
- el('h4','Some information could not be read',overview);
- el('p',unavailable.length+' requested checks did not return supported data. Available findings are still shown below. An unavailable check does not prove a configuration fault.',overview);
- const guidance=[
-  [/^Unavailable: HTTP (401|403)$/,'Access was denied. Confirm you can open the corresponding native FPP page with your existing authorized login. Do not disable security settings.'],
-  [/^Unavailable: HTTP 404$/,'A requested resource was not found. Some output configurations may not exist on this device; check whether the output type is actually needed before creating anything.'],
-  [/^Unavailable: HTTP 429$/,'FPP reported too many requests. Allow it to recover before retrying; do not repeatedly press Retry.'],
-  [/^Unavailable: HTTP 5[0-9]{2}$/,'FPP returned a server error. Check whether the native FPP page responds and review status or logs when safe. This does not establish that the playback daemon has stopped.'],
-  [/^Unavailable: Timeout, network or JSON error$/,'A request did not complete or returned unreadable data. Confirm the native FPP page responds before retrying. This alone does not establish a network fault.'],
-  [/^(Unsupported endpoint response format|Unrecognized or error response)$/,'The response format could not be interpreted. Review the corresponding native FPP page and confirm the FPP version; do not change settings based on this check alone.']
- ];
- const explained=new Set();
- for(const [pattern,message] of guidance){
-  const affected=unavailable.filter(r=>pattern.test(r.result));
-  if(affected.length){el('p',affected.map(r=>r.name).join(', ')+': '+message,overview);affected.forEach(r=>explained.add(r));}
- }
- if(unavailable.some(r=>!explained.has(r)))el('p','Other requested information could not be read. Review the corresponding native FPP pages before retrying.',overview);
- el('p','Retry when ready and confirm the affected checks return usable information. No settings will be changed.',overview);
- button('Retry read-only checks',()=>diagnose(symptom,[...answers],diagnosticOption,scope),overview);
-}
-if(!diagnosticOption){el('h4','What to do next',overview);el('p',recommendations[0]||'Review your setup answers.',overview);}
-el('h4','Diagnostic findings',overview);
+findingsArea.id='as-device-findings';
+if(!diagnosticOption){el('h4','What to do next',findingsArea);el('p',recommendations[0]||'Review the findings below before changing settings.',findingsArea);}
+el('h4','Diagnostic findings',findingsArea);
 const reviews=findings.filter(f=>f.level==='Review');
 const unknown=findings.filter(f=>f.level==='Unknown');
 const information=findings.filter(f=>!['Review','Unknown'].includes(f.level));
-el('p',reviews.length+' findings to review; '+unknown.length+' findings could not be verified. These are finding counts, not pass/fail test totals.',overview);
-el('h5','Things to review — including other possible problems',overview);
-if(!reviews.length)el('p','No review findings from the supported checks. This does not establish that your show is fully configured correctly.',overview);
+el('p',reviews.length+' findings to review; '+unknown.length+' findings could not be verified. These are finding counts, not pass/fail test totals.',findingsArea);
+el('h5','Things to review — including other possible problems',findingsArea);
+if(!reviews.length)el('p','No review findings from the supported checks. This does not establish that your show is fully configured correctly.',findingsArea);
 const explanations=[
  [/daemon is not running/i,'The software that plays your show is not running.','Check FPP Status and logs when the show is not running.','Confirm the daemon reports running and test the original playback symptom when safe.'],
  [/No local FSEQ/i,'No show sequence files were reported on this device. A new setup may not have files yet; live-data receivers may not need them.','If this device plays sequences locally, check the files uploaded from xLights.','Confirm the intended FSEQ files are listed and match the playlist or remote sequence.'],
@@ -371,18 +370,38 @@ const explanations=[
  [/direct pixel configuration records are invalid or unsupported/i,'Some saved pixel output records could not be included in the totals.','Review the affected configuration in native FPP Channel Outputs and compare with xLights.','Confirm supported pixel records and physical counts match xLights; test affected props when safe.']
 ];
 for(const f of reviews){
- const section=el('div','',overview);section.className='as-finding';
+ const section=el('div','',findingsArea);section.className='as-finding';
  const match=explanations.find(([pattern])=>pattern.test(f.message));
  el('p',match?match[1]:f.message,section);
  el('p','Next step: '+(match?match[2]:'Review this finding with a helper before changing settings.'),section);
  el('p','Verify: '+(match?match[3]:'Confirm the evidence in native FPP and retest the original symptom before declaring resolution.'),section);
 }
-el('h5','Could not verify',overview);
-if(!unknown.length)el('p','No unavailable findings reported by these checks.',overview);
-unknown.forEach(f=>{el('p',f.message,overview).className='as-unknown';});
-const observations=el('details','',overview);el('summary','Other observations ('+information.length+')',observations);
+el('h5','Could not verify',findingsArea);
+if(!unknown.length)el('p','No unavailable findings reported by these checks.',findingsArea);
+unknown.forEach(f=>{el('p',f.message,findingsArea).className='as-unknown';});
+const observations=el('details','',findingsArea);el('summary','Other observations ('+information.length+')',observations);
 information.forEach(f=>el('p',f.message,observations));
-el('p','Open technical details for the original findings and configuration evidence.',overview);
+el('p','Open technical details for the original findings and configuration evidence.',findingsArea);
+if(unavailable.length){
+ el('h4','Some information could not be read',findingsArea);
+ el('p',unavailable.length+' requested checks did not return supported data. Available findings remain visible. An unavailable check does not prove a configuration fault.',findingsArea);
+ const guidance=[
+  [/^Unavailable: HTTP (401|403)$/,'Access was denied. Confirm you can open the corresponding native FPP page with your existing authorized login. Do not disable security settings.'],
+  [/^Unavailable: HTTP 404$/,'A requested resource was not found. Some output configurations may not exist on this device; check whether the output type is actually needed before creating anything.'],
+  [/^Unavailable: HTTP 429$/,'FPP reported too many requests. Allow it to recover before retrying; do not repeatedly press Retry.'],
+  [/^Unavailable: HTTP 5[0-9]{2}$/,'FPP returned a server error. Check whether the native FPP page responds and review status or logs when safe. This does not establish that the playback daemon has stopped.'],
+  [/^Unavailable: Timeout, network or JSON error$/,'A request did not complete or returned unreadable data. Confirm the native FPP page responds before retrying. This alone does not establish a network fault.'],
+  [/^(Unsupported endpoint response format|Unrecognized or error response)$/,'The response format could not be interpreted. Review the corresponding native FPP page and confirm the FPP version; do not change settings based on this check alone.']
+ ];
+ const explained=new Set();
+ for(const [pattern,message] of guidance){
+  const affected=unavailable.filter(r=>pattern.test(r.result));
+  if(affected.length){el('p',affected.map(r=>r.name).join(', ')+': '+message,findingsArea);affected.forEach(r=>explained.add(r));}
+ }
+ if(unavailable.some(r=>!explained.has(r)))el('p','Other requested information could not be read. Review the corresponding native FPP pages before retrying.',findingsArea);
+ el('p','Retry when ready and confirm the affected checks return usable information. No settings will be changed.',findingsArea);
+ button('Retry read-only checks',()=>diagnose(symptom,[...answers],diagnosticOption,scope),findingsArea);
+}
 el('h4','Technical diagnostic evidence');findings.forEach(f=>el('p',f.level+': '+f.message));
 const hw=results[11].data;
 el('h4','Local hardware and pixel ports');

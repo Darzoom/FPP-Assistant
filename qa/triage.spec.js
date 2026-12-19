@@ -95,6 +95,8 @@ test('FIELD-04 same transition observation carried on retry; outcome and action 
  await page.context().addCookies([{name:'scenario',value:'daemonUnavailable',url:origin}]);
  await page.locator('#as-trouble').click();await stage(page,'playback');
  await page.getByRole('button',{name:'Music is missing',exact:true}).click();
+ await expect(page.getByLabel('When does the problem occur?',{exact:true})).toBeHidden();
+ await page.getByText('Add when the problem occurs (optional)',{exact:true}).click();
  await page.getByLabel('When does the problem occur?',{exact:true}).selectOption({label:'At the same sequence, transition or show time'});
  await page.getByRole('button',{name:'This FPP should play the music',exact:true}).click();
  const e=page.locator('#as-symptom-evidence');await expect(e).toContainText('Reported occurrence: At the same sequence, transition or show time');

@@ -609,3 +609,69 @@ test('cancellation stops queued diagnostic reads',async({page})=>{
  expect(paths).toHaveLength(3);
  await expect(page.getByRole('button',{name:'Download support report'})).toHaveCount(0);
 });
+
+
+test('beginner does not see a full plan during data collection',async({page})=>{
+ let release;const gate=new Promise(r=>release=r);let entered=false;
+ await page.route('**/api/system/status',async route=>{entered=true;await gate;await route.continue();});
+ try{
+  await page.locator('#as-trouble').click();await chooseObservedStage(page,'Music is missing');
+  await page.getByRole('button',{name:'Music is missing',exact:true}).click();
+  await page.getByRole('button',{name:'Not sure',exact:true}).click();
+  await expect.poll(()=>entered).toBe(true);
+  await expect(page.getByText('Checking this device in small batches. No settings will be changed.',{exact:true})).toBeVisible();
+  await expect(page.locator('#as-work li')).toHaveCount(0);
+ }finally{release();}
+ await expect(page.locator('#as-native-step')).toBeVisible();
+ const reference=page.locator('details').filter({has:page.getByText('All troubleshooting checks (optional reference)',{exact:true})});
+ await expect(reference).not.toHaveAttribute('open','');
+ await expect(reference.locator('li').first()).toBeHidden();
+ await reference.locator('summary').click();
+ await expect(reference.locator('li').first()).toBeVisible();
+});
+
+test('compact setup results retain every comparison and visible next steps',async({page})=>{
+ await scenario(page,'pixelConfig');await setupIntent(page,'Main show player','Direct pixel outputs only','On this device');
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report',exact:true}).click();
+ const report=JSON.parse(await fs.readFile(await (await download).path(),'utf8'));
+ const section=page.locator('#as-setup-comparison');
+ await expect(section.locator('article')).toHaveCount(report.setupComparison.length);
+ for(const row of report.setupComparison){
+  const card=section.getByRole('article',{name:row.label,exact:true});
+  await expect(card).toBeVisible();await expect(card).toHaveAttribute('data-state',row.state);
+  await expect(card.getByText(row.reason,{exact:true})).toBeVisible();
+  const disclosure=card.locator('details');
+  await expect(disclosure).not.toHaveAttribute('open','');
+  await expect(disclosure.getByText('Verify: '+row.verify,{exact:true})).toBeHidden();
+  if(['Review','Unknown'].includes(row.state))await expect(card.getByText('Next step: '+row.next,{exact:true})).toBeVisible();
+  else await expect(card.getByText('Reported: '+row.observed,{exact:true})).toBeVisible();
+  await disclosure.locator('summary').click();
+  await expect(card.getByText('Intended: '+row.intended,{exact:true})).toBeVisible();
+  await expect(card.getByText('Reported: '+row.observed,{exact:true})).toBeVisible();
+  await expect(card.getByText('Verify: '+row.verify,{exact:true})).toBeVisible();
+  await expect(card.getByText('Source: '+row.source,{exact:true})).toBeVisible();
+  await disclosure.locator('summary').click();
+ }
+});
+
+test('beginner shows suggested action then all device review and unknown findings before technical evidence',async({page})=>{
+ const requests=[];page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push(r.method());});
+ await scenario(page,'badRouting');await focusSymptom(page,'Music is missing','Not sure');
+ const native=page.locator('#as-native-step'),findings=page.locator('#as-device-findings');
+ await expect(native).toBeVisible();await expect(findings).toBeVisible();
+ expect(await page.evaluate(()=>Boolean(document.querySelector('#as-native-step').compareDocumentPosition(document.querySelector('#as-device-findings'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download support report',exact:true}).click();
+ const report=JSON.parse(await fs.readFile(await (await download).path(),'utf8'));
+ await expect(findings.locator('.as-finding')).toHaveCount(report.findings.filter(f=>f.level==='Review').length);
+ await expect(findings.locator('.as-unknown')).toHaveCount(report.findings.filter(f=>f.level==='Unknown').length);
+ for(const card of await findings.locator('.as-finding,.as-unknown').all())await expect(card).toBeVisible();
+ for(const row of report.focusedEvidence){
+  const card=page.locator('#as-symptom-evidence').getByRole('article',{name:row.label,exact:true});
+  await expect(card).toBeVisible();await expect(card).toHaveAttribute('data-state',row.state);
+  await expect(card.locator('details')).not.toHaveAttribute('open','');
+ }
+ await expect(page.getByRole('heading',{name:'Technical diagnostic evidence'})).toBeHidden();
+ await page.getByRole('button',{name:'Problem solved — verified',exact:true}).click();
+ await expect(findings.getByText('The saved address used to reach other networks is outside the reported local network ranges.',{exact:true})).toBeVisible();
+ expect(requests.length).toBeGreaterThan(0);expect(requests.every(m=>m==='GET')).toBe(true);
+});

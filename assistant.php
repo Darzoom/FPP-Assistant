@@ -29,7 +29,13 @@
 #fpp-assistant .as-comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;margin:14px 0}
 #fpp-assistant .as-comparison-card{padding:16px;border:1px solid #34465c;border-radius:10px;background:#1e3047;overflow-wrap:anywhere}
 #fpp-assistant .as-comparison-card h5{margin-top:7px}
-#fpp-assistant .as-comparison-card p{margin:8px 0}
+#fpp-assistant .as-comparison-card p{margin:6px 0}
+#fpp-assistant .as-comparison-card .as-comparison-next{margin-top:10px}
+#fpp-assistant #as-work .as-comparison-evidence{margin:10px 0 0;padding:8px 10px}
+#fpp-assistant .as-comparison-evidence summary{font-size:14px;color:#b9d5f1}
+#fpp-assistant #as-device-findings{margin:20px 0}
+#fpp-assistant .as-comparison-card[data-state=Review]{border-left:3px solid #fbbf24}
+#fpp-assistant .as-comparison-card[data-state=Unknown]{border-left:3px solid #94a3b8}
 #fpp-assistant .as-comparison-state{font-size:13px;color:#93c5fd}
 #fpp-assistant .as-comparison-card[data-state=Review] .as-comparison-state{color:#fbbf24}
 #fpp-assistant .as-comparison-card[data-state=Unknown] .as-comparison-state{color:#cbd5e1}
