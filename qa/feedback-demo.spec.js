@@ -1,0 +1,101 @@
+'use strict';
+const {test,expect}=require('@playwright/test');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const os=require('node:os');
+const {pathToFileURL}=require('node:url');
+const {execFileSync}=require('node:child_process');
+const knowledge=require('../knowledge/workflows.json');
+let temp,url;
+test.beforeAll(async()=>{
+ temp=await fs.mkdtemp(path.join(os.tmpdir(),'fpp-feedback-demo-'));
+ const html=path.join(temp,'demo.html');
+ execFileSync(process.execPath,[path.join(__dirname,'../feedback-demo/build.cjs'),html]);
+ url=pathToFileURL(html).href;
+});
+test.afterAll(async()=>{if(temp)await fs.rm(temp,{recursive:true,force:true});});
+async function open(page,context){
+ const external=[],errors=[];
+ await context.route(/^https?:\/\//,r=>{external.push(r.request().url());return r.abort();});
+ page.on('pageerror',err=>errors.push(err.message));
+ await context.setOffline(true);
+ await page.goto(url);
+ await expect(page.getByText('Feedback demo · simulated data only',{exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'What would you like to do?'})).toBeVisible();
+ return {external,errors};
+}
+const count=page=>page.evaluate(()=>FPPDemo.readCount);
+async function stage(page,id){await page.getByRole('button',{name:knowledge.triage.stages.find(s=>s.id===id).label,exact:true}).click();}
+async function download(page,name){
+ const promise=page.waitForEvent('download');
+ await page.getByRole('button',{name,exact:true}).click();
+ const result=await promise;
+ return {name:result.suggestedFilename(),value:await fs.readFile(await result.path(),'utf8')};
+}
+test('offline demo shows all beginner routes and scenario results with no network',async({page,context})=>{
+ const {external,errors}=await open(page,context);
+ expect(await count(page)).toBe(0);
+ await page.locator('#as-home-setup').click();
+ await page.getByRole('button',{name:'Main show player',exact:true}).click();
+ await page.getByRole('button',{name:'Both direct pixel ports and network controllers',exact:true}).click();
+ await page.getByRole('button',{name:'On this device',exact:true}).click();
+ await page.getByRole('button',{name:'Compare with current FPP'}).click();
+ await expect(page.locator('#as-setup-comparison')).toBeVisible();
+ expect(await count(page)).toBeGreaterThan(0);
+ await page.locator('#as-overview').click();
+ await page.locator('#demo-scenario').selectOption('daemonStopped');
+ await expect(page.locator('#as-status-player')).toHaveText('Not checked');
+ await page.locator('#as-primary').click();
+ await expect(page.locator('#as-device-findings')).toContainText('The software that plays your show is not running.');
+ const report=await download(page,'Download support report');
+ const json=JSON.parse(report.value);
+ expect(report.name).toMatch(/^simulation-/);
+ expect(json.simulation).toBe(true);
+ expect(json.simulationScenario).toBe('daemonStopped');
+ await page.locator('#as-overview').click();
+ await expect(page.locator('#as-status-player')).toContainText('Not running');
+ await page.locator('#demo-scenario').selectOption('setupUnavailable');
+ await page.locator('#as-primary').click();
+ await expect(page.locator('#as-device-findings')).toBeVisible();
+ await page.locator('#as-overview').click();
+ await expect(page.locator('#as-status-player')).toHaveText('Unavailable');
+ expect(external).toEqual([]);expect(errors).toEqual([]);
+});
+test('manual and caller guidance works without even simulated reads; exports labeled',async({page,context})=>{
+ const {external,errors}=await open(page,context);
+ await page.locator('#as-home-trouble').click();await stage(page,'xlights');
+ await expect(page.locator('#as-manual-step .as-current-check p')).toHaveText(knowledge.triage.manual.desktop.steps[0]);
+ await page.getByRole('button',{name:'Still having problems — next check',exact:true}).click();
+ await expect(page.locator('#as-manual-step .as-current-check p')).toHaveText(knowledge.triage.manual.desktop.steps[1]);
+ const manual=await download(page,'Download manual guidance report');
+ expect(JSON.parse(manual.value).simulation).toBe(true);
+ await page.locator('#as-overview').click();await page.locator('#as-home-helper').click();
+ await page.getByRole('button',{name:'Guide a caller verbally',exact:true}).click();
+ await stage(page,'unsure');
+ await expect(page.locator('#as-work > ol li')).toHaveText(knowledge.triage.manual.mixed.steps);
+ const caller=await download(page,'Download manual guidance report');
+ expect(JSON.parse(caller.value).source).toContain('Caller-reported');
+ expect(await count(page)).toBe(0);expect(external).toEqual([]);expect(errors).toEqual([]);
+});
+test('equipment discovery, native symptoms, feedback and narrow desktop work offline',async({page,context})=>{
+ const {external,errors}=await open(page,context);
+ await page.setViewportSize({width:375,height:812});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.locator('#as-discover').click();
+ await expect(page.getByRole('heading',{name:'Devices reported by FPP'})).toBeVisible();
+ await page.locator('#as-overview').click();await page.locator('#as-home-trouble').click();
+ await stage(page,'playback');await page.getByRole('button',{name:'Music is missing',exact:true}).click();
+ await page.getByRole('button',{name:'Not sure',exact:true}).click();
+ await expect(page.locator('#as-native-step')).toBeVisible();
+ await page.getByRole('button',{name:'Still having problems — next check',exact:true}).click();
+ await expect(page.locator('#as-native-step .as-step')).toContainText('Suggested check 2');
+ await expect(page.locator('#demo-download')).toBeDisabled();
+ await page.locator('#demo-experience').selectOption('New to FPP');
+ await page.locator('#demo-first-choice').fill('I knew to choose Fix a show problem.');
+ const feedback=await download(page,'Download feedback');
+ expect(feedback.name).toBe('fpp-assistant-feedback.txt');
+ expect(feedback.value).toContain('New to FPP');
+ expect(feedback.value).toContain('I knew to choose Fix a show problem.');
+ expect(await page.evaluate(async()=>[(await fetch('https://example.invalid')).status,(await fetch('/api/system/status',{method:'POST'})).status])).toEqual([404,405]);
+ expect(external).toEqual([]);expect(errors).toEqual([]);
+});
